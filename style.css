@@ -530,7 +530,12 @@ h3 { font-size: clamp(1.1rem, 3vw, 1.3rem); line-height: 1.2; }
 /* ── Picks ────────────────────────────────────────────────────────────── */
 .picks-section { padding: clamp(34px, 5.4vw, 64px) 0; }
 
-.picks-controls { display: grid; gap: 6px; margin-bottom: 10px; }
+/* the filter rail follows you down the 40-salon list */
+.picks-controls {
+  display: grid; gap: 6px; margin: -6px 0 8px; padding: 6px 0 4px;
+  position: sticky; top: 58px; z-index: 30; background: var(--cream);
+}
+@media (min-width: 760px) { .picks-controls { top: 64px; } }
 .filter-row {
   display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto;
   scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px;
