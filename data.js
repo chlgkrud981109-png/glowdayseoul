@@ -304,5 +304,16 @@ window.GDS = (function () {
     'Makeup and photo slots booked back to back'
   ];
 
-  return { RATE, neighborhoods, categories, venues, cards, dm, comfortTail, oliveYoungTips, prepTips, checklist };
+  // appended to every Google Maps search so the query resolves to Seoul, not another city
+  const mapsSuffix = '서울';
+
+  // every Korean word the DM formatter needs, kept here so the app code stays English-only
+  const ko = {
+    weekdays: ['일', '월', '화', '수', '목', '금', '토'],
+    month: '월', day: '일',
+    am: '오전', pm: '오후',
+    datePlaceholder: '[날짜]', timePlaceholder: '[시간]'
+  };
+
+  return { RATE, mapsSuffix, ko, neighborhoods, categories, venues, cards, dm, comfortTail, oliveYoungTips, prepTips, checklist };
 })();

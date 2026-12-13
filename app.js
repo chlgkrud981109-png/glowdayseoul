@@ -122,7 +122,7 @@
   function hoodOf(id) { for (var i = 0; i < D.neighborhoods.length; i++) if (D.neighborhoods[i].id === id) return D.neighborhoods[i]; return null; }
   function venuesOf(hood, cat) { return D.venues.filter(function (v) { return v.hood === hood && v.cat === cat; }); }
   function mapsUrl(v) {
-    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.ko + ' ' + hoodOf(v.hood).short + ' 서울');
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.ko + ' ' + hoodOf(v.hood).short + ' ' + D.mapsSuffix);
   }
 
   /* ── quiz ────────────────────────────────────────────────────────────── */
@@ -614,11 +614,11 @@
     return new Date(d.getTime() - off).toISOString().slice(0, 10);
   }
   function koDate(iso) {
-    if (!iso) return '[날짜]';
+    if (!iso) return D.ko.datePlaceholder;
     var p = iso.split('-');
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    var wd = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
-    return (+p[1]) + '월 ' + (+p[2]) + '일 (' + wd + ')';
+    var wd = D.ko.weekdays[d.getDay()];
+    return (+p[1]) + D.ko.month + ' ' + (+p[2]) + D.ko.day + ' (' + wd + ')';
   }
   function enDate(iso) {
     if (!iso) return '[date]';
@@ -629,9 +629,9 @@
     return m + ' ' + (+p[2]) + ' (' + wd + ')';
   }
   function koTime(t) {
-    if (!t) return '[시간]';
+    if (!t) return D.ko.timePlaceholder;
     var p = t.split(':'), h = +p[0], min = p[1] || '00';
-    var ap = h < 12 ? '오전' : '오후';
+    var ap = h < 12 ? D.ko.am : D.ko.pm;
     var h12 = h % 12 === 0 ? 12 : h % 12;
     return ap + ' ' + h12 + ':' + min;
   }

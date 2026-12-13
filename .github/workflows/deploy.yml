@@ -1,0 +1,64 @@
+name: Deploy to Cloudflare Pages
+
+# Every push to main publishes the site to https://glowdayseoul.pages.dev.
+# Needs one repository secret: CLOUDFLARE_API_TOKEN (a Cloudflare API token with
+# Account → Cloudflare Pages → Edit). Until that secret exists the deploy steps are
+# skipped and the run stays green, so pushes are never blocked.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Content preflight
+        run: python3 tools/check_content.py
+
+      - name: Check for the deploy token
+        id: token
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set — deploy skipped."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stage the deployable files
+        if: steps.token.outputs.skip == 'false'
+        run: |
+          mkdir -p dist
+          cp index.html style.css app.js data.js og-image.png robots.txt sitemap.xml _headers dist/
+          ls -la dist
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.token.outputs.skip == 'false'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 663be9de4df296e54a37ccf447cc3dcc
+          command: pages deploy dist --project-name=glowdayseoul --branch=main
+
+      - name: Smoke test the live site
+        if: steps.token.outputs.skip == 'false'
+        run: |
+          sleep 5
+          curl -fsS https://glowdayseoul.pages.dev/ -o /tmp/home.html
+          grep -q "Glow Day Seoul" /tmp/home.html
+          curl -fsS https://glowdayseoul.pages.dev/data.js -o /tmp/data.js
+          test "$(grep -c 'hood:' /tmp/data.js)" = "40"
+          echo "live site OK"

@@ -10,8 +10,32 @@ the salon directly.
 
 ## Live
 
-- https://glowdayseoul.pages.dev — Cloudflare Pages, deployed from this repository
-  (`main` → production, every push rebuilds).
+- https://glowdayseoul.pages.dev — Cloudflare Pages project `glowdayseoul`. A push to
+  `main` deploys it through `.github/workflows/deploy.yml`.
+
+### Deploying
+
+Push to `main` and GitHub Actions runs the content preflight, stages the eight site files
+into `dist/`, and publishes them with `wrangler pages deploy`. The job needs one repository
+secret:
+
+| Secret | What it is |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API token, Account → Cloudflare Pages → Edit (saved in Ha-gyeong's vault as `CLOUDFLARE_PAGES_TOKEN`) |
+
+Without the secret the deploy step is skipped and the run stays green, so a missing secret
+never fails a push. To publish from a machine by hand instead:
+
+```bash
+CLOUDFLARE_API_TOKEN=... npx wrangler pages deploy . --project-name=glowdayseoul --branch=main
+```
+
+or upload the eight files in the Cloudflare dashboard (Workers & Pages → glowdayseoul →
+Create deployment).
+
+A note on the other route: Cloudflare's own “Connect to Git” for Pages needs a GitHub
+sign-in inside the Cloudflare dashboard, which this project has not been through. The
+Actions workflow above gives the same result — push to `main`, site updates — without it.
 
 ## Stack
 
@@ -84,8 +108,11 @@ them somewhere, set `data-analytics-endpoint` on `<html>`; events are then also 
 ## Verify before deploying
 
 ```bash
-python3 tools/verify.py     # 52 checks: quiz, 40 venues, English-only, layout, no console errors
-python3 tools/shots.py      # og-image.png + report screenshots into ../downloads
+python3 tools/check_content.py   # CI preflight: 40 venues, 8 cards, 5 DMs, English-only (no browser)
+python3 tools/verify.py          # 52 checks: quiz, 40 venues, English-only, layout, no console errors
+python3 tools/verify_live.py     # the same walk against a deployed URL
+python3 tools/edge_cases.py      # 4 neighbourhoods x 4 budget bands, unlock, restore
+python3 tools/shots.py           # og-image.png + report screenshots into ../downloads
 ```
 
 Both need Playwright's Chromium; on a bare container set
