@@ -20,8 +20,8 @@ window.GDS = (function () {
       id: 'hongdae',
       name: 'Hongdae & Yeonnam',
       short: 'Hongdae',
-      station: 'Hongik University Station',
-      line: 'Line 2 · Airport Railroad · Gyeongui',
+      station: 'Hongik Univ. Station',
+      line: 'Line 2 · AREX · Gyeongui',
       desc: 'Student energy, indie cafés, and salons that stay open late.',
       long: 'Hongdae and Yeonnam sit next to each other and share one station. Younger studios, more English, and a good café between every stop.'
     },
