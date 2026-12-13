@@ -46,7 +46,7 @@ Anything that looks like a build (bundling, transpiling) is deliberately absent 
 can be edited in five minutes in any text editor.
 
 ```
-index.html   markup, static copy (hero, how it works, picks shell, pricing, FAQ)
+index.html   markup, static copy (compact hero + quiz, why-this-order flow, picks shell, pricing, FAQ)
 style.css    design system: cream #F7F2EB · espresso #1E1916 · terracotta #A9604F
 data.js      the 40 venues, categories, show-this cards, DM templates, tips
 app.js       quiz state, schedule engine, plan render, DM builder, filters, tracking
@@ -58,8 +58,12 @@ tools/       verification and screenshot scripts (not deployed)
 
 - **A venue** — `data.js` → `venues`. Each entry has `hood`, `cat`, `name`, `ko` (Korean
   name, used only inside the DM and show-this cards), `ig` (handle or `null`), `price`
-  (`[low, high]` in KRW, `[value, null]` = "from", `null` = price on request), `station`,
-  `note` (one English line).
+  (`[low, high]` in KRW, `[value, null]` = "from", `null` = price on request), `station`
+  (short walk line, e.g. `Sinsa Exit 8`), `note` (one punchy line, ten words at most — it is
+  the whole card in the picks list).
+- **A category's line** — `data.js` → `categories` → `why` (why it sits there in the day)
+  and `tip` (the one thing to do at the counter). Both are kept to one short sentence
+  because they render inside the timeline.
 - **A show-this card** — `data.js` → `cards`. Korean line in `ko`, English meaning in `en`.
 - **A booking DM** — `data.js` → `dm`, per category. Tokens: `{venue}` (Korean name),
   `{venueEn}`, `{name}`, `{date}`, `{time}`, `{party}`.
@@ -115,14 +119,26 @@ them somewhere, set `data-analytics-endpoint` on `<html>`; events are then also 
 
 ```bash
 python3 tools/check_content.py   # CI preflight: 40 venues, 8 cards, 5 DMs, English-only (no browser)
-python3 tools/verify.py          # 52 checks: quiz, 40 venues, English-only, layout, no console errors
+python3 tools/verify.py          # 76 checks: above-the-fold step 1, quiz, pills, 40 venues, layout, errors
 python3 tools/verify_live.py     # the same walk against a deployed URL
 python3 tools/edge_cases.py      # 4 neighbourhoods x 4 budget bands, unlock, restore
 python3 tools/shots.py           # og-image.png + report screenshots into ../downloads
+python3 tools/shots_live.py      # the compact screenshots of the deployed site into ../downloads
 ```
 
 Both need Playwright's Chromium; on a bare container set
 `LD_LIBRARY_PATH` to a sysroot holding `libnspr4`/`libnss3` (see `projects/tangjangmon/tmp/sysroot`).
+
+## Layout rules (keep them)
+
+1. **The quiz is the first screen.** On a phone, the hero and all four neighbourhood options end
+   above the fold (`tools/verify.py` checks this). No intro paragraph sits between them.
+2. **The plan summary is a pill row**, not prose: time range · level · stops · Korean level ·
+   station. The timeline starts within one screen of it.
+3. **The order is a six-step rail** (`#how-it-works` → `.flow`), one to three words per stop.
+   On a phone it scrolls sideways.
+4. **A pick is three lines**: name + `EN OK`, station, one hook. Nothing else is needed to
+   choose a salon.
 
 ## Notes
 

@@ -28,11 +28,13 @@ with sync_playwright() as pw:
             stops = p.locator(".timeline .stop").count()
             if stops != 6:
                 problems.append(f"{hood}/{bud}: stops {stops} (4 booked + Olive Young + lunch = 6)")
-            stats = p.inner_text(".plan-stats")
-            if re.search(r"₩|\$\s?\d{2,}", stats):
+            pills = p.inner_text(".plan-pills")
+            if re.search(r"₩|\$\s?\d{2,}", pills):
                 problems.append(f"{hood}/{bud}: an amount is shown")
-            if "prices" not in stats.lower():
-                problems.append(f"{hood}/{bud}: pricing note missing")
+            if "stops" not in pills:
+                problems.append(f"{hood}/{bud}: plan pill row missing")
+            if "Price in DM" not in p.inner_text(".timeline"):
+                problems.append(f"{hood}/{bud}: DM price pointer missing")
             if p.locator(".timeline .venue-name").count() != 4:
                 problems.append(f"{hood}/{bud}: preview venues {p.locator('.timeline .venue-name').count()}")
             p.fill("#unlock-email", "a@b.co"); p.click("#unlock-form button[type=submit]"); p.wait_for_timeout(500)

@@ -71,6 +71,14 @@ def run(pw):
         page.goto(URL, wait_until="load")
         page.wait_for_timeout(400)
 
+        # ── above the fold: step 1 is usable without scrolling ────────────
+        grid = page.locator(".opt-grid--hoods").bounding_box()
+        check(grid and grid["y"] + grid["height"] <= vh,
+              f"[{label}] step 1 fits in the first screen", json.dumps(grid))
+        heads = page.locator(".opt-grid--hoods .opt-title").all_inner_texts()
+        check(len(heads) == 4 and all("&" not in h for h in heads),
+              f"[{label}] four hood options, short labels", json.dumps(heads))
+
         # ── quiz ─────────────────────────────────────────────────────────
         page.click('[data-hood="seongsu"]')
         page.wait_for_timeout(250)
@@ -101,11 +109,18 @@ def run(pw):
 
         # ── plan ─────────────────────────────────────────────────────────
         check(page.is_visible("#plan"), f"[{label}] plan section visible")
-        stats = page.inner_text(".plan-stats")
-        check(re.search(r"\d{1,2}:\d{2}\s+—\s+\d{1,2}:\d{2}", stats),
-              f"[{label}] plan shows a running day", stats.replace("\n", " | ")[:120])
-        check("prices" in stats.lower() and not re.search(r"₩|\$\s?\d{2,}", stats),
-              f"[{label}] plan prices only via DM, no amount", stats.replace("\n", " | ")[:120])
+        pills = page.inner_text(".plan-pills")
+        check(re.search(r"\d{1,2}:\d{2}\s+—\s+\d{1,2}:\d{2}", pills),
+              f"[{label}] plan shows a running day", pills.replace("\n", " | ")[:120])
+        check("Standard" in pills and "stops" in pills and "Zero Korean" in pills,
+              f"[{label}] plan summary is a pill row", pills.replace("\n", " | ")[:120])
+        hero_box = page.locator(".plan-hero").bounding_box()
+        check(hero_box and hero_box["height"] <= 340,
+              f"[{label}] plan summary card stays compact", json.dumps(hero_box))
+        check("DM" in page.inner_text(".plan-hero"),
+              f"[{label}] plan summary points at the booking DM")
+        check(page.locator(".plan-stats, .plan-check, .plan-note").count() == 0,
+              f"[{label}] the old prose blocks are gone")
         stops = page.locator(".timeline .stop").count()
         check(stops == 2, f"[{label}] 2 stops for a 2-service day", f"got {stops}")
         venues = page.locator(".timeline .venue").count()
@@ -118,6 +133,13 @@ def run(pw):
               f"[{label}] no amount anywhere in the plan")
         check(not re.search(r"₩|\$\s?\d{2,}", page.inner_text("#picks-grid")),
               f"[{label}] no amount in the 40 picks")
+        check(page.locator(".kcard").count() == 2,
+              f"[{label}] two preview cards render before unlock",
+              f"got {page.locator('.kcard').count()}")
+        pick_box = page.locator(".pick").first.bounding_box()
+        check(pick_box and pick_box["height"] <= 150,
+              f"[{label}] picks stay one-glance compact", json.dumps(pick_box))
+        check(page.locator(".pick-en").count() == 40, f"[{label}] every pick carries the EN OK badge")
 
         # ── picks: all 40 ────────────────────────────────────────────────
         picks = page.locator(".pick").count()
@@ -151,6 +173,8 @@ def run(pw):
         check(page.locator(".timeline .venue").count() == 4,
               f"[{label}] all stop venues unlocked", f"got {page.locator('.timeline .venue').count()}")
         check(page.locator(".dm-card").count() == 2, f"[{label}] DM card per booking stop")
+        check(page.locator(".stop-dm").count() == 2, f"[{label}] a copy-DM action sits in each stop",
+              f"got {page.locator('.stop-dm').count()}")
 
         page.fill("#dm-name", "Hannah")
         page.fill("#dm-date", "2026-12-20")

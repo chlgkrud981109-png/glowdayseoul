@@ -55,8 +55,8 @@ window.GDS = (function () {
       quizDesc: 'Your palette, in about 90 minutes.',
       ko: '퍼스널컬러 진단',
       duration: 75,
-      why: 'First, so every choice after it — tint, cushion, nail colour, even the makeup artist’s palette — starts from your own colours.',
-      tip: 'Arrive bare-faced, with no tinted sunscreen. Ask for your result card in English.'
+      why: 'First, so every later colour choice starts from your own.',
+      tip: 'Come bare-faced, no tinted sunscreen. Ask for the English card.'
     },
     {
       id: 'headspa',
@@ -65,8 +65,8 @@ window.GDS = (function () {
       quizDesc: 'Steam, massage, and a scalp reset.',
       ko: '헤드스파',
       duration: 60,
-      why: 'Before makeup, never after: water and steam undo a finished face. It also leaves your hair clean and easy to style.',
-      tip: 'Say if your scalp is sensitive, and ask whether styling is included in the price.'
+      why: 'Steam and water undo a finished face, so it goes before makeup.',
+      tip: 'Say if your scalp is sensitive. Ask if styling is included.'
     },
     {
       id: 'nails',
@@ -75,8 +75,8 @@ window.GDS = (function () {
       quizDesc: 'Colour that survives the trip.',
       ko: '젤네일',
       duration: 60,
-      why: 'A calm, seated hour in the middle of the day — and your hands are the prop in every photo that follows.',
-      tip: 'Bring one reference photo. Ask for gel one-colour if you want the fixed price.'
+      why: 'A seated hour mid-day — your hands are in every photo after.',
+      tip: 'Bring one reference photo. Ask for gel one-colour.'
     },
     {
       id: 'oliveyoung',
@@ -86,8 +86,8 @@ window.GDS = (function () {
       ko: '올리브영',
       duration: 40,
       booking: false,
-      why: 'Between nails and makeup: nothing you buy here needs washing off before the next stop.',
-      tip: 'Bring your passport — most stores process the tax refund at the counter.'
+      why: 'Between nails and makeup: nothing here needs washing off.',
+      tip: 'Bring your passport for the tax refund at the counter.'
     },
     {
       id: 'makeup',
@@ -96,8 +96,8 @@ window.GDS = (function () {
       quizDesc: 'A face that photographs well.',
       ko: '메이크업',
       duration: 60,
-      why: 'Late in the day, on purpose: a makeup appointment is only worth it if you walk straight out into the evening or a camera.',
-      tip: 'Bring the colours from your personal colour card, and ask for a finish you can repeat at home.'
+      why: 'Worth it only if you walk straight into the evening or a camera.',
+      tip: 'Bring your colour card. Ask for a finish you can repeat.'
     },
     {
       id: 'photo',
@@ -106,8 +106,8 @@ window.GDS = (function () {
       quizDesc: 'One good portrait of you.',
       ko: '프로필 사진',
       duration: 45,
-      why: 'The last stop, in full makeup, with light that does the work. This is the photo you keep.',
-      tip: 'Ask how long retouching takes and whether you get the files the same day.'
+      why: 'Last, in full makeup, with light that does the work.',
+      tip: 'Ask when the retouched files arrive.'
     }
   ];
 
@@ -115,107 +115,107 @@ window.GDS = (function () {
   const venues = [
     // ── Seongsu ────────────────────────────────────────────────────────────
     { hood: 'seongsu', cat: 'color', name: 'ColorLover', ko: '컬러버', ig: 'colorlover_consulting', price: [64900, 64900],
-      station: 'Seongsu Stn Exit 3', note: 'The fastest, kindest way into your palette — one minute from Exit 3.' },
+      station: 'Seongsu Exit 3', note: 'Fast, kind diagnosis, one minute from Exit 3.' },
     { hood: 'seongsu', cat: 'color', name: 'In The Pink', ko: '인더핑크', ig: 'in_the_pink_color', price: [220000, 220000],
-      station: 'Near Seongsu Stn', note: 'A long, unhurried draping session in a soft pink studio.' },
+      station: 'Near Seongsu Stn', note: 'Unhurried draping in a soft pink studio.' },
 
     { hood: 'seongsu', cat: 'headspa', name: 'Day’er Seongsu', ko: '데이어 성수', ig: 'dayer__official', price: [89000, 185000],
-      station: 'Ttukseom Stn Exit 6·7', note: 'The neighbourhood benchmark: steam, scalp massage and a wash that actually rinses clean.' },
+      station: 'Ttukseom Exit 6·7', note: 'Steam, scalp massage, a wash that rinses clean.' },
     { hood: 'seongsu', cat: 'headspa', name: 'FUSS Seongsu', ko: '퍼스 성수', ig: null, price: [77000, 77000],
-      station: 'Seoul Forest Stn Exit 2', note: 'Small studio by Seoul Forest with a quiet, clinical feel.' },
+      station: 'Seoul Forest Exit 2', note: 'Quiet, clinical studio by Seoul Forest.' },
 
     { hood: 'seongsu', cat: 'makeup', name: 'LIU MAKEUP', ko: '리우 메이크업', ig: 'liumakeup.kr', price: [80000, null],
-      station: 'Near Seongsu Stn', note: 'Editorial-leaning artist who works quickly and photographs beautifully.' },
+      station: 'Near Seongsu Stn', note: 'Editorial artist: quick hands, lovely on camera.' },
     { hood: 'seongsu', cat: 'makeup', name: 'Moatte', ko: '모아뜨', ig: 'moatte__makeup', price: null,
-      station: 'Seongsu Stn Exit 1', note: 'Tiny studio with a soft, dewy finish. Ask for the current price list.' },
+      station: 'Seongsu Exit 1', note: 'Tiny studio, soft dewy finish.' },
 
     { hood: 'seongsu', cat: 'nails', name: '5x5 Nail Studio', ko: '오오네일', ig: '5x5nailstudio', price: [60000, 60000],
-      station: 'Ttukseom Stn Exit 5', note: 'Clean gel work, two minutes from Ttukseom.' },
+      station: 'Ttukseom Exit 5', note: 'Clean gel work, two minutes from Ttukseom.' },
     { hood: 'seongsu', cat: 'nails', name: 'AFOV Nail', ko: '아포브', ig: 'afov.nail', price: [50000, null],
-      station: 'About 590m from Seongsu Stn', note: 'Minimal nail-art studio with unusually precise shaping.' },
+      station: '590 m from Seongsu', note: 'Minimal nail art, unusually precise shaping.' },
 
     { hood: 'seongsu', cat: 'photo', name: 'EYESU Studio', ko: '아이즈유', ig: 'eyesu.official', price: [80000, 80000],
-      station: 'Seongsu Stn Exit 3', note: 'Natural-light profile shots that still look like you.' },
+      station: 'Seongsu Exit 3', note: 'Natural-light portraits that still look like you.' },
     { hood: 'seongsu', cat: 'photo', name: 'Stick Around Studio', ko: '스틱어라운드', ig: 'stickaround_flick', price: [99000, null],
-      station: 'Near Seoul Forest Stn', note: 'Film-toned portraits with a warm, honest look.' },
+      station: 'Near Seoul Forest', note: 'Film-toned portraits, warm and honest.' },
 
     // ── Hongdae & Yeonnam ─────────────────────────────────────────────────
     { hood: 'hongdae', cat: 'color', name: 'Colour of You', ko: '컬러오브유', ig: 'color_of_you_', price: [120000, null],
-      station: 'Hongik Univ. Stn Exit 2', note: 'A warm, explanatory consult — good if this is your first diagnosis.' },
+      station: 'Hongik Univ. Exit 2', note: 'Warm, explanatory — best for a first diagnosis.' },
     { hood: 'hongdae', cat: 'color', name: 'Yours Truly', ko: '유트룰리', ig: 'yourstruly_color', price: [100000, 100000],
-      station: 'Seogyo-dong', note: 'Boutique studio with a carefully made palette deck to take home.' },
+      station: 'Seogyo-dong', note: 'Boutique palette deck to take home.' },
 
     { hood: 'hongdae', cat: 'headspa', name: 'Head Spa Seoul', ko: '헤드스파서울', ig: 'headspa_seoul', price: [120000, 120000],
-      station: 'Hongik Univ. Stn Exit 3', note: 'Reliable full scalp treatment, three minutes from Exit 3.' },
+      station: 'Hongik Univ. Exit 3', note: 'Reliable full scalp treatment, three minutes out.' },
     { hood: 'hongdae', cat: 'headspa', name: 'THE SEOL:HA', ko: '더설하', ig: 'theseolha_spa', price: [158000, 362000],
-      station: 'Hongik Univ. Stn Exit 3', note: 'Spa-grade rooms and a long ritual at the top of the price band.' },
+      station: 'Hongik Univ. Exit 3', note: 'Spa-grade rooms, long ritual, top price band.' },
 
     { hood: 'hongdae', cat: 'makeup', name: 'Daylean Makeup', ko: '데이린 메이크업', ig: 'daylean_makeup', price: [159000, 159000],
-      station: '5 min walk from Hongik Univ. Stn', note: 'Studio makeup built for photos, with hair touched up as well.' },
+      station: '5 min from Hongik Univ.', note: 'Photo-ready face, hair touched up too.' },
     { hood: 'hongdae', cat: 'makeup', name: 'MAREROOM', ko: '마레룸', ig: 'mareroom.reservation', price: [80000, 125000],
-      station: 'Hongik Univ. Stn Exit 2', note: 'Session-based makeup room with a soft, everyday finish.' },
+      station: 'Hongik Univ. Exit 2', note: 'Soft everyday finish, session-based room.' },
 
     { hood: 'hongdae', cat: 'nails', name: 'Hey Objet', ko: '헤이오브제', ig: 'hey.objet', price: [40000, null],
-      station: 'Hongik Univ. Stn area', note: 'Friendly neighbourhood nail bar; walk-ins usually possible.' },
+      station: 'Hongik Univ. area', note: 'Friendly nail bar; walk-ins usually fine.' },
     { hood: 'hongdae', cat: 'nails', name: 'Signicho Nail', ko: '시그니초네일 홍대점', ig: 'signicho_hongdae', price: [29000, 29000],
-      station: 'Sangsu Stn area', note: 'The cleanest cheap gel in the area — one-colour, no fuss.' },
+      station: 'Sangsu area', note: 'Cleanest cheap gel: one colour, no fuss.' },
 
     { hood: 'hongdae', cat: 'photo', name: 'Time On Me Studio', ko: '타임온미', ig: 'timeonmestudio', price: [100000, 100000],
-      station: 'Hongik Univ. Stn Exit 1 area', note: 'Bright studio portraits with a quick turnaround.' },
+      station: 'Hongik Univ. Exit 1', note: 'Bright portraits, quick turnaround.' },
     { hood: 'hongdae', cat: 'photo', name: 'Studio Photobi', ko: '포토바이 홍대', ig: 'photobi.studio', price: [60000, 60000],
-      station: 'Hongik Univ. Stn Exit 8', note: 'Profile and ID-clean shots, in and out in half an hour.' },
+      station: 'Hongik Univ. Exit 8', note: 'Profile and ID shots in half an hour.' },
 
     // ── Myeongdong ────────────────────────────────────────────────────────
     { hood: 'myeongdong', cat: 'color', name: 'MyColorLab', ko: '마이컬러랩', ig: 'mycolorlab', price: [120000, null],
-      station: 'Euljiro 1-ga Stn Exit 3', note: 'Efficient diagnosis with a printed palette you can shop from.' },
+      station: 'Euljiro 1-ga Exit 3', note: 'Efficient diagnosis, printed palette to shop from.' },
     { hood: 'myeongdong', cat: 'color', name: 'COLOR HOLIC', ko: '컬러홀릭 명동점', ig: 'colorholic_official', price: [150000, 150000],
-      station: 'Myeongdong Stn Exit 10', note: 'Big, busy colour studio a step from Exit 10.' },
+      station: 'Myeongdong Exit 10', note: 'Big, busy studio a step from Exit 10.' },
 
     { hood: 'myeongdong', cat: 'headspa', name: 'MOCLOCK', ko: '모클락 명동점', ig: 'moclock_myeongdong', price: [98000, null],
-      station: 'Myeongdong Stn Exit 5', note: 'Scalp-care chain that starts with a proper scalp reading.' },
+      station: 'Myeongdong Exit 5', note: 'Starts with a proper scalp reading.' },
     { hood: 'myeongdong', cat: 'headspa', name: 'ARGYOL', ko: '아르결 명동점', ig: 'argyol_official', price: [119000, 173000],
-      station: 'Myeongdong Stn Exit 4', note: 'Aromatic scalp ritual; ask for the shorter course if you are on a schedule.' },
+      station: 'Myeongdong Exit 4', note: 'Aromatic ritual; ask for the short course.' },
 
     { hood: 'myeongdong', cat: 'makeup', name: 'COCOREA', ko: '코코리아 명동', ig: 'cocoreamakeup', price: [158000, null],
-      station: 'Myeongdong Stn Exit 6', note: 'Full-glam studio makeup — best if the evening is the point.' },
+      station: 'Myeongdong Exit 6', note: 'Full-glam makeup — the evening is the point.' },
     { hood: 'myeongdong', cat: 'makeup', name: 'The Bom', ko: '더봄', ig: 'studio_thebom_', price: [120000, 120000],
-      station: 'Near Myeongdong Stn Exit 2·3', note: 'Calm studio, natural finish, no upsell.' },
+      station: 'Near Exit 2·3', note: 'Calm studio, natural finish, no upsell.' },
 
     { hood: 'myeongdong', cat: 'nails', name: 'ZIA NAIL', ko: '지아네일', ig: 'zia_nail_md', price: [40000, 40000],
-      station: 'Myeongdong Stn Exit 6·8', note: 'Fixed-price gel one-colour — ideal between two shopping stops.' },
+      station: 'Myeongdong Exit 6·8', note: 'Fixed-price gel one-colour between stops.' },
     { hood: 'myeongdong', cat: 'nails', name: 'Pro Beauty', ko: '프로뷰티', ig: 'md_probeauty', price: [40000, 40000],
-      station: 'Near Myeongdong Stn Exit 6', note: 'Quick gel service, no appointment drama.' },
+      station: 'Near Exit 6', note: 'Quick gel, no appointment drama.' },
 
     { hood: 'myeongdong', cat: 'photo', name: 'Cube Studio', ko: '큐브스튜디오', ig: 'cube.photostudio', price: [60000, 60000],
-      station: 'Myeongdong Stn Exit 6', note: 'Profile shots with retouching, six minutes from the station.' },
+      station: 'Myeongdong Exit 6', note: 'Profile shots with retouching, six minutes out.' },
     { hood: 'myeongdong', cat: 'photo', name: 'Ohn Studio', ko: '온스튜디오', ig: 'ohnstudio_seoul', price: [60000, 60000],
-      station: 'Near Myeongdong Stn Exit 8', note: 'Neutral backdrop, soft light, one good portrait.' },
+      station: 'Near Exit 8', note: 'Neutral backdrop, soft light, one good portrait.' },
 
     // ── Gangnam & Sinsa ───────────────────────────────────────────────────
     { hood: 'gangnam', cat: 'color', name: 'Colour Signal', ko: '컬러시그널', ig: 'color_signal_official', price: [150000, null],
-      station: 'Sinsa Stn Exit 8', note: 'Fast, precise diagnosis with a printed palette.' },
+      station: 'Sinsa Exit 8', note: 'Fast, precise diagnosis with a printed palette.' },
     { hood: 'gangnam', cat: 'color', name: 'Ocollor Sinsa', ko: '오콜로르 신사점', ig: 'ocollor_official', price: [225000, null],
-      station: 'Sinsa Stn Exit 7', note: 'Premium draping and a full colour report — the splurge option.' },
+      station: 'Sinsa Exit 7', note: 'Premium draping, full colour report — the splurge.' },
 
     { hood: 'gangnam', cat: 'headspa', name: 'Scalpit', ko: '스칼프잇', ig: 'scalpit_global', price: [210000, 210000],
-      station: '7 min walk from Apgujeong Rodeo Stn', note: 'Signature scalp programme in the quietest room in Apgujeong.' },
+      station: '7 min from Apgujeong Rodeo', note: 'Quietest scalp room in Apgujeong.' },
     { hood: 'gangnam', cat: 'headspa', name: 'Hyoir', ko: '효이르헤드스파 강남점', ig: 'headspa___hyoir', price: [120000, null],
-      station: 'Sinsa Stn Exit 8', note: 'Sinsa head spa that opens with a proper scalp analysis.' },
+      station: 'Sinsa Exit 8', note: 'Opens with a proper scalp analysis.' },
 
     { hood: 'gangnam', cat: 'makeup', name: 'Cheongdam Lovey', ko: '청담러비', ig: 'lovey_hair_makeup', price: [132000, 132000],
-      station: 'Near Apgujeong Rodeo Stn', note: 'Hair and makeup together: camera-ready, very clean.' },
+      station: 'Near Apgujeong Rodeo', note: 'Hair and makeup together, camera-ready.' },
     { hood: 'gangnam', cat: 'makeup', name: 'ROLLING JAY', ko: '롤링제이 청담', ig: 'rollingjay_official', price: [110000, null],
-      station: 'Gangnam-gu Office Stn Exit 4', note: 'Current, light-handed makeup styling at a fair price.' },
+      station: 'Gangnam-gu Office Exit 4', note: 'Light-handed makeup at a fair price.' },
 
     { hood: 'gangnam', cat: 'nails', name: 'UNISTELLA', ko: '유니스텔라', ig: 'nail_unistella', price: [70000, 200000],
-      station: '6 min walk from Apgujeong Rodeo Stn', note: 'Detailed nail art; book ahead, this one fills up.' },
+      station: '6 min from Apgujeong Rodeo', note: 'Detailed nail art; book ahead.' },
     { hood: 'gangnam', cat: 'nails', name: 'Krasny Nail', ko: '크라스니네일', ig: 'krasnyspace', price: [50000, null],
-      station: 'Seolleung Stn Exit 4', note: 'Minimal, well-priced gel sets near Seolleung.' },
+      station: 'Seolleung Exit 4', note: 'Minimal, well-priced gel near Seolleung.' },
 
     { hood: 'gangnam', cat: 'photo', name: 'Studio Moki', ko: '스튜디오모키', ig: 'anders_su', price: [50000, 50000],
-      station: 'Apgujeong Rodeo Stn Exit 5', note: 'Editorial profile photos at a genuinely friendly price.' },
+      station: 'Apgujeong Rodeo Exit 5', note: 'Editorial profile photos, friendly price.' },
     { hood: 'gangnam', cat: 'photo', name: 'OCTOBEE Studio', ko: '옥토비스튜디오', ig: 'octobee_film', price: [290000, null],
-      station: 'Sinsa Stn Exit 8', note: 'Premium film-look portraits — the one splurge that shows.' }
+      station: 'Sinsa Exit 8', note: 'Premium film-look portraits — the splurge that shows.' }
   ];
 
   // Show-this cards: big Korean line + English meaning. Shown at the salon.
@@ -283,19 +283,19 @@ window.GDS = (function () {
   };
 
   const oliveYoungTips = [
-    'Bring your passport. Most stores process the tax refund at the counter, not at the airport.',
-    'Start at the “Best” endcap — it is the shelf ranked by actual sales, not by advertising.',
-    'The 1+1 stickers are the real discount. Two of the same beats one of something new.',
-    'Buy sheet masks, sunscreen and cleansing balm here; buy nothing a salon will wash off in an hour.',
-    'Ask for samples at the counter. Staff usually add two or three without being asked twice.'
+    'Bring your passport: the tax refund is at the counter.',
+    'Start at the “Best” endcap — sales, not ads.',
+    'The 1+1 stickers are the real discount.',
+    'Sheet masks, sunscreen, cleansing balm — nothing a salon washes off.',
+    'Ask for samples; you usually get two or three.'
   ];
 
   const prepTips = [
-    'Book personal colour first and keep the result card — every artist after it will ask.',
-    'Arrive bare-faced and un-sunscreened for colour; arrive with clean, dry hair for the head spa.',
-    'Leave 15–20 minutes between stops. The walking is short, the lifts are not.',
-    'Send the Korean DM the day before, not the morning of. Most studios answer within a few hours.',
-    'Keep some cash in won for the small studios that do not take foreign cards.'
+    'Book colour first, and keep the result card.',
+    'Bare face for colour; clean, dry hair for the head spa.',
+    'Leave 15–20 minutes between stops.',
+    'Send the Korean DM the day before, not the morning of.',
+    'Carry some won for studios that refuse foreign cards.'
   ];
 
   const checklist = [

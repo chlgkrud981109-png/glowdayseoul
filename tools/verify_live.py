@@ -40,6 +40,14 @@ with sync_playwright() as pw:
     stops = p.locator(".timeline .stop").count()
     if stops != 4:
         problems.append(f"3 services -> expected 4 stops (with lunch), got {stops}")
+    pills = pw_pills = p.inner_text(".plan-pills")
+    if "stops" not in pills or "Price" in pills:
+        problems.append(f"plan pill row wrong: {pills[:60]}")
+    hero_h = p.locator(".plan-hero").bounding_box()["height"]
+    if hero_h > 340:
+        problems.append(f"plan summary not compact: {hero_h:.0f}px")
+    if p.locator(".kcard").count() != 2:
+        problems.append(f"preview cards {p.locator('.kcard').count()} (expected 2)")
 
     p.locator(".plan-hero").scroll_into_view_if_needed(); p.wait_for_timeout(400)
     if re.search(r"₩|\$\s?\d{2,}", p.inner_text("#plan-body")):

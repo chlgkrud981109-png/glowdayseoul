@@ -25,9 +25,9 @@
     plus: { label: 'Luxury',   max: null, line: 'The full day, premium picks, no compromise.' }
   };
   var COMFORT = {
-    none:        { label: 'No Korean at all', phrase: 'Built for zero Korean' },
-    little:      { label: 'A little Korean', phrase: 'Built for a little Korean' },
-    comfortable: { label: 'Comfortable in Korean', phrase: 'Built for comfortable Korean' }
+    none:        { label: 'No Korean at all', pill: 'Zero Korean', phrase: 'Built for zero Korean' },
+    little:      { label: 'A little Korean', pill: 'A little Korean', phrase: 'Built for a little Korean' },
+    comfortable: { label: 'Comfortable in Korean', pill: 'Korean OK', phrase: 'Built for comfortable Korean' }
   };
   // mid only: a constant used to weigh combinations, never shown.
   var LUNCH = { mid: 25000, label: 'Lunch & café break', dur: 'break' };
@@ -151,13 +151,13 @@
 
     if (state.step === 1) {
       html += '<h3 class="quiz-q">Where in Seoul?</h3>';
-      html += '<p class="quiz-sub">Pick the neighbourhood you would rather not commute out of. Everything in your day stays inside it.</p>';
-      html += '<div class="opt-grid">';
+      html += '<p class="quiz-sub">Everything in your day stays inside one neighbourhood.</p>';
+      html += '<div class="opt-grid opt-grid--hoods">';
       D.neighborhoods.forEach(function (h, i) {
         var sel = state.hood === h.id;
         html += '<button type="button" class="opt' + (sel ? ' is-selected' : '') + '" data-hood="' + h.id + '" aria-pressed="' + sel + '">' +
           '<span class="opt-num">' + ROMAN[i] + '</span>' +
-          '<span class="opt-title">' + esc(h.name) + '</span>' +
+          '<span class="opt-title">' + esc(h.short) + '</span>' +
           '<span class="opt-desc">' + esc(h.desc) + '</span>' +
           '</button>';
       });
@@ -182,7 +182,7 @@
 
     if (state.step === 3) {
       html += '<h3 class="quiz-q">What kind of day?</h3>';
-      html += '<p class="quiz-sub">The level decides which rooms we pick. Each salon confirms its own price in your booking DM.</p>';
+      html += '<p class="quiz-sub">The level decides which rooms we pick. Prices come from each salon.</p>';
       html += '<div class="opt-grid">';
       var budgets = ['u100', 'b200', 'b350', 'plus'].map(function (k) {
         return [k, BUDGETS[k].label, BUDGETS[k].line];
@@ -200,7 +200,7 @@
 
     if (state.step === 4) {
       html += '<h3 class="quiz-q">How fast, and how much Korean?</h3>';
-      html += '<p class="quiz-sub">Pace sets the start time and the gaps. Your Korean level changes how the booking messages are written.</p>';
+      html += '<p class="quiz-sub">Pace sets the start time. Korean changes how the DMs read.</p>';
 
       html += '<div class="quiz-group"><span class="quiz-group-label">Pace</span><div class="seg">';
       [['slow', 'Slow & pretty', 'Late start, long gaps'],
@@ -408,81 +408,83 @@
 
   function venueCardHtml(v, showKorean) {
     var card = showKorean ? D.cards.filter(function (c) { return c.cat === v.cat; })[0] : null;
-    var links = '<div class="venue-links-l">' +
-      '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="venue_maps" data-name="' + esc(v.name) + '">Google Maps</a>';
+    var links = '<span class="venue-meta">' + esc(v.station) + '</span>' +
+      '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="venue_maps" data-name="' + esc(v.name) + '">Maps</a>';
     if (v.ig) {
       links += '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="venue_ig" data-name="' + esc(v.name) + '">@' + esc(v.ig) + '</a>';
     } else {
       links += '<span class="venue-tag">Instagram unconfirmed</span>';
     }
-    links += '</div>';
-    if (card) {
-      links += '<button type="button" class="venue-card-btn" data-card="' + card.id + '">Show in Korean</button>';
-    }
     return '<div class="venue">' +
-      '<div class="venue-top"><p class="venue-name">' + esc(v.name) + '</p></div>' +
-      '<p class="venue-meta">' + esc(v.station) + '</p>' +
+      '<div class="venue-top"><p class="venue-name">' + esc(v.name) + '</p>' +
+      (card ? '<button type="button" class="venue-card-btn" data-card="' + card.id + '">Show in Korean</button>' : '') +
+      '</div>' +
       '<div class="venue-links">' + links + '</div>' +
       '</div>';
   }
 
   function stopHtml(stop, idx, previewCats) {
-    var locked = !state.unlocked && previewCats && previewCats.indexOf(stop.cat) === -1 && stop.type === 'service';
-    var priceCell = '';
+    var locked = !state.unlocked && previewCats && previewCats.indexOf(stop.cat && stop.cat.id) === -1 && stop.type === 'service';
+    var priceLabel = stop.type === 'break'
+      ? 'Own expense'
+      : (stop.cat && stop.cat.id === 'oliveyoung' ? 'Own purchase' : 'Price in DM');
 
-    if (stop.type === 'break') {
-      priceCell = '<div class="stop-price"><b>Own expense</b><span>Whatever you order</span></div>';
-    } else if (stop.cat && stop.cat.id === 'oliveyoung') {
-      priceCell = '<div class="stop-price"><b>Own purchase</b><span>Whatever you pick up</span></div>';
-    } else {
-      priceCell = '<div class="stop-price"><b>Price in DM</b><span>Quoted by the salon</span></div>';
-    }
-
-    var body = '<p class="stop-why">' + esc(stop.why) + '</p>' +
-      '<p class="stop-tip"><b>' + (stop.type === 'break' ? 'Note' : 'Booking tip') + '</b>' + esc(stop.tip) + '</p>';
+    var body = '<p class="stop-why">' + esc(stop.why) + '</p>';
+    if (stop.type !== 'break') body += '<p class="stop-tip"><b>Tip</b>' + esc(stop.tip) + '</p>';
 
     if (stop.type === 'service' && stop.venues.length) {
       if (locked) {
         body += '<div class="stop-locked"><span class="lock-pill">Locked</span>' +
-          '<span><b>' + stop.venues.length + ' recommended salons</b> · unlocks in the full kit</span></div>';
+          '<span><b>' + stop.venues.length + ' salons</b> · in the full kit</span>' +
+          '<a class="lock-cta" href="#unlock-email">Unlock ↑</a></div>';
       } else {
-        var showKorean = true;
-        body += '<div class="stop-venues">' + stop.venues.slice(0, 2).map(function (v) { return venueCardHtml(v, showKorean); }).join('') + '</div>';
+        body += '<div class="stop-venues">' + stop.venues.slice(0, 2).map(function (v) { return venueCardHtml(v, true); }).join('') + '</div>';
+        if (state.unlocked) {
+          body += '<button class="stop-dm" type="button" data-copy-dm="' + stop.cat.id + '">Copy Korean DM</button>';
+        }
       }
     }
 
     return '<div class="stop' + (stop.type === 'break' ? ' stop--break' : '') + '">' +
       '<div class="stop-time"><b>' + hhmm(stop.start) + '</b><span>' + stop.dur + ' min</span></div>' +
-      '<div class="stop-main"><h3 class="stop-title">' + esc(stop.title) + '</h3>' + body + '</div>' +
-      priceCell +
+      '<div class="stop-main"><div class="stop-head"><h3 class="stop-title">' + esc(stop.title) + '</h3>' +
+      '<span class="stop-price-pill">' + priceLabel + '</span></div>' + body + '</div>' +
       '</div>';
   }
 
   function renderPlan() {
     if (!plan) return;
     var hood = plan.hood;
-    var previewCats = plan.serviceStops.slice(0, 2).map(function (s) { return s.cat; });
+    var previewCats = plan.serviceStops.slice(0, 2).map(function (s) { return s.cat.id; });
     var previewCards = D.cards.filter(function (c) { return previewCats.indexOf(c.cat) > -1; }).slice(0, 2);
-    var allCards = previewCats.length ? previewCats : [];
+
+    var pills = '<span class="pill pill--strong">' + hhmm(plan.startMin) + ' — ' + hhmm(plan.endMin) + '</span>' +
+      '<span class="pill">' + esc(plan.budget.label) + '</span>' +
+      '<span class="pill">' + plan.bookingStops + ' stops</span>' +
+      '<span class="pill pill--rose">' + esc(COMFORT[state.comfort].pill) + '</span>' +
+      '<span class="pill">' + esc(hood.station) + '</span>';
 
     var html = '<div class="plan-hero">' +
-      '<p class="eyebrow">' + (state.unlocked ? 'Your Glow Day' : 'Your free preview') + ' · ' + esc(hood.short) + ' · ' + esc(plan.pace.label) + ' · ' + esc(COMFORT[state.comfort].label) + '</p>' +
-      '<h2 class="plan-title">One day in <em>' + esc(hood.short) + '</em>,<br>beautifully in order.</h2>' +
-      '<dl class="plan-stats">' +
-        '<div class="plan-stat"><dt>Day runs</dt><dd>' + hhmm(plan.startMin) + ' — ' + hhmm(plan.endMin) + '<small>' + plan.bookingStops + ' booked stops · ' + plan.pace.buffer + ' min between</small></dd></div>' +
-        '<div class="plan-stat"><dt>Prices</dt><dd>Set by each salon<small>Confirmed in your booking DM · per person</small></dd></div>' +
-        '<div class="plan-stat"><dt>Home base</dt><dd>' + esc(hood.station) + '<small>' + esc(hood.line) + '</small></dd></div>' +
-      '</dl>' +
-      '<p class="plan-check"><b>Level:</b> ' + esc(plan.check) + '</p>' +
-      '<div class="plan-chips">' +
-        plan.serviceStops.map(function (s) { return '<span class="chip chip--solid">' + esc(s.cat.short) + '</span>'; }).join('<span class="arrow">→</span>') +
-      '</div>' +
-      '<p class="plan-note"><b>' + esc(COMFORT[state.comfort].phrase) + ':</b> ' +
-        (state.comfort === 'comfortable'
-          ? 'your booking messages are written plainly in Korean, no English fallback needed — the show-this cards are still there for the chair.'
-          : 'big show-this cards and copy-paste booking DMs lead the plan, so you never have to speak to book.') +
-        ' You pay each salon directly; nothing is booked through us.</p>' +
-      '</div>';
+      '<p class="eyebrow">' + (state.unlocked ? 'Your Glow Day' : 'Free preview') + ' · ' + esc(hood.short) + ' · ' + esc(plan.pace.label) + '</p>' +
+      '<h2 class="plan-title">One day in <em>' + esc(hood.short) + '</em>.</h2>' +
+      '<div class="pills plan-pills">' + pills + '</div>';
+
+    if (!state.unlocked) {
+      html += '<form class="unlock-form" id="unlock-form" novalidate>' +
+        '<label class="sr-only" for="unlock-email" hidden>Email</label>' +
+        '<input id="unlock-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>' +
+        '<button class="btn btn-rose" type="submit">Unlock — free</button>' +
+        '</form>' +
+        '<p class="plan-fine">Every salon, the DM builder and 8 cards · free in beta.</p>' +
+        '<button class="link-btn" type="button" id="dm-message-copy">Prefer Instagram? DM @glowdayseoul</button>';
+    } else {
+      html += '<div class="plan-cta">' +
+        '<a class="btn btn-rose" href="#kit-dm">Copy the Korean DMs</a>' +
+        '<button class="btn btn-ghost-cream" type="button" id="copy-plan">Copy the plan</button>' +
+        '</div>' +
+        '<p class="plan-fine">Prices are quoted by each salon in your DM · you pay them directly.</p>';
+    }
+    html += '</div>';
 
     html += '<div class="timeline">';
     plan.stops.forEach(function (s, i) { html += stopHtml(s, i, previewCats); });
@@ -493,47 +495,29 @@
       D.oliveYoungTips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
 
     if (!state.unlocked) {
-      html += '<div class="unlock">' +
-        '<h3>Your Korean booking kit is ready</h3>' +
-        '<p class="unlock-lede">The preview shows the day and the first two stops. The full kit adds the salons for every stop, the Korean DM builder, all eight show-this cards, and the booking checklist. Free during beta.</p>' +
-        '<form class="unlock-form" id="unlock-form" novalidate>' +
-          '<label class="sr-only" for="unlock-email" hidden>Email</label>' +
-          '<input id="unlock-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>' +
-          '<button class="btn btn-rose" type="submit">Get the full plan — $0 today</button>' +
-        '</form>' +
-        '<p class="unlock-fine">Beta build: the full kit unlocks on this device straight away, and nothing is charged or emailed today. No card, no account.</p>' +
-        '<div class="unlock-or">or</div>' +
-        '<div class="unlock-dm"><p>Prefer Instagram?<small>The same kit, sent to you by DM.</small></p>' +
-          '<button class="btn" type="button" id="dm-message-copy">DM @glowdayseoul</button></div>' +
+      html += '<div class="kit">' +
+        '<div class="kit-head"><h3>Two of your show-this cards</h3><p>Tap to enlarge</p></div>' +
+        '<div class="card-grid">' + previewCards.map(kcardHtml).join('') + '</div>' +
         '</div>';
-    }
-
-    if (state.unlocked) {
+    } else {
       html += '<div class="kit">' +
         '<div class="kit-head"><h3>Your full Glow Day kit</h3><p>' + plan.bookingStops + ' stops · ' + esc(hood.short) + '</p></div>' +
         dmSectionHtml() +
-        '<div class="kit-head" style="margin-top:34px"><h3>Show this in the chair</h3><p>8 cards · tap to enlarge</p></div>' +
+        '<div class="kit-head" style="margin-top:22px"><h3>Show this in the chair</h3><p>8 cards · tap to enlarge</p></div>' +
         '<div class="card-grid card-grid--4">' + D.cards.map(kcardHtml).join('') + '</div>' +
         '<div class="kit-cols">' +
           '<div class="panel"><h4>Booking checklist</h4><div class="check-list">' + checklistHtml() + '</div></div>' +
           '<div class="panel"><h4>Before the day</h4><ul>' + D.prepTips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' +
         '</div>' +
         '<div class="kit-actions">' +
-          '<button class="btn btn-ghost" type="button" id="copy-plan">Copy this plan</button>' +
           '<button class="btn btn-ghost" type="button" id="print-plan">Print / save as PDF</button>' +
           '<button class="btn btn-ghost" type="button" id="restart">Start over</button>' +
         '</div>' +
-        '</div>';
-    } else {
-      html += '<div class="kit">' +
-        '<div class="kit-head"><h3>Two of your show-this cards</h3><p>Tap to enlarge</p></div>' +
-        '<div class="card-grid">' + previewCards.map(kcardHtml).join('') + '</div>' +
         '</div>';
     }
 
     $('#plan-body').innerHTML = html;
     bindPlan();
-    void allCards;
   }
 
   function kcardHtml(card) {
@@ -619,8 +603,8 @@
   function dmSectionHtml() {
     var form = dmDefaults();
     var stops = plan.serviceStops.filter(function (s) { return s.cat.id !== 'oliveyoung'; });
-    var html = '<div class="dm">' +
-      '<div class="kit-head" style="margin-bottom:14px"><h3 style="font-size:1.3rem">Your booking messages</h3><p>Korean · English below</p></div>' +
+    var html = '<div class="dm" id="kit-dm">' +
+      '<div class="kit-head" style="margin-bottom:12px"><h3>Your booking messages</h3><p>Korean · English below</p></div>' +
       '<div class="dm-form">' +
         '<div class="field"><label for="dm-name">Name on the booking</label><input id="dm-name" type="text" placeholder="e.g. Hannah" value="' + esc(form.name) + '"></div>' +
         '<div class="field"><label for="dm-date">Date</label><input id="dm-date" type="date" value="' + esc(form.date) + '"></div>' +
@@ -696,29 +680,6 @@
     var dmInputs = $$('#dm-name, #dm-date, #dm-time, #dm-party');
     dmInputs.forEach(function (el) { el.addEventListener('input', refreshDm); el.addEventListener('change', refreshDm); });
 
-    $('#plan-body').addEventListener('click', function (e) {
-      var copyBtn = e.target.closest('[data-copy-dm]');
-      if (copyBtn) {
-        var id = copyBtn.getAttribute('data-copy-dm');
-        var el = $('[data-dm-ko="' + id + '"]');
-        if (el) {
-          copy(el.textContent, 'Korean message copied.');
-          track('dm_copy', { cat: id });
-        }
-        return;
-      }
-      var tracked = e.target.closest('[data-track]');
-      if (tracked) track(tracked.getAttribute('data-track'), { name: tracked.getAttribute('data-name') });
-
-      var chk = e.target.closest('input[data-check]');
-      if (chk) {
-        state.checks[chk.getAttribute('data-check')] = chk.checked;
-        save();
-        var label = chk.closest('.check-item');
-        if (label) label.classList.toggle('is-done', chk.checked);
-      }
-    });
-
     var copyPlan = $('#copy-plan');
     if (copyPlan) copyPlan.addEventListener('click', function () { copy(plainPlan(), 'Plan copied.'); track('plan_copy'); });
     var printBtn = $('#print-plan');
@@ -739,6 +700,31 @@
     $$('.kcard', $('#plan-body')).forEach(function (el, i) {
       el.style.animationDelay = (i * 40) + 'ms';
     });
+  }
+
+  // Delegated once: the plan body is re-rendered on every unlock, so its click
+  // handler lives here rather than in bindPlan (which would stack duplicates).
+  function onPlanClick(e) {
+    var copyBtn = e.target.closest('[data-copy-dm]');
+    if (copyBtn) {
+      var id = copyBtn.getAttribute('data-copy-dm');
+      var el = $('[data-dm-ko="' + id + '"]');
+      if (el) {
+        copy(el.textContent, 'Korean message copied.');
+        track('dm_copy', { cat: id });
+      }
+      return;
+    }
+    var tracked = e.target.closest('[data-track]');
+    if (tracked) track(tracked.getAttribute('data-track'), { name: tracked.getAttribute('data-name') });
+
+    var chk = e.target.closest('input[data-check]');
+    if (chk) {
+      state.checks[chk.getAttribute('data-check')] = chk.checked;
+      save();
+      var label = chk.closest('.check-item');
+      if (label) label.classList.toggle('is-done', chk.checked);
+    }
   }
 
   function unlock(via) {
@@ -840,9 +826,9 @@
       var cat = catOf(v.cat);
       return '<article class="pick">' +
         '<p class="pick-cat">' + esc(cat.short) + ' · ' + esc(hoodOf(v.hood).short) + '</p>' +
-        '<div class="pick-top"><h3>' + esc(v.name) + '</h3></div>' +
+        '<div class="pick-top"><h3>' + esc(v.name) + '</h3><span class="pick-en">EN OK</span></div>' +
         '<p class="pick-station">' + esc(v.station) + '</p>' +
-        '<p class="pick-note">' + esc(v.note) + '</p>' +
+        '<p class="pick-hook">' + esc(v.note) + '</p>' +
         '<div class="pick-links">' +
           '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="pick_maps" data-name="' + esc(v.name) + '">Google Maps</a>' +
           (v.ig
@@ -903,6 +889,8 @@
 
   /* ── boot ────────────────────────────────────────────────────────────── */
   function boot() {
+    var planBody = $('#plan-body');
+    if (planBody) planBody.addEventListener('click', onPlanClick);
     renderFilters();
     renderPicks();
 

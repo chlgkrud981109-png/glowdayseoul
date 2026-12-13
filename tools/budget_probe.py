@@ -18,10 +18,8 @@ with sync_playwright() as pw:
             p.click(f'[data-budget="{bud}"]'); p.wait_for_timeout(120)
             p.click('[data-pace="balanced"]'); p.click('[data-comfort="none"]'); p.wait_for_timeout(80)
             p.click("#quiz-build"); p.wait_for_timeout(500)
-            stats = p.inner_text(".plan-stats").replace("\n", " | ")
-            total = re.search(r"\$[\d,]+ – \$[\d,]+|\$[\d,]+", stats).group(0)
+            pills = p.inner_text(".plan-pills").replace("\n", " | ")
             names = [n.strip() for n in p.locator(".timeline .venue-name").all_inner_texts()]
-            check = p.inner_text(".plan-check").replace("\n", " ")[:110]
-            print(f"{hood:9s} {bud:5s} {total:12s} {names}\n{'':16s}{check}")
+            print(f"{hood:9s} {bud:5s} {pills:52s} {names}")
             # for a 2-stop plan only the first two stops matter; unlock to see all
     b.close()
