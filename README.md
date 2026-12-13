@@ -1,0 +1,99 @@
+# Glow Day Seoul
+
+A two-minute planner for a one-day K-beauty itinerary in Seoul — for English-speaking
+visitors who want personal colour, a head spa, nails, an Olive Young run, makeup and a
+profile photo in one day, in the right order, without speaking Korean.
+
+**This is a planner, not a booking agency.** It gives the day, the recommended salons, the
+price range and a copy-paste Korean booking message. The visitor sends the message and pays
+the salon directly.
+
+## Live
+
+- https://glowdayseoul.pages.dev — Cloudflare Pages, deployed from this repository
+  (`main` → production, every push rebuilds).
+
+## Stack
+
+Plain HTML, CSS and JavaScript. No framework, no build step, no runtime dependency.
+Anything that looks like a build (bundling, transpiling) is deliberately absent so the site
+can be edited in five minutes in any text editor.
+
+```
+index.html   markup, static copy (hero, how it works, picks shell, pricing, FAQ)
+style.css    design system: cream #F7F2EB · espresso #1E1916 · terracotta #A9604F
+data.js      the 40 venues, categories, show-this cards, DM templates, tips
+app.js       quiz state, schedule engine, plan render, DM builder, filters, tracking
+og-image.png 1200×630 share card
+tools/       verification and screenshot scripts (not deployed)
+```
+
+## Editing content
+
+- **A venue** — `data.js` → `venues`. Each entry has `hood`, `cat`, `name`, `ko` (Korean
+  name, used only inside the DM and show-this cards), `ig` (handle or `null`), `price`
+  (`[low, high]` in KRW, `[value, null]` = "from", `null` = price on request), `station`,
+  `note` (one English line).
+- **A show-this card** — `data.js` → `cards`. Korean line in `ko`, English meaning in `en`.
+- **A booking DM** — `data.js` → `dm`, per category. Tokens: `{venue}` (Korean name),
+  `{venueEn}`, `{name}`, `{date}`, `{time}`, `{party}`.
+- **Prices** — `data.js` prices are KRW from public listings; the UI converts at
+  `RATE = 1400` (`₩1,400 = $1`). Change `RATE` in one place.
+
+## Rules the code keeps
+
+1. **English UI only.** Korean appears in exactly two places: the booking DM templates and the
+   show-this cards. Every element that may contain Korean carries `data-ko`, and
+   `tools/verify.py` fails the build if Hangul shows up anywhere else.
+2. **Recommended picks, not partners.** Every venue surface says so, with the check date.
+3. **No silent claims.** A venue without a confirmed Instagram handle says
+   "Instagram unconfirmed"; a venue without a public price says "Price on request".
+4. **Nothing reaches another person.** No booking, no message, no email is sent from the app.
+
+## Ordering engine
+
+`ORDER = color → headspa → nails → (lunch) → oliveyoung → makeup → photo`
+
+- Personal colour first because every later colour decision uses the result; head spa before
+  makeup because steam and water undo a finished face; makeup and the photo studio last.
+- Lunch is inserted before the first of Olive Young / makeup / photo, and only when the day
+  has three or more activities.
+- Pace sets the start time and the buffers: slow 10:30 / 30 min, balanced 9:30 / 20 min,
+  packed 9:00 / 10 min.
+- Venue selection enumerates the two picks per category (up to 32 combinations) and chooses
+  the most expensive combination that still fits the stated budget, so the plan uses the
+  budget rather than underspending it. `$350+` takes the top combination.
+
+## Free preview vs full kit
+
+- Preview: the whole day with times and prices, the first two stops with salons, two
+  show-this cards, Olive Young notes.
+- Full kit (beta $0, $4.99 at launch): every stop's salons, the DM builder
+  (name/date/time/party → Korean message + English translation), all eight cards, the
+  booking checklist and prep notes. Unlocks on the device after an email is entered; no
+  network call, no account, nothing charged.
+
+## Analytics
+
+`?utm_source` / `?utm_medium` / `?utm_campaign` / `?utm_content` are read on load, kept in
+`sessionStorage`, and attached to every event. Events go to `window.dataLayer` and to a
+120-entry local ring buffer (`localStorage: gds.events`) — never blocking the UI. To send
+them somewhere, set `data-analytics-endpoint` on `<html>`; events are then also posted with
+`navigator.sendBeacon`.
+
+## Verify before deploying
+
+```bash
+python3 tools/verify.py     # 52 checks: quiz, 40 venues, English-only, layout, no console errors
+python3 tools/shots.py      # og-image.png + report screenshots into ../downloads
+```
+
+Both need Playwright's Chromium; on a bare container set
+`LD_LIBRARY_PATH` to a sysroot holding `libnspr4`/`libnss3` (see `projects/tangjangmon/tmp/sysroot`).
+
+## Notes
+
+- Venue prices and Instagram handles were collected on 2026-12-14 from public listings.
+  They change; the UI tells users to confirm in the DM.
+- `FUSS Seongsu` has no confirmed handle and `Moatte` publishes no price — both are shown
+  as unconfirmed rather than guessed.

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glow Day Seoul — plan your Seoul K-beauty day in 2 minutes</title>
+<meta name="description" content="Four questions, two minutes. Glow Day Seoul sequences personal colour, head spa, nails, Olive Young, makeup and a profile photo studio into one day in Seoul — with 40 recommended salons and the Korean messages to book them.">
+<link rel="canonical" href="https://glowdayseoul.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Glow Day Seoul">
+<meta property="og:title" content="Glow Day Seoul — plan your Seoul K-beauty day in 2 minutes">
+<meta property="og:description" content="Personal colour, head spa, nails, makeup, a profile photo — in the right order, in one neighbourhood, with the Korean DMs to book every stop.">
+<meta property="og:url" content="https://glowdayseoul.pages.dev/">
+<meta property="og:image" content="https://glowdayseoul.pages.dev/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Glow Day Seoul — plan your Seoul K-beauty day in 2 minutes">
+<meta name="twitter:description" content="One day, six K-beauty stops, in the right order. Free preview, 40 recommended salons, Korean booking messages.">
+<meta name="twitter:image" content="https://glowdayseoul.pages.dev/og-image.png">
+<meta name="theme-color" content="#F7F2EB">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E1916'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' fill='%23F7F2EB' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" id="top">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="#top" aria-label="Glow Day Seoul, home">
+      <span class="wordmark-mark">G</span>
+      <span class="wordmark-text">Glow Day <em>Seoul</em></span>
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#how-it-works">How it works</a>
+      <a href="#picks">The picks</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-dark btn-sm" href="#quiz">Start the quiz</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ── Hero ───────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <p class="eyebrow">Seoul · K-beauty, in order</p>
+      <h1 class="hero-title">One beautiful day in Seoul,<br><em>planned before you land.</em></h1>
+      <p class="hero-lede">Four questions, two minutes. We put your personal colour, head spa, nails and makeup into one day that actually fits together — then hand you the Korean messages to book each stop.</p>
+      <div class="hero-actions">
+        <a class="btn btn-dark" href="#quiz">Build my Glow Day</a>
+        <a class="btn btn-ghost" href="#picks">See the 40 salons</a>
+      </div>
+      <ul class="hero-meta">
+        <li>Free preview</li>
+        <li>No account</li>
+        <li>You book directly</li>
+      </ul>
+    </div>
+    <div class="hero-rule" aria-hidden="true"></div>
+  </section>
+
+  <!-- ── Quiz ───────────────────────────────────────────────────────────── -->
+  <section class="quiz-section" id="quiz" aria-labelledby="quiz-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">The planner</p>
+        <h2 id="quiz-heading">Four questions. One day.</h2>
+        <p class="section-lede">No sign-up, nothing to install. Your answers stay on this device.</p>
+      </div>
+
+      <div class="quiz-card" id="quiz-card">
+        <div class="quiz-top">
+          <button class="quiz-back" id="quiz-back" type="button" aria-label="Previous step" hidden>
+            <span aria-hidden="true">←</span> Back
+          </button>
+          <p class="quiz-step" id="quiz-step">Step 1 of 4</p>
+          <div class="quiz-dots" id="quiz-dots" aria-hidden="true"></div>
+        </div>
+        <div class="quiz-stage" id="quiz-stage"><!-- rendered by app.js --></div>
+        <div class="quiz-bar" id="quiz-bar" hidden>
+          <p class="quiz-bar-count" id="quiz-bar-count">0 selected</p>
+          <button class="btn btn-dark" id="quiz-continue" type="button" disabled>Continue →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Plan result ────────────────────────────────────────────────────── -->
+  <section class="plan-section" id="plan" aria-live="polite" hidden>
+    <div class="wrap plan-wrap">
+      <div id="plan-body"><!-- rendered by app.js --></div>
+    </div>
+  </section>
+
+  <!-- ── How it works ───────────────────────────────────────────────────── -->
+  <section class="how-section" id="how-it-works">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">How it works</p>
+        <h2>A day that holds together.</h2>
+        <p class="section-lede">Most people book the salons they saw on Instagram, then find out the order was wrong. This is the order that works.</p>
+      </div>
+      <ol class="how-grid">
+        <li class="how-card">
+          <span class="how-num">01</span>
+          <h3>Answer four questions</h3>
+          <p>Neighbourhood, two to five treatments, budget, and how much Korean you want to speak. About two minutes, on a phone.</p>
+        </li>
+        <li class="how-card">
+          <span class="how-num">02</span>
+          <h3>Get the day, in order</h3>
+          <p>Colour first, scalp care next, nails before lunch, Olive Young after, makeup and a photo studio at the end — with real durations, walking buffers and a price range in dollars and won.</p>
+        </li>
+        <li class="how-card">
+          <span class="how-num">03</span>
+          <h3>Send the Korean DM</h3>
+          <p>Each stop comes with a copy-paste booking message in Korean, an English translation, and a card to hold up in the chair. You pay the salon directly.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ── Picks ──────────────────────────────────────────────────────────── -->
+  <section class="picks-section" id="picks">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">The picks</p>
+        <h2>40 salons, four neighbourhoods.</h2>
+        <p class="section-lede">Recommended picks, not partners. We take no commission, no booking fee and no free treatments — so the list can stay honest. Prices are from public listings and change; confirm when you book.</p>
+      </div>
+
+      <div class="picks-controls">
+        <div class="filter-row" id="picks-hoods" role="group" aria-label="Filter by neighbourhood"></div>
+        <div class="filter-row filter-row--cats" id="picks-cats" role="group" aria-label="Filter by treatment"></div>
+      </div>
+
+      <p class="picks-note">Recommended Picks · Not affiliated · Checked December 2026</p>
+      <div class="picks-grid" id="picks-grid"><!-- rendered by app.js --></div>
+    </div>
+  </section>
+
+  <!-- ── Pricing ────────────────────────────────────────────────────────── -->
+  <section class="pricing-section" id="pricing">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Free, and then not</p>
+        <h2>See the day before you pay for it.</h2>
+        <p class="section-lede">The preview is genuinely useful — the full timeline and the first two stops with salons. The full kit is what gets you booked.</p>
+      </div>
+      <div class="price-grid">
+        <article class="price-card">
+          <h3>Free preview</h3>
+          <p class="price-amount">$0</p>
+          <ul>
+            <li>Your full day, timed and priced</li>
+            <li>The first two stops with recommended salons</li>
+            <li>Two show-this Korean cards</li>
+            <li>Olive Young shopping tips</li>
+          </ul>
+          <a class="btn btn-ghost btn-block" href="#quiz">Start the quiz</a>
+        </article>
+        <article class="price-card price-card--dark">
+          <p class="price-tag">Beta</p>
+          <h3>Full kit</h3>
+          <p class="price-amount">$0 <span class="price-was">today · $4.99 at launch</span></p>
+          <ul>
+            <li>Every stop with its recommended salons</li>
+            <li>Korean booking DM builder — name, date, time, party</li>
+            <li>All 8 show-this Korean cards</li>
+            <li>Booking checklist and prep notes</li>
+          </ul>
+          <a class="btn btn-cream btn-block" href="#quiz">Build my Glow Day</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FAQ ────────────────────────────────────────────────────────────── -->
+  <section class="faq-section" id="faq">
+    <div class="wrap wrap-narrow">
+      <div class="section-head">
+        <p class="eyebrow">Questions</p>
+        <h2>Before you book.</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Do you book the salons for me?</summary>
+          <p>No. Glow Day Seoul is a planner, not a booking agency. You get the day, the salons, the Korean message and the price range; you send the message and pay the salon directly. Nothing is charged to us and nothing is added to your bill.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Are these salons your partners?</summary>
+          <p>No. They are recommended picks: places that take foreign clients, publish prices, and are reachable from a subway exit. We take no commission and no free treatments. Every price is from a public listing and can change — confirm it in the DM before you go.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What if I don’t speak any Korean?</summary>
+          <p>That is the point of the kit. Every booking message is Korean you can copy and paste, with an English translation beside it, and every salon moment has a card to hold up on your phone. You never have to speak to book.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why is personal colour always first?</summary>
+          <p>Because everything after it uses the result: the nail colour, the makeup palette, the cushion you buy at Olive Young. Done last, the appointment is just a nice hour. Done first, it changes the rest of the day.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How accurate are the prices?</summary>
+          <p>They are ranges from public price lists, in won, converted at a planning rate of ₩1,400 = $1. Your card issuer’s rate will differ slightly, and premium courses cost more than the entry price. Treat the total as a budget, not a quote.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is the full kit really free?</summary>
+          <p>During beta, yes — $0, unlocked on this device without an account. At launch it will be $4.99 for a full plan. Nothing is charged today and no card is asked for.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="wordmark-mark">G</span>
+      <p>Glow Day Seoul</p>
+      <p class="footer-fine">A planning tool, not a booking agency. Salons are independent; prices and hours change. Planning rate ₩1,400 = $1.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="#quiz">Plan a day</a>
+      <a href="#picks">The picks</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://www.instagram.com/glowdayseoul/" target="_blank" rel="noopener">Instagram</a>
+    </nav>
+    <p class="footer-copy">© 2026 Glow Day Seoul</p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lightbox-inner" id="lightbox-inner" role="dialog" aria-modal="true" aria-label="Show-this Korean card"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

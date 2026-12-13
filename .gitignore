@@ -1,0 +1,6 @@
+# verification output
+shots/
+node_modules/
+.DS_Store
+*.log
+wrangler/
