@@ -354,7 +354,6 @@ h3 { font-size: clamp(1.2rem, 3.2vw, 1.5rem); line-height: 1.22; }
 @media (min-width: 780px) { .stop-price { text-align: right; } }
 .stop-price b { display: block; font-size: .95rem; font-weight: 600; letter-spacing: -.01em; }
 .stop-price span { display: block; font-size: .74rem; color: var(--ink-mute); margin-top: 2px; }
-.stop-price em { display: block; font-style: normal; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-mute); margin-top: 6px; }
 
 .stop--break { background: #FBF7F0; }
 .stop--break .stop-title { font-family: var(--sans); font-size: .92rem; font-weight: 500; letter-spacing: .01em; }
@@ -369,7 +368,6 @@ h3 { font-size: clamp(1.2rem, 3.2vw, 1.5rem); line-height: 1.22; }
 }
 .venue-top { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
 .venue-name { font-size: .9rem; font-weight: 600; margin: 0; letter-spacing: -.005em; }
-.venue-price { font-size: .78rem; color: var(--rose); white-space: nowrap; font-weight: 500; }
 .venue-meta { font-size: .72rem; color: var(--ink-mute); margin: 3px 0 8px; line-height: 1.45; }
 .venue-links { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; justify-content: space-between; }
 .venue-links-l { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
@@ -573,7 +571,6 @@ h3 { font-size: clamp(1.2rem, 3.2vw, 1.5rem); line-height: 1.22; }
 .pick-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .pick h3 { font-family: var(--sans); font-size: .95rem; font-weight: 600; margin: 0; letter-spacing: -.005em; }
 .pick-cat { font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; color: var(--rose); font-weight: 600; }
-.pick-price { font-size: .82rem; font-weight: 500; white-space: nowrap; }
 .pick-station { font-size: .74rem; color: var(--ink-mute); margin: 2px 0 0; }
 .pick-note { font-size: .82rem; color: var(--ink-soft); line-height: 1.5; margin: 8px 0 12px; }
 .pick-links { display: flex; gap: 14px; margin-top: auto; flex-wrap: wrap; align-items: center; }

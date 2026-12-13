@@ -104,13 +104,20 @@ def run(pw):
         stats = page.inner_text(".plan-stats")
         check(re.search(r"\d{1,2}:\d{2}\s+—\s+\d{1,2}:\d{2}", stats),
               f"[{label}] plan shows a running day", stats.replace("\n", " | ")[:120])
-        check("$" in stats, f"[{label}] plan shows a dollar total")
+        check("prices" in stats.lower() and not re.search(r"₩|\$\s?\d{2,}", stats),
+              f"[{label}] plan prices only via DM, no amount", stats.replace("\n", " | ")[:120])
         stops = page.locator(".timeline .stop").count()
         check(stops == 2, f"[{label}] 2 stops for a 2-service day", f"got {stops}")
         venues = page.locator(".timeline .venue").count()
         check(venues == 4, f"[{label}] 4 preview venues (2 per preview stop)", f"got {venues}")
+        check("Price in DM" in page.inner_text(".timeline"),
+              f"[{label}] every stop points to the DM for its price")
         check("Show in Korean" in page.inner_text(".timeline"),
               f"[{label}] preview venues offer the Korean card")
+        check(not re.search(r"₩|\$\s?\d{2,}", page.inner_text("#plan-body")),
+              f"[{label}] no amount anywhere in the plan")
+        check(not re.search(r"₩|\$\s?\d{2,}", page.inner_text("#picks-grid")),
+              f"[{label}] no amount in the 40 picks")
 
         # ── picks: all 40 ────────────────────────────────────────────────
         picks = page.locator(".pick").count()

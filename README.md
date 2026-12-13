@@ -4,9 +4,9 @@ A two-minute planner for a one-day K-beauty itinerary in Seoul — for English-s
 visitors who want personal colour, a head spa, nails, an Olive Young run, makeup and a
 profile photo in one day, in the right order, without speaking Korean.
 
-**This is a planner, not a booking agency.** It gives the day, the recommended salons, the
-price range and a copy-paste Korean booking message. The visitor sends the message and pays
-the salon directly.
+**This is a planner, not a booking agency.** It gives the day, the recommended salons and
+a copy-paste Korean booking message that asks the salon for its price. The visitor sends
+the message, gets the quote, and pays the salon directly.
 
 ## Live
 
@@ -63,8 +63,9 @@ tools/       verification and screenshot scripts (not deployed)
 - **A show-this card** — `data.js` → `cards`. Korean line in `ko`, English meaning in `en`.
 - **A booking DM** — `data.js` → `dm`, per category. Tokens: `{venue}` (Korean name),
   `{venueEn}`, `{name}`, `{date}`, `{time}`, `{party}`.
-- **Prices** — `data.js` prices are KRW from public listings; the UI converts at
-  `RATE = 1400` (`₩1,400 = $1`). Change `RATE` in one place.
+- **Prices** — `data.js` prices are KRW from public listings and are **never rendered**.
+  They only rank rooms against the level the visitor picks, at `RATE = 1400`. Every price
+  surface says "Price in DM", and each booking DM template asks for the course price.
 
 ## Rules the code keeps
 
@@ -73,7 +74,9 @@ tools/       verification and screenshot scripts (not deployed)
    `tools/verify.py` fails the build if Hangul shows up anywhere else.
 2. **Recommended picks, not partners.** Every venue surface says so, with the check date.
 3. **No silent claims.** A venue without a confirmed Instagram handle says
-   "Instagram unconfirmed"; a venue without a public price says "Price on request".
+   "Instagram unconfirmed"; no salon price is printed anywhere — the timeline, the venue
+   cards and the picks all say "Price in DM", and every DM template asks the salon to
+   confirm its course price.
 4. **Nothing reaches another person.** No booking, no message, no email is sent from the app.
 
 ## Ordering engine
@@ -87,13 +90,14 @@ tools/       verification and screenshot scripts (not deployed)
 - Pace sets the start time and the buffers: slow 10:30 / 30 min, balanced 9:30 / 20 min,
   packed 9:00 / 10 min.
 - Venue selection enumerates the two picks per category (up to 32 combinations) and chooses
-  the most expensive combination that still fits the stated budget, so the plan uses the
-  budget rather than underspending it. `$350+` takes the top combination.
+  the priciest combination that still fits the chosen level, so the plan uses the level
+  rather than underspending it. `Luxury` takes the top combination. The level is a word
+  (Casual / Standard / Premium / Luxury) — no amount is shown to the visitor.
 
 ## Free preview vs full kit
 
-- Preview: the whole day with times and prices, the first two stops with salons, two
-  show-this cards, Olive Young notes.
+- Preview: the whole day with times, the first two stops with salons, two show-this cards,
+  Olive Young notes.
 - Full kit (beta $0, $4.99 at launch): every stop's salons, the DM builder
   (name/date/time/party → Korean message + English translation), all eight cards, the
   booking checklist and prep notes. Unlocks on the device after an email is entered; no
@@ -122,7 +126,8 @@ Both need Playwright's Chromium; on a bare container set
 
 ## Notes
 
-- Venue prices and Instagram handles were collected on 2026-12-14 from public listings.
-  They change; the UI tells users to confirm in the DM.
+- Venue prices and Instagram handles were collected on 2026-12-14 from public listings and
+  change; prices are kept in `data.js` for ranking only, and the UI sends every price
+  question to the DM.
 - `FUSS Seongsu` has no confirmed handle and `Moatte` publishes no price — both are shown
   as unconfirmed rather than guessed.

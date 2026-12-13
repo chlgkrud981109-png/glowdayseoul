@@ -1,6 +1,8 @@
 /* Glow Day Seoul — content data
    Venues: 4 neighbourhoods x 5 categories x 2 picks = 40
-   Prices: public listings, checked December 2026, KRW. Planning rate: 1,400 KRW = 1 USD.
+   Prices: public listings, checked December 2026, KRW. They stay here only so the
+   planner can rank rooms against a level — no price is ever rendered. The UI says
+   "Price in DM", and every booking DM asks the salon to confirm its course price.
    Korean text lives ONLY in booking DM templates and the show-this cards.
 */
 window.GDS = (function () {
@@ -247,24 +249,24 @@ window.GDS = (function () {
   // Booking DM templates per category. {venue} {name} {date} {time} {party} are filled in.
   const dm = {
     color: {
-      ko: '안녕하세요! {venue}에 퍼스널컬러 진단 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n결과지를 영어로도 받을 수 있을까요?',
-      en: 'Hello! I would like to book a personal colour analysis at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. Could I receive the result card in English?'
+      ko: '안녕하세요! {venue}에 퍼스널컬러 진단 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n결과지를 영어로도 받을 수 있을까요? 코스 금액도 함께 알려 주세요.',
+      en: 'Hello! I would like to book a personal colour analysis at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. Could I receive the result card in English? And could you confirm the course price?'
     },
     headspa: {
-      ko: '안녕하세요! {venue}에 헤드스파 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n두피가 예민해서 자극이 적은 코스로 부탁드립니다. 스타일링 포함 여부도 알려 주세요.',
-      en: 'Hello! I would like to book a head spa at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. My scalp is sensitive, so please use a gentle course — and let me know whether styling is included.'
+      ko: '안녕하세요! {venue}에 헤드스파 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n두피가 예민해서 자극이 적은 코스로 부탁드립니다. 스타일링 포함 여부와 코스 금액도 알려 주세요.',
+      en: 'Hello! I would like to book a head spa at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. My scalp is sensitive, so please use a gentle course — and let me know whether styling is included and what the course costs.'
     },
     nails: {
       ko: '안녕하세요! {venue}에 젤네일 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n젤 원컬러로 생각하고 있고, 디자인을 추가하면 금액이 얼마인지도 알려 주세요.',
       en: 'Hello! I would like to book gel nails at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. I have gel one-colour in mind — and could you tell me the price if I add a design?'
     },
     makeup: {
-      ko: '안녕하세요! {venue}에 메이크업 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n퍼스널컬러 결과지 색에 맞춰서, 너무 진하지 않게 부탁드립니다.',
-      en: 'Hello! I would like to book makeup at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. Please match the colours on my personal colour card, and keep it not too heavy.'
+      ko: '안녕하세요! {venue}에 메이크업 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n퍼스널컬러 결과지 색에 맞춰서, 너무 진하지 않게 부탁드립니다. 코스 금액도 함께 알려 주세요.',
+      en: 'Hello! I would like to book makeup at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. Please match the colours on my personal colour card, and keep it not too heavy. Could you also confirm the course price?'
     },
     photo: {
-      ko: '안녕하세요! {venue}에 프로필 사진 촬영 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n밝은 배경으로 자연스러운 표정 위주로 찍고 싶습니다. 보정본은 언제 받을 수 있나요?',
-      en: 'Hello! I would like to book a profile photo session at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. I would like a light background and natural expressions — when would the retouched files be ready?'
+      ko: '안녕하세요! {venue}에 프로필 사진 촬영 예약 문의드립니다.\n{date} {time}, {party}명 예약 가능할까요?\n예약 이름은 {name}입니다.\n밝은 배경으로 자연스러운 표정 위주로 찍고 싶습니다. 보정본은 언제 받을 수 있나요? 코스 금액도 함께 알려 주세요.',
+      en: 'Hello! I would like to book a profile photo session at {venueEn}. Would {date} at {time} work for {party}? The booking name is {name}. I would like a light background and natural expressions — when would the retouched files be ready? Could you also confirm the course price?'
     }
   };
 
@@ -293,7 +295,7 @@ window.GDS = (function () {
     'Arrive bare-faced and un-sunscreened for colour; arrive with clean, dry hair for the head spa.',
     'Leave 15–20 minutes between stops. The walking is short, the lifts are not.',
     'Send the Korean DM the day before, not the morning of. Most studios answer within a few hours.',
-    'Keep 10,000–20,000 KRW in cash for the small studios that do not take foreign cards.'
+    'Keep some cash in won for the small studios that do not take foreign cards.'
   ];
 
   const checklist = [

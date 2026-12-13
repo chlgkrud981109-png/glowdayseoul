@@ -42,6 +42,10 @@ with sync_playwright() as pw:
         problems.append(f"3 services -> expected 4 stops (with lunch), got {stops}")
 
     p.locator(".plan-hero").scroll_into_view_if_needed(); p.wait_for_timeout(400)
+    if re.search(r"₩|\$\s?\d{2,}", p.inner_text("#plan-body")):
+        problems.append("an amount is shown in the plan")
+    if "Price in DM" not in p.inner_text(".timeline"):
+        problems.append("no DM price pointer in the timeline")
     p.screenshot(path=str(DL / "glowdayseoul-live-mobile.png"))
 
     p.fill("#unlock-email", "beta@glowdayseoul.com")

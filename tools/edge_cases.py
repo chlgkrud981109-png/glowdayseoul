@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Edge-case sweep: 4 neighbourhoods x 4 budget bands, 5 services, unlock, restore."""
-import pathlib, json
+import pathlib, json, re
 from playwright.sync_api import sync_playwright
 
 URL = (pathlib.Path(__file__).resolve().parent.parent / "index.html").as_uri()
@@ -29,8 +29,10 @@ with sync_playwright() as pw:
             if stops != 6:
                 problems.append(f"{hood}/{bud}: stops {stops} (4 booked + Olive Young + lunch = 6)")
             stats = p.inner_text(".plan-stats")
-            if "$" not in stats:
-                problems.append(f"{hood}/{bud}: no total")
+            if re.search(r"₩|\$\s?\d{2,}", stats):
+                problems.append(f"{hood}/{bud}: an amount is shown")
+            if "prices" not in stats.lower():
+                problems.append(f"{hood}/{bud}: pricing note missing")
             if p.locator(".timeline .venue-name").count() != 4:
                 problems.append(f"{hood}/{bud}: preview venues {p.locator('.timeline .venue-name').count()}")
             p.fill("#unlock-email", "a@b.co"); p.click("#unlock-form button[type=submit]"); p.wait_for_timeout(500)

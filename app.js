@@ -16,19 +16,22 @@
     balanced: { label: 'Balanced',       start: 9 * 60 + 30,  buffer: 20, brk: 45, line: 'The classic: a morning start, a real lunch, done before dinner.' },
     packed:   { label: 'Packed glow-up', start: 9 * 60,       buffer: 10, brk: 30, line: 'Everything in one run, with just enough time to move.' }
   };
+  // Levels, not amounts: the caps below only steer which rooms get picked.
+  // No price is ever rendered — each salon quotes its own in the booking DM.
   var BUDGETS = {
-    u100: { label: 'Under $100',   max: 100 },
-    b200: { label: '$100 – $200',  max: 200 },
-    b350: { label: '$200 – $350',  max: 350 },
-    plus: { label: '$350 +',       max: null }
+    u100: { label: 'Casual',   max: 100,  line: 'One or two stops, chosen carefully.' },
+    b200: { label: 'Standard', max: 200,  line: 'Two or three stops, nothing skipped.' },
+    b350: { label: 'Premium',  max: 350,  line: 'Four or five stops, a premium room or two.' },
+    plus: { label: 'Luxury',   max: null, line: 'The full day, premium picks, no compromise.' }
   };
   var COMFORT = {
     none:        { label: 'No Korean at all', phrase: 'Built for zero Korean' },
     little:      { label: 'A little Korean', phrase: 'Built for a little Korean' },
     comfortable: { label: 'Comfortable in Korean', phrase: 'Built for comfortable Korean' }
   };
-  var LUNCH = { low: 15000, high: 35000, mid: 25000, label: 'Lunch & café break', dur: 'break' };
-  var OY = { low: 30000, high: 90000, mid: 55000 };
+  // mid only: a constant used to weigh combinations, never shown.
+  var LUNCH = { mid: 25000, label: 'Lunch & café break', dur: 'break' };
+  var OY = { mid: 55000 };
 
   /* ── state ───────────────────────────────────────────────────────────── */
   var KEY = 'gds.v1';
@@ -81,8 +84,6 @@
   }
 
   /* ── format helpers ──────────────────────────────────────────────────── */
-  function usd(krw) { return Math.round(krw / RATE); }
-  function won(n) { return '₩' + Math.round(n).toLocaleString('en-US'); }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -100,24 +101,8 @@
     if (!v || !v.price) return null;
     return { low: v.price[0], high: v.price[1] == null ? v.price[0] : v.price[1], from: v.price[1] == null };
   }
-  function venuePrice(v) {
-    var p = priceRange(v);
-    if (!p) return 'Price on request';
-    if (p.from) return 'from ' + won(p.low);
-    if (p.low === p.high) return won(p.low);
-    return won(p.low) + ' – ' + won(p.high);
-  }
-  function venuePriceUsd(v) {
-    var p = priceRange(v);
-    if (!p) return '';
-    if (p.from) return '$' + usd(p.low) + '+';
-    if (p.low === p.high) return '$' + usd(p.low);
-    return '$' + usd(p.low) + '–$' + usd(p.high);
-  }
-  function usdRange(low, high) {
-    var a = usd(low), b = usd(high);
-    return a === b ? '$' + a : '$' + a + ' – $' + b;
-  }
+  // Renders nothing on purpose: the app never shows a salon's price.
+  // The only promise on screen is "Price in DM", and the DM asks for it.
   function catOf(id) { for (var i = 0; i < D.categories.length; i++) if (D.categories[i].id === id) return D.categories[i]; return null; }
   function hoodOf(id) { for (var i = 0; i < D.neighborhoods.length; i++) if (D.neighborhoods[i].id === id) return D.neighborhoods[i]; return null; }
   function venuesOf(hood, cat) { return D.venues.filter(function (v) { return v.hood === hood && v.cat === cat; }); }
@@ -196,15 +181,12 @@
     }
 
     if (state.step === 3) {
-      html += '<h3 class="quiz-q">What is the budget?</h3>';
-      html += '<p class="quiz-sub">For the whole day, per person, treatments included. Shopping and lunch are counted too.</p>';
+      html += '<h3 class="quiz-q">What kind of day?</h3>';
+      html += '<p class="quiz-sub">The level decides which rooms we pick. Each salon confirms its own price in your booking DM.</p>';
       html += '<div class="opt-grid">';
-      var budgets = [
-        ['u100', 'Under $100', 'One or two stops, chosen carefully.'],
-        ['b200', '$100 – $200', 'Two or three stops, nothing skipped.'],
-        ['b350', '$200 – $350', 'Four or five stops, a premium room or two.'],
-        ['plus', '$350 +', 'The full day, premium picks, no compromise.']
-      ];
+      var budgets = ['u100', 'b200', 'b350', 'plus'].map(function (k) {
+        return [k, BUDGETS[k].label, BUDGETS[k].line];
+      });
       budgets.forEach(function (b, i) {
         var sel = state.budget === b[0];
         html += '<button type="button" class="opt' + (sel ? ' is-selected' : '') + '" data-budget="' + b[0] + '" aria-pressed="' + sel + '">' +
@@ -377,31 +359,16 @@
       stops.push(stop);
     });
 
-    // totals
-    var low = 0, high = 0, anyFrom = false;
-    chosen.forEach(function (v) {
-      var p = priceRange(v);
-      if (!p) return;
-      low += p.low; high += p.high;
-      if (p.from) anyFrom = true;
-    });
-    if (hasLunch) { low += LUNCH.low; high += LUNCH.high; }
-    if (cats.indexOf('oliveyoung') > -1) { low += OY.low; high += OY.high; }
-
+    // no totals are shown; the cap only decides how the choice is worded
     var cap = budget.max;
+    var fits = !cap || midOf(chosen) <= cap * RATE;
     var check;
     if (!cap) {
-      check = 'Premium day: the picks here are the top of each neighbourhood, so budget is not the limit. The figure above is what those rooms cost.';
-    } else if (usd(high) <= cap) {
-      check = 'Comfortably inside your ' + budget.label + ' budget — even at the higher end.';
-      if (usd(high) < cap * 0.8) check += ' There is room left: add a stop, or take the longer course.';
-    } else if (usd(low) <= cap) {
-      check = 'Fits your ' + budget.label + ' budget at entry price. Premium courses push it about $' + (usd(high) - cap) + ' over — worth confirming the course price in your DM.';
+      check = 'No limit: the top room in each neighbourhood. The quote in your DM is the real number.';
+    } else if (fits) {
+      check = 'Rooms picked for a ' + budget.label + ' day. Course length and add-ons move the price, so the quote in your DM is the real number.';
     } else {
-      var over = usd(low) - cap;
-      check = over <= 10
-        ? 'Just $' + over + ' over the ' + budget.label + ' band at entry price — a shorter course, or one stop fewer, closes the gap.'
-        : 'Entry prices alone come to about $' + usd(low) + ' — roughly $' + over + ' above the ' + budget.label + ' band. Trim one stop and the rest still fits.';
+      check = 'The closest rooms to a ' + budget.label + ' day — the shorter course keeps it there. The quote in your DM is the real number.';
     }
 
     var strip = stops.filter(function (s) { return s.type === 'service'; });
@@ -410,7 +377,7 @@
       hood: hood, pace: pace, budget: budget, cats: cats, stops: stops,
       startMin: stops.length ? stops[0].start : pace.start,
       endMin: stops.length ? stops[stops.length - 1].end : pace.start,
-      low: low, high: high, anyFrom: anyFrom, check: check,
+      fits: fits, check: check,
       bookingStops: strip.length,
       serviceStops: strip
     };
@@ -434,8 +401,7 @@
     sec.hidden = false;
     track('quiz_complete', {
       hood: state.hood, services: state.services.slice(), budget: state.budget,
-      pace: state.pace, comfort: state.comfort, stops: plan.bookingStops,
-      usd_low: usd(plan.low), usd_high: usd(plan.high)
+      pace: state.pace, comfort: state.comfort, stops: plan.bookingStops
     });
     sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -454,8 +420,8 @@
       links += '<button type="button" class="venue-card-btn" data-card="' + card.id + '">Show in Korean</button>';
     }
     return '<div class="venue">' +
-      '<div class="venue-top"><p class="venue-name">' + esc(v.name) + '</p><span class="venue-price">' + venuePriceUsd(v) + '</span></div>' +
-      '<p class="venue-meta">' + venuePrice(v) + ' · ' + esc(v.station) + '</p>' +
+      '<div class="venue-top"><p class="venue-name">' + esc(v.name) + '</p></div>' +
+      '<p class="venue-meta">' + esc(v.station) + '</p>' +
       '<div class="venue-links">' + links + '</div>' +
       '</div>';
   }
@@ -465,16 +431,11 @@
     var priceCell = '';
 
     if (stop.type === 'break') {
-      priceCell = '<div class="stop-price"><b>$' + usd(LUNCH.low) + '–$' + usd(LUNCH.high) + '</b><span>' + won(LUNCH.low) + ' – ' + won(LUNCH.high) + '</span><em>typical, per person</em></div>';
-    } else if (stop.venue) {
-      var p = priceRange(stop.venue);
-      if (p) {
-        priceCell = '<div class="stop-price"><b>' + usdRange(p.low, p.high) + '</b><span>' +
-          (p.from ? 'from ' : (p.low === p.high ? '' : '≈')) + won(p.low) +
-          (p.from || p.low === p.high ? '' : ' – ' + won(p.high)) + '</span><em>typical, per person</em></div>';
-      } else {
-        priceCell = '<div class="stop-price"><b>On request</b><span>Ask in the DM</span></div>';
-      }
+      priceCell = '<div class="stop-price"><b>Own expense</b><span>Whatever you order</span></div>';
+    } else if (stop.cat && stop.cat.id === 'oliveyoung') {
+      priceCell = '<div class="stop-price"><b>Own purchase</b><span>Whatever you pick up</span></div>';
+    } else {
+      priceCell = '<div class="stop-price"><b>Price in DM</b><span>Quoted by the salon</span></div>';
     }
 
     var body = '<p class="stop-why">' + esc(stop.why) + '</p>' +
@@ -482,11 +443,8 @@
 
     if (stop.type === 'service' && stop.venues.length) {
       if (locked) {
-        var priceSpan = stop.venues.map(function (v) { return priceRange(v); }).filter(Boolean);
-        var lo = priceSpan.reduce(function (s, p) { return s + p.low; }, 0);
-        var hi = priceSpan.reduce(function (s, p) { return s + p.high; }, 0);
         body += '<div class="stop-locked"><span class="lock-pill">Locked</span>' +
-          '<span><b>' + stop.venues.length + ' recommended salons</b> · ' + (priceSpan.length ? usdRange(lo, hi) + ' · ' : '') + 'unlocks in the full kit</span></div>';
+          '<span><b>' + stop.venues.length + ' recommended salons</b> · unlocks in the full kit</span></div>';
       } else {
         var showKorean = true;
         body += '<div class="stop-venues">' + stop.venues.slice(0, 2).map(function (v) { return venueCardHtml(v, showKorean); }).join('') + '</div>';
@@ -512,10 +470,10 @@
       '<h2 class="plan-title">One day in <em>' + esc(hood.short) + '</em>,<br>beautifully in order.</h2>' +
       '<dl class="plan-stats">' +
         '<div class="plan-stat"><dt>Day runs</dt><dd>' + hhmm(plan.startMin) + ' — ' + hhmm(plan.endMin) + '<small>' + plan.bookingStops + ' booked stops · ' + plan.pace.buffer + ' min between</small></dd></div>' +
-        '<div class="plan-stat"><dt>Estimated total</dt><dd>' + usdRange(plan.low, plan.high) + '<small>≈' + won(plan.low) + ' – ' + won(plan.high) + ' · per person</small></dd></div>' +
+        '<div class="plan-stat"><dt>Prices</dt><dd>Set by each salon<small>Confirmed in your booking DM · per person</small></dd></div>' +
         '<div class="plan-stat"><dt>Home base</dt><dd>' + esc(hood.station) + '<small>' + esc(hood.line) + '</small></dd></div>' +
       '</dl>' +
-      '<p class="plan-check"><b>Budget check:</b> ' + esc(plan.check) + ' <span>Figures use a planning rate of ₩1,400 = $1.</span></p>' +
+      '<p class="plan-check"><b>Level:</b> ' + esc(plan.check) + '</p>' +
       '<div class="plan-chips">' +
         plan.serviceStops.map(function (s) { return '<span class="chip chip--solid">' + esc(s.cat.short) + '</span>'; }).join('<span class="arrow">→</span>') +
       '</div>' +
@@ -799,7 +757,7 @@
     var L = [];
     var hood = plan.hood;
     L.push('GLOW DAY SEOUL — ' + hood.name + ' · ' + plan.pace.label + ' · ' + COMFORT[state.comfort].label);
-    L.push(hhmm(plan.startMin) + ' – ' + hhmm(plan.endMin) + ' · ' + usdRange(plan.low, plan.high) + ' (' + won(plan.low) + ' – ' + won(plan.high) + ') per person');
+    L.push(hhmm(plan.startMin) + ' – ' + hhmm(plan.endMin) + ' · ' + plan.serviceStops.length + ' stops · per person');
     L.push('');
     plan.stops.forEach(function (s) {
       L.push(hhmm(s.start) + '  ' + s.title + (s.venue ? ' — ' + s.venue.name + ' (' + s.venue.station + ')' : ''));
@@ -811,7 +769,8 @@
       }
     });
     L.push('');
-    L.push('Recommended picks, not partners. Checked December 2026. Planning rate 1,400 KRW = $1.');
+    L.push('Prices: ask each salon in your booking DM — they quote before you book.');
+    L.push('Recommended picks, not partners. Checked December 2026.');
     return L.join('\n');
   }
 
@@ -881,14 +840,15 @@
       var cat = catOf(v.cat);
       return '<article class="pick">' +
         '<p class="pick-cat">' + esc(cat.short) + ' · ' + esc(hoodOf(v.hood).short) + '</p>' +
-        '<div class="pick-top"><h3>' + esc(v.name) + '</h3><span class="pick-price">' + venuePriceUsd(v) + '</span></div>' +
-        '<p class="pick-station">' + esc(v.station) + ' · ' + venuePrice(v) + '</p>' +
+        '<div class="pick-top"><h3>' + esc(v.name) + '</h3></div>' +
+        '<p class="pick-station">' + esc(v.station) + '</p>' +
         '<p class="pick-note">' + esc(v.note) + '</p>' +
         '<div class="pick-links">' +
           '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="pick_maps" data-name="' + esc(v.name) + '">Google Maps</a>' +
           (v.ig
             ? '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="pick_ig" data-name="' + esc(v.name) + '">@' + esc(v.ig) + '</a>'
             : '<span class="venue-tag">Instagram unconfirmed</span>') +
+          '<span class="venue-tag">Price in DM</span>' +
         '</div>' +
         '</article>';
     }).join('');
