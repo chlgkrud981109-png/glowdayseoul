@@ -1,6 +1,10 @@
 name: Deploy to Cloudflare Pages
 
-# Every push to main publishes the site to https://glowdayseoul.pages.dev.
+# TEMPLATE — copy to .github/workflows/deploy.yml in the repository to switch it on.
+# It sits here because the GitHub connection used to push this repository may not have
+# the `workflows` permission, which GitHub requires to create a workflow file.
+#
+# Every push to main then publishes the site to https://glowdayseoul.pages.dev.
 # Needs one repository secret: CLOUDFLARE_API_TOKEN (a Cloudflare API token with
 # Account → Cloudflare Pages → Edit). Until that secret exists the deploy steps are
 # skipped and the run stays green, so pushes are never blocked.

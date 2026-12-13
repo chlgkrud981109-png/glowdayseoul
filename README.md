@@ -15,9 +15,11 @@ the salon directly.
 
 ### Deploying
 
-Push to `main` and GitHub Actions runs the content preflight, stages the eight site files
-into `dist/`, and publishes them with `wrangler pages deploy`. The job needs one repository
-secret:
+The workflow is kept as a template in `deploy/github-workflow.yml`. Copy it to
+`.github/workflows/deploy.yml` in the repository (GitHub's web editor or any client with the
+`workflow` scope — the GitHub connection that pushed this repo cannot create workflow files).
+After that, a push to `main` runs the content preflight, stages the eight site files into
+`dist/`, and publishes them with `wrangler pages deploy`. It needs one repository secret:
 
 | Secret | What it is |
 | --- | --- |
