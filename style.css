@@ -151,7 +151,6 @@ h3 { font-size: clamp(1.2rem, 3.2vw, 1.5rem); line-height: 1.22; }
 
 /* ── Hero ─────────────────────────────────────────────────────────────── */
 .hero { padding: clamp(52px, 9vw, 104px) 0 0; position: relative; overflow: hidden; }
-.hero-inner { max-width: none; }
 .hero-title { margin-bottom: .42em; letter-spacing: -.018em; }
 .hero-title em { color: var(--rose); font-style: italic; }
 .hero-lede {
