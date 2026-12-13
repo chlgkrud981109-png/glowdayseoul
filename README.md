@@ -76,7 +76,7 @@ tools/       verification and screenshot scripts (not deployed)
 1. **English UI only.** Korean appears in exactly two places: the booking DM templates and the
    show-this cards. Every element that may contain Korean carries `data-ko`, and
    `tools/verify.py` fails the build if Hangul shows up anywhere else.
-2. **Recommended picks, not partners.** Every venue surface says so, with the check date.
+2. **Recommended picks, not paid placements.** Every venue surface says so, with the check date. Nothing here claims there will never be a booking link — only that no one paid to be listed.
 3. **No silent claims.** A venue without a confirmed Instagram handle says
    "Instagram unconfirmed"; no salon price is printed anywhere — the timeline, the venue
    cards and the picks all say "Price in DM", and every DM template asks the salon to
