@@ -394,11 +394,14 @@
       check = 'Premium day: the picks here are the top of each neighbourhood, so budget is not the limit. The figure above is what those rooms cost.';
     } else if (usd(high) <= cap) {
       check = 'Comfortably inside your ' + budget.label + ' budget — even at the higher end.';
-      if (usd(low) < cap * 0.6) check += ' There is room left: add a stop, or take the longer course.';
+      if (usd(high) < cap * 0.8) check += ' There is room left: add a stop, or take the longer course.';
     } else if (usd(low) <= cap) {
       check = 'Fits your ' + budget.label + ' budget at entry price. Premium courses push it about $' + (usd(high) - cap) + ' over — worth confirming the course price in your DM.';
     } else {
-      check = 'Entry prices alone come to about $' + usd(low) + ' — roughly $' + (usd(low) - cap) + ' above the ' + budget.label + ' band. Trim one stop and the rest still fits.';
+      var over = usd(low) - cap;
+      check = over <= 10
+        ? 'Just $' + over + ' over the ' + budget.label + ' band at entry price — a shorter course, or one stop fewer, closes the gap.'
+        : 'Entry prices alone come to about $' + usd(low) + ' — roughly $' + over + ' above the ' + budget.label + ' band. Trim one stop and the rest still fits.';
     }
 
     var strip = stops.filter(function (s) { return s.type === 'service'; });
