@@ -137,9 +137,44 @@ def run(pw):
               f"[{label}] two preview cards render before unlock",
               f"got {page.locator('.kcard').count()}")
         pick_box = page.locator(".pick").first.bounding_box()
-        check(pick_box and pick_box["height"] <= 150,
+        # five links in two tight rows (Google Maps, Naver Map, the IG handle, the
+        # driver card, the price tag) — still one glance, just two lines of them
+        check(pick_box and pick_box["height"] <= 158,
               f"[{label}] picks stay one-glance compact", json.dumps(pick_box))
         check(page.locator(".pick-en").count() == 40, f"[{label}] every pick carries the EN OK badge")
+
+        # ── Naver Map + the driver card ──────────────────────────────────
+        check(page.locator('#picks-grid a[href^="https://map.naver.com/p/search/"]').count() == 40,
+              f"[{label}] every pick has a Naver Map link")
+        check(page.locator('.timeline a[href^="https://map.naver.com/p/search/"]').count() == 4,
+              f"[{label}] the plan venues have Naver Map links")
+        check("Naver Map for walking in Seoul" in page.inner_text("#picks"),
+              f"[{label}] the picks say what Naver Map is for")
+        page.click('.timeline [data-driver]')
+        page.wait_for_timeout(350)
+        check(page.is_visible("#driver"), f"[{label}] the driver card opens full screen")
+        drv = page.inner_text("#driver-inner")
+        check("기사님, 여기로 가주세요." in drv and "성수역" in drv,
+              f"[{label}] the driver card carries the Korean name and station", drv.replace("\n", " | ")[:80])
+        page.screenshot(path=str(OUT / f"driver-{label}.png"))
+        page.click("#driver-close")
+        page.wait_for_timeout(250)
+        check(page.is_hidden("#driver"), f"[{label}] the driver card closes")
+
+        page.click("#picks-grid [data-driver]")
+        page.wait_for_timeout(300)
+        check(page.is_visible("#driver") and HANGUL.search(page.inner_text("#driver-inner")),
+              f"[{label}] the driver card opens from the picks list too")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+
+        # ── share link ───────────────────────────────────────────────────
+        check(page.locator("#share-plan").count() == 1, f"[{label}] the plan offers a share link")
+        page.click("#share-plan")
+        page.wait_for_timeout(300)
+        share = page.evaluate("() => location.href")
+        check("hood=seongsu" in share and "services=" in share and "pace=balanced" in share,
+              f"[{label}] the address bar keeps the day", share[:140])
 
         # ── picks: all 40 ────────────────────────────────────────────────
         picks = page.locator(".pick").count()
@@ -211,6 +246,23 @@ def run(pw):
         check(not page_errors, f"[{label}] page errors 0", json.dumps(page_errors[:4]))
         check(not bad, f"[{label}] failed requests 0", json.dumps(bad[:4]))
         ctx.close()
+
+    # ── a shared link restores the day on a cold browser ─────────────────
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    link = URL + "?hood=myeongdong&services=color,makeup,photo&budget=b350&pace=packed&comfort=little&utm_source=instagram"
+    page.goto(link, wait_until="load")
+    page.wait_for_timeout(600)
+    check(page.is_visible("#plan"), "[link] a shared URL opens the day with no quiz")
+    pills = page.inner_text(".plan-pills")
+    check("Myeongdong" in pills and "Premium" in pills and "A little Korean" in pills,
+          "[link] the shared neighbourhood, level and Korean comfort render", pills.replace("\n", " | ")[:120])
+    check(page.locator(".timeline .stop").count() == 4,
+          "[link] the shared stops render (3 services + lunch)", f"got {page.locator('.timeline .stop').count()}")
+    check(page.evaluate("() => (JSON.parse(localStorage.getItem('gds.v1')||'{}').hood)") == "myeongdong",
+          "[link] the link overwrote this device's saved day")
+    page.screenshot(path=str(OUT / "shared-link.png"), full_page=False)
+    ctx.close()
     browser.close()
 
 

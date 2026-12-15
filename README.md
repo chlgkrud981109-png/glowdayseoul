@@ -121,6 +121,19 @@ tools/       verification and screenshot scripts (not deployed)
   booking checklist and prep notes. Unlocks on the device after an email is entered; no
   network call, no account, nothing charged.
 
+## Sharing a day, and getting there
+
+- **The day is a link.** `?hood=&services=&budget=&pace=&comfort=` opens the same plan on any
+  phone, with no account and no quiz first. A link only ever carries the five answers; a link
+  wins over the saved day on that device (`localStorage: gds.v1`), and building a day rewrites
+  the address bar, so refresh keeps it. `utm_*` parameters already on the URL ride along.
+- **Naver Map next to Google Maps.** Seoul walking directions are Naver's; Google stays for
+  pins and desktops. Search is `map.naver.com/p/search/<Korean name> <Korean hood>`.
+- **Show driver** opens a full-screen card with the salon's Korean name, the nearest station
+  and the neighbourhood in type a taxi driver can read from the front seat, plus an English
+  name line so the visitor knows which salon they are looking at. It requests a screen wake
+  lock while open, so the phone does not sleep on the passenger seat.
+
 ## Analytics
 
 `?utm_source` / `?utm_medium` / `?utm_campaign` / `?utm_content` are read on load, kept in
@@ -133,7 +146,7 @@ them somewhere, set `data-analytics-endpoint` on `<html>`; events are then also 
 
 ```bash
 python3 tools/check_content.py   # CI preflight: 40 venues, 8 cards, 5 DMs, English-only (no browser)
-python3 tools/verify.py          # 76 checks: above-the-fold step 1, quiz, pills, 40 venues, layout, errors
+python3 tools/verify.py          # 94 checks: above-the-fold step 1, quiz, pills, 40 venues, Naver links, driver card, layout, errors
 python3 tools/verify_live.py     # the same walk against a deployed URL
 python3 tools/edge_cases.py      # 4 neighbourhoods x 4 budget bands, unlock, restore
 python3 tools/shots.py           # og-image.png + report screenshots into ../downloads

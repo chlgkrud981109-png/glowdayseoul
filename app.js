@@ -109,6 +109,57 @@
   function mapsUrl(v) {
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.ko + ' ' + hoodOf(v.hood).short + ' ' + D.mapsSuffix);
   }
+  // Naver Map is the one that actually walks you there in Seoul; Google Maps
+  // stays for pins and for desktops, so both sit on the card.
+  function naverUrl(v) {
+    var hood = hoodOf(v.hood);
+    return 'https://map.naver.com/p/search/' + encodeURIComponent(v.ko + ' ' + (hood ? hood.ko : ''));
+  }
+
+  /* ── the day as a link ───────────────────────────────────────────────── */
+  // A shared link wins over this device's saved answers: whoever opens it
+  // should see the day that was sent, not the last day this browser built.
+  function planQuery() {
+    var q = new URLSearchParams(location.search);
+    q.set('hood', state.hood || '');
+    q.set('services', state.services.join(','));
+    q.set('budget', state.budget || '');
+    q.set('pace', state.pace || '');
+    q.set('comfort', state.comfort || '');
+    return q;
+  }
+  // commas stay readable in the shared link: ?services=color,nails,makeup
+  function planQueryString() {
+    return planQuery().toString().replace(/%2C/gi, ',');
+  }
+  function planUrl() {
+    var base = location.origin && location.origin !== 'null'
+      ? location.origin + location.pathname
+      : location.href.split('?')[0].split('#')[0];
+    return base + '?' + planQueryString();
+  }
+  function rememberUrl() {
+    if (!state.completed) return;
+    try { history.replaceState(null, '', '?' + planQueryString()); } catch (e) {}
+  }
+  function fromUrl() {
+    var q = new URLSearchParams(location.search);
+    if (!q.has('hood') || !q.has('services')) return false;
+    var hood = q.get('hood') || '';
+    if (!hoodOf(hood)) return false;
+    var picked = (q.get('services') || '').split(',');
+    var svcs = ORDER.filter(function (c) { return picked.indexOf(c) > -1; });
+    if (svcs.length < 2 || svcs.length > 5) return false;
+    state.hood = hood;
+    state.services = svcs;
+    state.budget = BUDGETS[q.get('budget')] ? q.get('budget') : 'b200';
+    state.pace = PACES[q.get('pace')] ? q.get('pace') : 'balanced';
+    state.comfort = COMFORT[q.get('comfort')] ? q.get('comfort') : 'none';
+    state.completed = true;
+    state.step = 4;
+    save();
+    return true;
+  }
 
   /* ── quiz ────────────────────────────────────────────────────────────── */
   var quizStage = $('#quiz-stage');
@@ -397,6 +448,7 @@
     plan = computePlan();
     lastPlan = plan;
     renderPlan();
+    rememberUrl();
     var sec = $('#plan');
     sec.hidden = false;
     track('quiz_complete', {
@@ -409,12 +461,14 @@
   function venueCardHtml(v, showKorean) {
     var card = showKorean ? D.cards.filter(function (c) { return c.cat === v.cat; })[0] : null;
     var links = '<span class="venue-meta">' + esc(v.station) + '</span>' +
-      '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="venue_maps" data-name="' + esc(v.name) + '">Maps</a>';
+      '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="venue_maps" data-name="' + esc(v.name) + '">Maps</a>' +
+      '<a class="venue-link" href="' + naverUrl(v) + '" target="_blank" rel="noopener" data-track="venue_naver" data-name="' + esc(v.name) + '">Naver Map</a>';
     if (v.ig) {
       links += '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="venue_ig" data-name="' + esc(v.name) + '">@' + esc(v.ig) + '</a>';
     } else {
       links += '<span class="venue-tag">Instagram unconfirmed</span>';
     }
+    links += '<button type="button" class="venue-link--btn" data-driver="' + D.venues.indexOf(v) + '">Show driver</button>';
     return '<div class="venue">' +
       '<div class="venue-top"><p class="venue-name">' + esc(v.name) + '</p>' +
       (card ? '<button type="button" class="venue-card-btn" data-card="' + card.id + '">Show in Korean</button>' : '') +
@@ -467,7 +521,11 @@
     var html = '<div class="plan-hero">' +
       '<p class="eyebrow">' + (state.unlocked ? 'Your Glow Day' : 'Free preview') + ' · ' + esc(hood.short) + ' · ' + esc(plan.pace.label) + '</p>' +
       '<h2 class="plan-title">One day in <em>' + esc(hood.short) + '</em>.</h2>' +
-      '<div class="pills plan-pills">' + pills + '</div>';
+      '<div class="pills plan-pills">' + pills + '</div>' +
+      '<div class="plan-share">' +
+        '<button class="btn btn-cream btn-sm" type="button" id="share-plan">Share itinerary</button>' +
+        '<span class="plan-share-note">Copies a link to this exact day.</span>' +
+      '</div>';
 
     if (!state.unlocked) {
       html += '<form class="unlock-form" id="unlock-form" novalidate>' +
@@ -488,6 +546,7 @@
 
     html += '<div class="timeline">';
     plan.stops.forEach(function (s, i) { html += stopHtml(s, i, previewCats); });
+    html += '<p class="timeline-hint">Google Maps for pins · Naver Map for walking in Seoul.</p>';
     html += '</div>';
 
     // Olive Young notes
@@ -682,6 +741,13 @@
 
     var copyPlan = $('#copy-plan');
     if (copyPlan) copyPlan.addEventListener('click', function () { copy(plainPlan(), 'Plan copied.'); track('plan_copy'); });
+    var shareBtn = $('#share-plan');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', function () {
+        copy(planUrl(), 'Link copied — send it to whoever is coming.');
+        track('plan_share', { hood: state.hood, stops: plan.bookingStops });
+      });
+    }
     var printBtn = $('#print-plan');
     if (printBtn) printBtn.addEventListener('click', function () { window.print(); track('plan_print'); });
     var restart = $('#restart');
@@ -690,6 +756,7 @@
         state.step = 1; state.hood = null; state.services = []; state.budget = null;
         state.pace = null; state.comfort = null; state.completed = false; state.checks = {};
         save(); renderQuiz();
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
         $('#plan').hidden = true;
         goStep(1);
         track('restart');
@@ -789,13 +856,56 @@
   lightbox.addEventListener('click', function (e) {
     if (e.target === lightbox || e.target.closest('.showcard-close')) closeCard();
   });
+
+  /* ── taxi card: the one screen you hand to a driver ──────────────────── */
+  var driverEl = $('#driver');
+  var driverInner = $('#driver-inner');
+  var wakeLock = null;
+
+  function openDriver(idx) {
+    var v = D.venues[+idx];
+    if (!v) return;
+    var hood = hoodOf(v.hood);
+    driverInner.innerHTML =
+      '<p class="driver-lead" data-ko>' + esc(D.ko.driver.lead) + '</p>' +
+      '<p class="driver-ko" data-ko>' + esc(v.ko) + '</p>' +
+      '<p class="driver-where"><span data-ko>' + esc(hood.stationKo + ' ' + D.ko.driver.near) + '</span>' +
+        ' · <span data-ko>' + esc(hood.ko) + '</span></p>' +
+      '<p class="driver-en">' + esc(v.name) + ' · ' + esc(hood.short) + '</p>';
+    driverEl.hidden = false;
+    document.body.style.overflow = 'hidden';
+    track('driver_card', { name: v.name, hood: v.hood });
+    // keep the screen awake while it lies on the passenger seat
+    if (navigator.wakeLock && navigator.wakeLock.request) {
+      navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }, function () {});
+    }
+    var close = $('#driver-close');
+    if (close) close.focus();
+  }
+  function closeDriver() {
+    if (!driverEl) return;
+    driverEl.hidden = true;
+    driverInner.innerHTML = '';
+    document.body.style.overflow = '';
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+  }
+  if (driverEl) {
+    driverEl.addEventListener('click', function (e) {
+      if (e.target === driverEl || e.target.closest('#driver-close')) closeDriver();
+    });
+  }
+
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !lightbox.hidden) closeCard();
+    if (e.key !== 'Escape') return;
+    if (!lightbox.hidden) closeCard();
+    else if (driverEl && !driverEl.hidden) closeDriver();
   });
 
   document.addEventListener('click', function (e) {
     var cardBtn = e.target.closest('[data-card]');
-    if (cardBtn) { e.preventDefault(); openCard(cardBtn.getAttribute('data-card')); }
+    if (cardBtn) { e.preventDefault(); openCard(cardBtn.getAttribute('data-card')); return; }
+    var drvBtn = e.target.closest('[data-driver]');
+    if (drvBtn) { e.preventDefault(); openDriver(drvBtn.getAttribute('data-driver')); }
   });
 
   /* ── picks ───────────────────────────────────────────────────────────── */
@@ -831,10 +941,12 @@
         '<p class="pick-hook">' + esc(v.note) + '</p>' +
         '<div class="pick-links">' +
           '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="pick_maps" data-name="' + esc(v.name) + '">Google Maps</a>' +
+          '<a class="venue-link" href="' + naverUrl(v) + '" target="_blank" rel="noopener" data-track="pick_naver" data-name="' + esc(v.name) + '">Naver Map</a>' +
           (v.ig
             ? '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="pick_ig" data-name="' + esc(v.name) + '">@' + esc(v.ig) + '</a>'
             : '<span class="venue-tag">Instagram unconfirmed</span>') +
           '<span class="venue-tag">Price in DM</span>' +
+          '<button type="button" class="venue-link--btn" data-driver="' + D.venues.indexOf(v) + '">Show driver</button>' +
         '</div>' +
         '</article>';
     }).join('');
@@ -894,6 +1006,9 @@
     renderFilters();
     renderPicks();
 
+    var shared = fromUrl();
+    if (shared) track('plan_from_url', { hood: state.hood, stops: state.services.length });
+
     if (state.completed && state.hood && state.budget && state.pace && state.comfort && state.services.length >= 2) {
       plan = computePlan(); lastPlan = plan;
       renderPlan();
@@ -902,6 +1017,15 @@
     }
     renderQuiz();
     track('page_view', { ref: document.referrer || null, path: location.pathname });
+
+    // a shared link should land on the day itself, not on the quiz
+    if (shared && !$('#plan').hidden) {
+      var root = document.documentElement;
+      var prev = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo(0, $('#plan').getBoundingClientRect().top + window.pageYOffset - 72);
+      root.style.scrollBehavior = prev;
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

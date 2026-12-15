@@ -13,7 +13,9 @@ window.GDS = (function () {
       id: 'seongsu',
       name: 'Seongsu',
       short: 'Seongsu',
+      ko: '성수',
       station: 'Seongsu Station',
+      stationKo: '성수역',
       line: 'Line 2',
       desc: 'Converted warehouses, pop-ups, and the calmest studios in Seoul.',
       long: 'Seongsu is where old factories became studios. Expect concrete, daylight, quiet rooms and artists who work by appointment only.'
@@ -22,7 +24,9 @@ window.GDS = (function () {
       id: 'hongdae',
       name: 'Hongdae & Yeonnam',
       short: 'Hongdae',
+      ko: '홍대입구',
       station: 'Hongik Univ. Station',
+      stationKo: '홍대입구역',
       line: 'Line 2 · AREX · Gyeongui',
       desc: 'Student energy, indie cafés, and salons that stay open late.',
       long: 'Hongdae and Yeonnam sit next to each other and share one station. Younger studios, more English, and a good café between every stop.'
@@ -31,7 +35,9 @@ window.GDS = (function () {
       id: 'myeongdong',
       name: 'Myeongdong',
       short: 'Myeongdong',
+      ko: '명동',
       station: 'Myeongdong Station',
+      stationKo: '명동역',
       line: 'Line 4',
       desc: 'The beauty department store of Seoul — everything within four blocks.',
       long: 'Myeongdong is the most walkable version of this day: colour, scalp care, nails, makeup and the biggest Olive Young, all inside four blocks.'
@@ -40,7 +46,9 @@ window.GDS = (function () {
       id: 'gangnam',
       name: 'Gangnam & Sinsa',
       short: 'Gangnam',
+      ko: '신사',
       station: 'Sinsa Station',
+      stationKo: '신사역',
       line: 'Line 3 · Shinbundang',
       desc: 'Apgujeong and Sinsa polish; the premium end of the city.',
       long: 'Sinsa, Apgujeong and Cheongdam are the premium side of K-beauty: bigger rooms, longer rituals, higher prices, very polished results.'
@@ -314,7 +322,13 @@ window.GDS = (function () {
     weekdays: ['일', '월', '화', '수', '목', '금', '토'],
     month: '월', day: '일',
     am: '오전', pm: '오후',
-    datePlaceholder: '[날짜]', timePlaceholder: '[시간]'
+    datePlaceholder: '[날짜]', timePlaceholder: '[시간]',
+    // the taxi card: one line the driver reads from the passenger seat
+    driver: {
+      lead: '기사님, 여기로 가주세요.',
+      near: '근처',
+      here: '여기'
+    }
   };
 
   return { RATE, mapsSuffix, ko, neighborhoods, categories, venues, cards, dm, comfortTail, oliveYoungTips, prepTips, checklist };
