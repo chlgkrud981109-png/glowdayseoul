@@ -39,6 +39,20 @@ A note on the other route: Cloudflare's own “Connect to Git” for Pages needs
 sign-in inside the Cloudflare dashboard, which this project has not been through. The
 Actions workflow above gives the same result — push to `main`, site updates — without it.
 
+### Analytics
+
+Page views are measured with Cloudflare Web Analytics (cookie-less, no consent banner
+needed). The beacon snippet is in `index.html` in the `<head>`:
+
+```html
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "95b557c5a6494ba5a7d899fe20c82659"}'></script>
+```
+
+It belongs to Web Analytics site `glowdayseoul.pages.dev`
+(id `4beeccf5e42c442eb550a10cafe0398d`). Because the snippet lives in the HTML, it survives
+every direct upload. Do **not** also turn on the Pages project's own Web Analytics
+setting (Workers & Pages → glowdayseoul → Settings), or every visit gets counted twice.
+
 ## Stack
 
 Plain HTML, CSS and JavaScript. No framework, no build step, no runtime dependency.
