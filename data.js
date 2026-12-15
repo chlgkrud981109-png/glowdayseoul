@@ -326,8 +326,7 @@ window.GDS = (function () {
     // the taxi card: one line the driver reads from the passenger seat
     driver: {
       lead: '기사님, 여기로 가주세요.',
-      near: '근처',
-      here: '여기'
+      near: '근처'
     }
   };
 

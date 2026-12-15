@@ -697,6 +697,7 @@ h3 { font-size: clamp(1.1rem, 3vw, 1.3rem); line-height: 1.2; }
   justify-content: center; align-items: center; text-align: center;
   gap: clamp(8px, 2.4vh, 22px); padding: 8px 0 14px;
 }
+.driver-inner:focus { outline: none; }
 .driver-lead {
   font-family: var(--ko); font-weight: 600; margin: 0; color: var(--rose);
   font-size: clamp(1rem, 4.4vw, 1.5rem); letter-spacing: .01em; word-break: keep-all;
@@ -710,7 +711,7 @@ h3 { font-size: clamp(1.1rem, 3vw, 1.3rem); line-height: 1.2; }
 .driver-ko.is-xl { font-size: clamp(2.8rem, 17vw, 6rem); }
 .driver-where {
   font-family: var(--ko); margin: 0; color: var(--ink-soft);
-  font-size: clamp(1.05rem, 5vw, 1.8rem); line-height: 1.25; word-break: keep-all;
+  font-size: clamp(1.1rem, 5.6vw, 2rem); line-height: 1.25; word-break: keep-all;
 }
 .driver-en {
   font-size: clamp(.72rem, 2.8vw, .92rem); letter-spacing: .14em; text-transform: uppercase;

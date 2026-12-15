@@ -875,18 +875,17 @@
     driverInner.innerHTML =
       '<p class="driver-lead" data-ko>' + esc(D.ko.driver.lead) + '</p>' +
       '<p class="driver-ko ' + driverSize(v.ko) + '" data-ko>' + esc(v.ko) + '</p>' +
-      '<p class="driver-where"><span data-ko>' + esc(hood.stationKo + ' ' + D.ko.driver.near) + '</span>' +
-        ' · <span data-ko>' + esc(hood.ko) + '</span></p>' +
+      '<p class="driver-where"><span data-ko>' + esc(hood.stationKo + ' ' + D.ko.driver.near) + '</span></p>' +
       '<p class="driver-en">' + esc(v.name) + ' · ' + esc(hood.short) + '</p>';
     driverEl.hidden = false;
     document.body.style.overflow = 'hidden';
     track('driver_card', { name: v.name, hood: v.hood });
+    // move focus into the dialog without drawing a ring on a button nobody asked for
+    driverInner.focus();
     // keep the screen awake while it lies on the passenger seat
     if (navigator.wakeLock && navigator.wakeLock.request) {
       navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }, function () {});
     }
-    var close = $('#driver-close');
-    if (close) close.focus();
   }
   function closeDriver() {
     if (!driverEl) return;
