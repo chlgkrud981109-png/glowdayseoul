@@ -862,13 +862,19 @@
   var driverInner = $('#driver-inner');
   var wakeLock = null;
 
+  // long Korean names get a smaller line so nothing ever runs off the screen
+  function driverSize(ko) {
+    var n = String(ko).replace(/\s/g, '').length;
+    return n <= 4 ? 'is-xl' : (n <= 6 ? 'is-lg' : 'is-md');
+  }
+
   function openDriver(idx) {
     var v = D.venues[+idx];
     if (!v) return;
     var hood = hoodOf(v.hood);
     driverInner.innerHTML =
       '<p class="driver-lead" data-ko>' + esc(D.ko.driver.lead) + '</p>' +
-      '<p class="driver-ko" data-ko>' + esc(v.ko) + '</p>' +
+      '<p class="driver-ko ' + driverSize(v.ko) + '" data-ko>' + esc(v.ko) + '</p>' +
       '<p class="driver-where"><span data-ko>' + esc(hood.stationKo + ' ' + D.ko.driver.near) + '</span>' +
         ' · <span data-ko>' + esc(hood.ko) + '</span></p>' +
       '<p class="driver-en">' + esc(v.name) + ' · ' + esc(hood.short) + '</p>';

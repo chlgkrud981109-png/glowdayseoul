@@ -703,8 +703,11 @@ h3 { font-size: clamp(1.1rem, 3vw, 1.3rem); line-height: 1.2; }
 }
 .driver-ko {
   font-family: var(--ko); font-weight: 700; margin: 0; color: var(--ink);
-  font-size: clamp(2.5rem, 14.5vw, 5.2rem); line-height: 1.1; letter-spacing: -.02em; word-break: keep-all;
+  font-size: clamp(2.1rem, 11.5vw, 4.4rem); line-height: 1.1; letter-spacing: -.02em; word-break: keep-all;
+  max-width: 100%;
 }
+.driver-ko.is-lg { font-size: clamp(2.4rem, 14vw, 5.2rem); }
+.driver-ko.is-xl { font-size: clamp(2.8rem, 17vw, 6rem); }
 .driver-where {
   font-family: var(--ko); margin: 0; color: var(--ink-soft);
   font-size: clamp(1.05rem, 5vw, 1.8rem); line-height: 1.25; word-break: keep-all;
