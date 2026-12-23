@@ -48,6 +48,7 @@ jobs:
           mkdir -p dist
           cp index.html style.css app.js data.js og-image.png robots.txt sitemap.xml _headers dist/
           ls -la dist
+          test -f functions/api/track.js && test -f functions/api/stats.js
 
       - name: Deploy to Cloudflare Pages
         if: steps.token.outputs.skip == 'false'
@@ -65,4 +66,5 @@ jobs:
           grep -q "Glow Day Seoul" /tmp/home.html
           curl -fsS https://glowdayseoul.pages.dev/data.js -o /tmp/data.js
           test "$(grep -c 'hood:' /tmp/data.js)" = "40"
+          curl -fsS "https://glowdayseoul.pages.dev/api/stats?days=1" | grep -q '"ok":true'
           echo "live site OK"

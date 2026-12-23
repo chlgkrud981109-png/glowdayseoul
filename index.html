@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-analytics-endpoint="/api/track">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,7 +24,9 @@
 <link rel="stylesheet" href="style.css">
 
 <!-- Cloudflare Web Analytics — cookie-less page views and Core Web Vitals.
-     Site: glowdayseoul.pages.dev (Web Analytics site 4beeccf5e42c442eb550a10cafe0398d). -->
+     Site: glowdayseoul.pages.dev (Web Analytics site 4beeccf5e42c442eb550a10cafe0398d).
+     Funnel events (quiz → plan → DM copied → salon link → map → driver card) are posted
+     by app.js to /api/track (Cloudflare Pages Function + KV). Aggregates: /api/stats. -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "95b557c5a6494ba5a7d899fe20c82659"}'></script>
 </head>
 <body>

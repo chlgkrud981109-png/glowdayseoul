@@ -4,6 +4,9 @@
    planner can rank rooms against a level — no price is ever rendered. The UI says
    "Price in DM", and every booking DM asks the salon to confirm its course price.
    Korean text lives ONLY in booking DM templates and the show-this cards.
+   Links: ig (Instagram handle) and bookingUrl (official booking page) were
+   re-verified on 2026-12-23 against each salon's own site or booking page.
+   No handle or URL is guessed; a salon without a confirmed link keeps maps only.
 */
 window.GDS = (function () {
   const RATE = 1400;
@@ -125,14 +128,18 @@ window.GDS = (function () {
     { hood: 'seongsu', cat: 'color', name: 'ColorLover', ko: '컬러버', ig: 'colorlover_consulting', price: [64900, 64900],
       station: 'Seongsu Exit 3', note: 'Fast, kind diagnosis, one minute from Exit 3.' },
     { hood: 'seongsu', cat: 'color', name: 'In The Pink', ko: '인더핑크', ig: 'in_the_pink_color', price: [220000, 220000],
+      bookingUrl: 'https://www.inthepink-color.com/',
       station: 'Near Seongsu Stn', note: 'Unhurried draping in a soft pink studio.' },
 
     { hood: 'seongsu', cat: 'headspa', name: 'Day’er Seongsu', ko: '데이어 성수', ig: 'dayer__official', price: [89000, 185000],
+      bookingUrl: 'https://www.fresha.com/a/dayer-hair-seongsu-deieo-seongsu-seoulteugbyeolsi-wangsibriro8gil-18-1-sisx7hnl',
       station: 'Ttukseom Exit 6·7', note: 'Steam, scalp massage, a wash that rinses clean.' },
     { hood: 'seongsu', cat: 'headspa', name: 'FUSS Seongsu', ko: '퍼스 성수', ig: null, price: [77000, 77000],
+      bookingUrl: 'https://creatrip.com/en/spot/15314',
       station: 'Seoul Forest Exit 2', note: 'Quiet, clinical studio by Seoul Forest.' },
 
     { hood: 'seongsu', cat: 'makeup', name: 'LIU MAKEUP', ko: '리우 메이크업', ig: 'liumakeup.kr', price: [80000, null],
+      bookingUrl: 'https://book.liumakeup.com/en',
       station: 'Near Seongsu Stn', note: 'Editorial artist: quick hands, lovely on camera.' },
     { hood: 'seongsu', cat: 'makeup', name: 'Moatte', ko: '모아뜨', ig: 'moatte__makeup', price: null,
       station: 'Seongsu Exit 1', note: 'Tiny studio, soft dewy finish.' },
@@ -143,86 +150,114 @@ window.GDS = (function () {
       station: '590 m from Seongsu', note: 'Minimal nail art, unusually precise shaping.' },
 
     { hood: 'seongsu', cat: 'photo', name: 'EYESU Studio', ko: '아이즈유', ig: 'eyesu.official', price: [80000, 80000],
+      bookingUrl: 'https://www.eyesu.co.kr/',
       station: 'Seongsu Exit 3', note: 'Natural-light portraits that still look like you.' },
     { hood: 'seongsu', cat: 'photo', name: 'Stick Around Studio', ko: '스틱어라운드', ig: 'stickaround_flick', price: [99000, null],
+      bookingUrl: 'https://stickaround.co.kr/',
       station: 'Near Seoul Forest', note: 'Film-toned portraits, warm and honest.' },
 
     // ── Hongdae & Yeonnam ─────────────────────────────────────────────────
     { hood: 'hongdae', cat: 'color', name: 'Colour of You', ko: '컬러오브유', ig: 'color_of_you_', price: [120000, null],
       station: 'Hongik Univ. Exit 2', note: 'Warm, explanatory — best for a first diagnosis.' },
     { hood: 'hongdae', cat: 'color', name: 'Yours Truly', ko: '유트룰리', ig: 'yourstruly_color', price: [100000, 100000],
+      bookingUrl: 'https://toodoo.kr/class/H8JImtgl7WmGksfIoaie',
       station: 'Seogyo-dong', note: 'Boutique palette deck to take home.' },
 
     { hood: 'hongdae', cat: 'headspa', name: 'Head Spa Seoul', ko: '헤드스파서울', ig: 'headspa_seoul', price: [120000, 120000],
+      bookingUrl: 'https://naver.me/GeUpsZNl',
       station: 'Hongik Univ. Exit 3', note: 'Reliable full scalp treatment, three minutes out.' },
     { hood: 'hongdae', cat: 'headspa', name: 'THE SEOL:HA', ko: '더설하', ig: 'theseolha_spa', price: [158000, 362000],
+      bookingUrl: 'https://theseolhaspa.com/en',
       station: 'Hongik Univ. Exit 3', note: 'Spa-grade rooms, long ritual, top price band.' },
 
     { hood: 'hongdae', cat: 'makeup', name: 'Daylean Makeup', ko: '데이린 메이크업', ig: 'daylean_makeup', price: [159000, 159000],
+      bookingUrl: 'https://www.seoulmakeupsalon.kr/en',
       station: '5 min from Hongik Univ.', note: 'Photo-ready face, hair touched up too.' },
     { hood: 'hongdae', cat: 'makeup', name: 'MAREROOM', ko: '마레룸', ig: 'mareroom.reservation', price: [80000, 125000],
+      bookingUrl: 'https://creatrip.com/en/spot/14957',
       station: 'Hongik Univ. Exit 2', note: 'Soft everyday finish, session-based room.' },
 
     { hood: 'hongdae', cat: 'nails', name: 'Hey Objet', ko: '헤이오브제', ig: 'hey.objet', price: [40000, null],
+      bookingUrl: 'https://heyobjet.com/reservation',
       station: 'Hongik Univ. area', note: 'Friendly nail bar; walk-ins usually fine.' },
     { hood: 'hongdae', cat: 'nails', name: 'Signicho Nail', ko: '시그니초네일 홍대점', ig: 'signicho_hongdae', price: [29000, 29000],
+      bookingUrl: 'https://m.booking.naver.com/booking/13/bizes/1107026',
       station: 'Sangsu area', note: 'Cleanest cheap gel: one colour, no fuss.' },
 
     { hood: 'hongdae', cat: 'photo', name: 'Time On Me Studio', ko: '타임온미', ig: 'timeonmestudio', price: [100000, 100000],
+      bookingUrl: 'https://creatrip.com/en/spot/11138',
       station: 'Hongik Univ. Exit 1', note: 'Bright portraits, quick turnaround.' },
     { hood: 'hongdae', cat: 'photo', name: 'Studio Photobi', ko: '포토바이 홍대', ig: 'photobi.studio', price: [60000, 60000],
+      bookingUrl: 'https://booking.naver.com/booking/12/bizes/650979',
       station: 'Hongik Univ. Exit 8', note: 'Profile and ID shots in half an hour.' },
 
     // ── Myeongdong ────────────────────────────────────────────────────────
     { hood: 'myeongdong', cat: 'color', name: 'MyColorLab', ko: '마이컬러랩', ig: 'mycolorlab', price: [120000, null],
+      bookingUrl: 'https://www.mycolorlab.com/visitorGuide',
       station: 'Euljiro 1-ga Exit 3', note: 'Efficient diagnosis, printed palette to shop from.' },
     { hood: 'myeongdong', cat: 'color', name: 'COLOR HOLIC', ko: '컬러홀릭 명동점', ig: 'colorholic_official', price: [150000, 150000],
       station: 'Myeongdong Exit 10', note: 'Big, busy studio a step from Exit 10.' },
 
     { hood: 'myeongdong', cat: 'headspa', name: 'MOCLOCK', ko: '모클락 명동점', ig: 'moclock_myeongdong', price: [98000, null],
+      bookingUrl: 'https://creatrip.com/en/spot/15880',
       station: 'Myeongdong Exit 5', note: 'Starts with a proper scalp reading.' },
     { hood: 'myeongdong', cat: 'headspa', name: 'ARGYOL', ko: '아르결 명동점', ig: 'argyol_official', price: [119000, 173000],
+      bookingUrl: 'https://www.fresha.com/a/argyol-myeongdong-seoul-116-1-toegye-ro-trwvr5mq',
       station: 'Myeongdong Exit 4', note: 'Aromatic ritual; ask for the short course.' },
 
     { hood: 'myeongdong', cat: 'makeup', name: 'COCOREA', ko: '코코리아 명동', ig: 'cocoreamakeup', price: [158000, null],
+      bookingUrl: 'https://creatrip.com/en/spot/14876',
       station: 'Myeongdong Exit 6', note: 'Full-glam makeup — the evening is the point.' },
     { hood: 'myeongdong', cat: 'makeup', name: 'The Bom', ko: '더봄', ig: 'studio_thebom_', price: [120000, 120000],
+      bookingUrl: 'https://www.thebom.day/',
       station: 'Near Exit 2·3', note: 'Calm studio, natural finish, no upsell.' },
 
     { hood: 'myeongdong', cat: 'nails', name: 'ZIA NAIL', ko: '지아네일', ig: 'zia_nail_md', price: [40000, 40000],
+      bookingUrl: 'https://www.myeongdongnailsalon.kr/en',
       station: 'Myeongdong Exit 6·8', note: 'Fixed-price gel one-colour between stops.' },
     { hood: 'myeongdong', cat: 'nails', name: 'Pro Beauty', ko: '프로뷰티', ig: 'md_probeauty', price: [40000, 40000],
+      bookingUrl: 'https://myeongdongprobeauty.com/en/',
       station: 'Near Exit 6', note: 'Quick gel, no appointment drama.' },
 
     { hood: 'myeongdong', cat: 'photo', name: 'Cube Studio', ko: '큐브스튜디오', ig: 'cube.photostudio', price: [60000, 60000],
+      bookingUrl: 'https://seolletrip.com/en/shop/snap/cube-studio',
       station: 'Myeongdong Exit 6', note: 'Profile shots with retouching, six minutes out.' },
     { hood: 'myeongdong', cat: 'photo', name: 'Ohn Studio', ko: '온스튜디오', ig: 'ohnstudio_seoul', price: [60000, 60000],
+      bookingUrl: 'https://creatrip.com/en/spot/15413',
       station: 'Near Exit 8', note: 'Neutral backdrop, soft light, one good portrait.' },
 
     // ── Gangnam & Sinsa ───────────────────────────────────────────────────
     { hood: 'gangnam', cat: 'color', name: 'Colour Signal', ko: '컬러시그널', ig: 'color_signal_official', price: [150000, null],
+      bookingUrl: 'https://www.colorsignal.co.kr/RESERVATION',
       station: 'Sinsa Exit 8', note: 'Fast, precise diagnosis with a printed palette.' },
     { hood: 'gangnam', cat: 'color', name: 'Ocollor Sinsa', ko: '오콜로르 신사점', ig: 'ocollor_official', price: [225000, null],
+      bookingUrl: 'https://en.colozart.com/64',
       station: 'Sinsa Exit 7', note: 'Premium draping, full colour report — the splurge.' },
 
     { hood: 'gangnam', cat: 'headspa', name: 'Scalpit', ko: '스칼프잇', ig: 'scalpit_global', price: [210000, 210000],
+      bookingUrl: 'https://scalpitheadspa.com/',
       station: '7 min from Apgujeong Rodeo', note: 'Quietest scalp room in Apgujeong.' },
     { hood: 'gangnam', cat: 'headspa', name: 'Hyoir', ko: '효이르헤드스파 강남점', ig: 'headspa___hyoir', price: [120000, null],
       station: 'Sinsa Exit 8', note: 'Opens with a proper scalp analysis.' },
 
     { hood: 'gangnam', cat: 'makeup', name: 'Cheongdam Lovey', ko: '청담러비', ig: 'lovey_hair_makeup', price: [132000, 132000],
+      bookingUrl: 'https://www.cheongdamlovey.com/',
       station: 'Near Apgujeong Rodeo', note: 'Hair and makeup together, camera-ready.' },
     { hood: 'gangnam', cat: 'makeup', name: 'ROLLING JAY', ko: '롤링제이 청담', ig: 'rollingjay_official', price: [110000, null],
+      bookingUrl: 'https://creatrip.com/en/spot/14803',
       station: 'Gangnam-gu Office Exit 4', note: 'Light-handed makeup at a fair price.' },
 
     { hood: 'gangnam', cat: 'nails', name: 'UNISTELLA', ko: '유니스텔라', ig: 'nail_unistella', price: [70000, 200000],
       station: '6 min from Apgujeong Rodeo', note: 'Detailed nail art; book ahead.' },
     { hood: 'gangnam', cat: 'nails', name: 'Krasny Nail', ko: '크라스니네일', ig: 'krasnyspace', price: [50000, null],
+      bookingUrl: 'https://creatrip.com/en/spot/14683',
       station: 'Seolleung Exit 4', note: 'Minimal, well-priced gel near Seolleung.' },
 
     { hood: 'gangnam', cat: 'photo', name: 'Studio Moki', ko: '스튜디오모키', ig: 'anders_su', price: [50000, 50000],
+      bookingUrl: 'https://studiomoki.co.kr/en/',
       station: 'Apgujeong Rodeo Exit 5', note: 'Editorial profile photos, friendly price.' },
     { hood: 'gangnam', cat: 'photo', name: 'OCTOBEE Studio', ko: '옥토비스튜디오', ig: 'octobee_film', price: [290000, null],
+      bookingUrl: 'https://creatrip.com/en/spot/14246',
       station: 'Sinsa Exit 8', note: 'Premium film-look portraits — the splurge that shows.' }
   ];
 

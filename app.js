@@ -67,9 +67,18 @@
     return found;
   })();
 
+  // Funnel events: page_view → quiz_start → plan_built → kit_unlocked →
+  // dm_copied / salon_link_clicked / map_clicked / driver_card_opened / share_link_copied.
+  // They go to window.dataLayer, a local ring buffer, and (on the live site)
+  // to /api/track with sendBeacon. No cookies and no personal data.
   function track(name, data) {
     var payload = { event: name, ts: new Date().toISOString(), utm: utm };
-    if (data) Object.keys(data).forEach(function (k) { payload[k] = data[k]; });
+    if (utm.source) payload.utm_source = utm.source;
+    if (utm.medium) payload.utm_medium = utm.medium;
+    if (utm.campaign) payload.utm_campaign = utm.campaign;
+    if (data) Object.keys(data).forEach(function (k) { if (data[k] != null) payload[k] = data[k]; });
+    // automated browsers (our own live preflight) are flagged and not counted server-side
+    if (navigator.webdriver) payload.qa = true;
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(payload);
     try {
@@ -78,9 +87,46 @@
       localStorage.setItem('gds.events', JSON.stringify(q.slice(-120)));
     } catch (e) {}
     var endpoint = document.documentElement.getAttribute('data-analytics-endpoint');
-    if (endpoint && navigator.sendBeacon) {
-      try { navigator.sendBeacon(endpoint, new Blob([JSON.stringify(payload)], { type: 'application/json' })); } catch (e) {}
+    // local file previews (file://) have no /api/track to reach
+    if (endpoint && /^https?:$/.test(location.protocol)) {
+      try {
+        var body = JSON.stringify(payload);
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(endpoint, new Blob([body], { type: 'application/json' }));
+        } else if (window.fetch) {
+          window.fetch(endpoint, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
+        }
+      } catch (e) {}
     }
+  }
+
+  // One-line "Open Instagram / Book" actions shown right beside the DM copy button.
+  // "Open Instagram" is Instagram's own click-to-DM link (ig.me/m/<handle>), so the
+  // visitor lands in the chat with the Korean message already copied.
+  function bookActionsHtml(v) {
+    if (!v) return '';
+    var idx = D.venues.indexOf(v);
+    var out = '';
+    if (v.ig) {
+      out += '<a class="stop-book" href="https://ig.me/m/' + encodeURIComponent(v.ig) + '" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="instagram_dm" data-venue="' + idx + '">Open Instagram</a>';
+    }
+    if (v.bookingUrl) {
+      out += '<a class="stop-book stop-book--book" href="' + esc(v.bookingUrl) + '" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="booking" data-venue="' + idx + '">Book</a>';
+    }
+    return out;
+  }
+
+  // Delegated click tracking for map / Instagram / booking links. The venue index on
+  // the link gives the name, hood and category the server counts in its breakdowns.
+  function trackLinkClick(el) {
+    var ev = el.getAttribute('data-track');
+    if (!ev) return;
+    var out = {};
+    var v = D.venues[+el.getAttribute('data-venue')];
+    if (v) { out.name = v.name; out.hood = v.hood; out.cat = v.cat; }
+    var kind = el.getAttribute('data-kind');
+    if (kind) out.kind = kind;
+    track(ev, out);
   }
 
   /* ── format helpers ──────────────────────────────────────────────────── */
@@ -303,7 +349,7 @@
     var comfort = btn.getAttribute('data-comfort');
 
     if (hood) {
-      state.hood = hood; state.step = 2; save(); track('step_complete', { step: 1, hood: hood });
+      state.hood = hood; state.step = 2; save(); track('quiz_start', { hood: hood });
       renderQuiz();
       return;
     }
@@ -316,16 +362,16 @@
       return;
     }
     if (bud) {
-      state.budget = bud; state.step = 4; save(); track('step_complete', { step: 3, budget: bud });
+      state.budget = bud; state.step = 4; save(); track('quiz_step', { step: 3, budget: bud });
       renderQuiz();
       return;
     }
     if (pace) {
-      state.pace = pace; save(); track('step_complete', { step: 4, part: 'pace', pace: pace });
+      state.pace = pace; save(); track('quiz_step', { step: 4 });
       renderQuiz(); return;
     }
     if (comfort) {
-      state.comfort = comfort; save(); track('step_complete', { step: 4, part: 'comfort', comfort: comfort });
+      state.comfort = comfort; save(); track('quiz_step', { step: 4 });
       renderQuiz(); return;
     }
     if (btn.id === 'quiz-build') build();
@@ -333,7 +379,7 @@
 
   quizContinue.addEventListener('click', function () {
     if (state.services.length < 2) return;
-    track('step_complete', { step: 2, services: state.services.slice() });
+    track('quiz_step', { step: 2, services: state.services.slice() });
     state.step = 3; save(); renderQuiz();
   });
 
@@ -451,7 +497,7 @@
     rememberUrl();
     var sec = $('#plan');
     sec.hidden = false;
-    track('quiz_complete', {
+    track('plan_built', {
       hood: state.hood, services: state.services.slice(), budget: state.budget,
       pace: state.pace, comfort: state.comfort, stops: plan.bookingStops
     });
@@ -460,15 +506,19 @@
 
   function venueCardHtml(v, showKorean) {
     var card = showKorean ? D.cards.filter(function (c) { return c.cat === v.cat; })[0] : null;
+    var idx = D.venues.indexOf(v);
     var links = '<span class="venue-meta">' + esc(v.station) + '</span>' +
-      '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="venue_maps" data-name="' + esc(v.name) + '">Maps</a>' +
-      '<a class="venue-link" href="' + naverUrl(v) + '" target="_blank" rel="noopener" data-track="venue_naver" data-name="' + esc(v.name) + '">Naver Map</a>';
+      '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="map_clicked" data-kind="google" data-venue="' + idx + '">Maps</a>' +
+      '<a class="venue-link" href="' + naverUrl(v) + '" target="_blank" rel="noopener" data-track="map_clicked" data-kind="naver" data-venue="' + idx + '">Naver Map</a>';
     if (v.ig) {
-      links += '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="venue_ig" data-name="' + esc(v.name) + '">@' + esc(v.ig) + '</a>';
+      links += '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="instagram" data-venue="' + idx + '">@' + esc(v.ig) + '</a>';
     } else {
       links += '<span class="venue-tag">Instagram unconfirmed</span>';
     }
-    links += '<button type="button" class="venue-link--btn" data-driver="' + D.venues.indexOf(v) + '">Show driver</button>';
+    if (v.bookingUrl) {
+      links += '<a class="venue-link" href="' + esc(v.bookingUrl) + '" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="booking" data-venue="' + idx + '">Book</a>';
+    }
+    links += '<button type="button" class="venue-link--btn" data-driver="' + idx + '">Show driver</button>';
     return '<div class="venue">' +
       '<div class="venue-top"><p class="venue-name">' + esc(v.name) + '</p>' +
       (card ? '<button type="button" class="venue-card-btn" data-card="' + card.id + '">Show in Korean</button>' : '') +
@@ -494,7 +544,11 @@
       } else {
         body += '<div class="stop-venues">' + stop.venues.slice(0, 2).map(function (v) { return venueCardHtml(v, true); }).join('') + '</div>';
         if (state.unlocked) {
-          body += '<button class="stop-dm" type="button" data-copy-dm="' + stop.cat.id + '">Copy Korean DM</button>';
+          var pick = stop.venue || stop.venues[0];
+          body += '<div class="stop-actions">' +
+            '<button class="stop-dm" type="button" data-copy-dm="' + stop.cat.id + '">Copy Korean DM</button>' +
+            bookActionsHtml(pick) +
+            '</div>';
         }
       }
     }
@@ -678,7 +732,7 @@
       var m = dmFor(stop, form);
       html += '<div class="dm-card">' +
         '<div class="dm-card-head"><h4>' + esc(stop.cat.short) + ' · ' + esc(stop.venue ? stop.venue.name : '') + '</h4>' +
-        '<button class="dm-copy" type="button" data-copy-dm="' + stop.cat.id + '">Copy</button></div>' +
+        '<div class="dm-card-actions"><button class="dm-copy" type="button" data-copy-dm="' + stop.cat.id + '">Copy</button>' + bookActionsHtml(stop.venue) + '</div></div>' +
         '<div class="dm-body"><p class="dm-ko" data-ko data-dm-ko="' + stop.cat.id + '">' + esc(m.ko) + '</p>' +
         '<p class="dm-en" data-dm-en="' + stop.cat.id + '">' + esc(m.en) + '</p></div>' +
         '</div>';
@@ -733,19 +787,19 @@
       dmBtn.addEventListener('click', function () {
         var msg = 'Hi! I built a Glow Day in ' + plan.hood.short + ' (' + state.services.length + ' stops). Could you send me the full kit?';
         copy(msg, 'DM message copied — open Instagram and paste it.');
-        track('dm_click');
+        track('dm_clicked');
       });
     }
     var dmInputs = $$('#dm-name, #dm-date, #dm-time, #dm-party');
     dmInputs.forEach(function (el) { el.addEventListener('input', refreshDm); el.addEventListener('change', refreshDm); });
 
     var copyPlan = $('#copy-plan');
-    if (copyPlan) copyPlan.addEventListener('click', function () { copy(plainPlan(), 'Plan copied.'); track('plan_copy'); });
+    if (copyPlan) copyPlan.addEventListener('click', function () { copy(plainPlan(), 'Plan copied.'); track('plan_copied', { hood: state.hood }); });
     var shareBtn = $('#share-plan');
     if (shareBtn) {
       shareBtn.addEventListener('click', function () {
         copy(planUrl(), 'Link copied — send it to whoever is coming.');
-        track('plan_share', { hood: state.hood, stops: plan.bookingStops });
+        track('share_link_copied', { hood: state.hood, stops: plan.bookingStops });
       });
     }
     var printBtn = $('#print-plan');
@@ -778,12 +832,15 @@
       var el = $('[data-dm-ko="' + id + '"]');
       if (el) {
         copy(el.textContent, 'Korean message copied.');
-        track('dm_copy', { cat: id });
+        var dmData = { cat: id };
+        var stop = plan && plan.serviceStops.filter(function (s) { return s.cat.id === id; })[0];
+        if (stop && stop.venue) dmData.name = stop.venue.name;
+        track('dm_copied', dmData);
       }
       return;
     }
     var tracked = e.target.closest('[data-track]');
-    if (tracked) track(tracked.getAttribute('data-track'), { name: tracked.getAttribute('data-name') });
+    if (tracked) trackLinkClick(tracked);
 
     var chk = e.target.closest('input[data-check]');
     if (chk) {
@@ -801,7 +858,7 @@
     lastPlan = plan;
     renderPlan();
     toast(via === 'email' ? 'Unlocked — the full kit is below.' : 'Unlocked.');
-    track('unlock', { via: via, email_domain: (state.email || '').split('@')[1] || null });
+    track('kit_unlocked', { via: via });
     var kit = $('.kit');
     if (kit) kit.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -815,6 +872,7 @@
     plan.stops.forEach(function (s) {
       L.push(hhmm(s.start) + '  ' + s.title + (s.venue ? ' — ' + s.venue.name + ' (' + s.venue.station + ')' : ''));
       if (s.venue && s.venue.ig) L.push('        https://www.instagram.com/' + s.venue.ig + '/');
+      if (s.venue && s.venue.bookingUrl) L.push('        ' + s.venue.bookingUrl);
       if (s.venue) L.push('        ' + mapsUrl(s.venue));
       if (s.cat) {
         var card = D.cards.filter(function (c) { return c.cat === s.cat.id; })[0];
@@ -844,7 +902,7 @@
       '</div><p class="showcard-hint">Hold the screen up to the artist — the Korean line is what they read.</p>';
     lightbox.hidden = false;
     document.body.style.overflow = 'hidden';
-    track('card_open', { card: id, cat: card.cat });
+    track('card_opened', { card: id, cat: card.cat });
     var close = $('.showcard-close', lightboxInner);
     if (close) close.focus();
   }
@@ -879,7 +937,7 @@
       '<p class="driver-en">' + esc(v.name) + ' · ' + esc(hood.short) + '</p>';
     driverEl.hidden = false;
     document.body.style.overflow = 'hidden';
-    track('driver_card', { name: v.name, hood: v.hood });
+    track('driver_card_opened', { name: v.name, hood: v.hood });
     // move focus into the dialog without drawing a ring on a button nobody asked for
     driverInner.focus();
     // keep the screen awake while it lies on the passenger seat
@@ -939,23 +997,23 @@
     });
     picksGrid.innerHTML = list.map(function (v) {
       var cat = catOf(v.cat);
+      var idx = D.venues.indexOf(v);
       return '<article class="pick">' +
         '<p class="pick-cat">' + esc(cat.short) + ' · ' + esc(hoodOf(v.hood).short) + '</p>' +
         '<div class="pick-top"><h3>' + esc(v.name) + '</h3><span class="pick-en">EN OK</span></div>' +
         '<p class="pick-station">' + esc(v.station) + '</p>' +
         '<p class="pick-hook">' + esc(v.note) + '</p>' +
         '<div class="pick-links">' +
-          '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="pick_maps" data-name="' + esc(v.name) + '">Google Maps</a>' +
-          '<a class="venue-link" href="' + naverUrl(v) + '" target="_blank" rel="noopener" data-track="pick_naver" data-name="' + esc(v.name) + '">Naver Map</a>' +
+          '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="map_clicked" data-kind="google" data-venue="' + idx + '">Google Maps</a>' +
+          '<a class="venue-link" href="' + naverUrl(v) + '" target="_blank" rel="noopener" data-track="map_clicked" data-kind="naver" data-venue="' + idx + '">Naver Map</a>' +
           (v.ig
-            ? '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="pick_ig" data-name="' + esc(v.name) + '">@' + esc(v.ig) + '</a>'
+            ? '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="instagram" data-venue="' + idx + '">@' + esc(v.ig) + '</a>'
             : '<span class="venue-tag">Instagram unconfirmed</span>') +
           '<span class="venue-tag">Price in DM</span>' +
-          '<button type="button" class="venue-link--btn" data-driver="' + D.venues.indexOf(v) + '">Show driver</button>' +
+          '<button type="button" class="venue-link--btn" data-driver="' + idx + '">Show driver</button>' +
         '</div>' +
         '</article>';
     }).join('');
-    track('picks_view', { hood: picksHood, cat: picksCat, count: list.length });
   }
 
   if (picksHoods) {
@@ -973,7 +1031,7 @@
     });
     picksGrid.addEventListener('click', function (e) {
       var t = e.target.closest('[data-track]');
-      if (t) track(t.getAttribute('data-track'), { name: t.getAttribute('data-name') });
+      if (t) trackLinkClick(t);
     });
   }
 
@@ -1013,6 +1071,8 @@
 
     var shared = fromUrl();
     if (shared) track('plan_from_url', { hood: state.hood, stops: state.services.length });
+    var refHost = null;
+    try { if (document.referrer) refHost = new URL(document.referrer).hostname; } catch (e) {}
 
     if (state.completed && state.hood && state.budget && state.pace && state.comfort && state.services.length >= 2) {
       plan = computePlan(); lastPlan = plan;
@@ -1021,7 +1081,7 @@
       state.step = 4;
     }
     renderQuiz();
-    track('page_view', { ref: document.referrer || null, path: location.pathname });
+    track('page_view', { ref: refHost, path: location.pathname });
 
     // a shared link should land on the day itself, not on the quiz
     if (shared && !$('#plan').hidden) {

@@ -64,6 +64,7 @@ index.html   markup, static copy (compact hero + quiz, why-this-order flow, pick
 style.css    design system: cream #F7F2EB · espresso #1E1916 · terracotta #A9604F
 data.js      the 40 venues, categories, show-this cards, DM templates, tips
 app.js       quiz state, schedule engine, plan render, DM builder, filters, tracking
+functions/   Pages Functions: /api/track (funnel events → KV) and /api/stats (daily counters)
 og-image.png 1200×630 share card
 tools/       verification and screenshot scripts (not deployed)
 ```
@@ -71,10 +72,15 @@ tools/       verification and screenshot scripts (not deployed)
 ## Editing content
 
 - **A venue** — `data.js` → `venues`. Each entry has `hood`, `cat`, `name`, `ko` (Korean
-  name, used only inside the DM and show-this cards), `ig` (handle or `null`), `price`
-  (`[low, high]` in KRW, `[value, null]` = "from", `null` = price on request), `station`
-  (short walk line, e.g. `Sinsa Exit 8`), `note` (one punchy line, ten words at most — it is
-  the whole card in the picks list).
+  name, used only inside the DM and show-this cards), `ig` (verified Instagram handle, or
+  `null`), `price` (`[low, high]` in KRW, `[value, null]` = "from", `null` = price on
+  request), `bookingUrl` (optional — the salon's own online booking page: Fresha, Naver
+  Booking, Creatrip, or its official booking page), `station` (short walk line, e.g.
+  `Sinsa Exit 8`), `note` (one punchy line, ten words at most — it is the whole card in
+  the picks list). Unlike `price`, `ig` and `bookingUrl` **are** rendered: the venue card
+  links to the handle and to `Book`, and the unlocked kit puts `Open Instagram`
+  (`https://ig.me/m/<handle>`, Instagram's click-to-DM link) and `Book` right beside each
+  stop's `Copy Korean DM` button.
 - **A category's line** — `data.js` → `categories` → `why` (why it sits there in the day)
   and `tip` (the one thing to do at the counter). Both are kept to one short sentence
   because they render inside the timeline.
@@ -136,11 +142,46 @@ tools/       verification and screenshot scripts (not deployed)
 
 ## Analytics
 
-`?utm_source` / `?utm_medium` / `?utm_campaign` / `?utm_content` are read on load, kept in
-`sessionStorage`, and attached to every event. Events go to `window.dataLayer` and to a
-120-entry local ring buffer (`localStorage: gds.events`) — never blocking the UI. To send
-them somewhere, set `data-analytics-endpoint` on `<html>`; events are then also posted with
-`navigator.sendBeacon`.
+Two layers, both cookie-less and both invisible in the visitor UI:
+
+1. **Page views** — Cloudflare Web Analytics (see above).
+2. **Funnel events** — `app.js` posts a small JSON payload to `POST /api/track`
+   (`functions/api/track.js`), which writes one KV entry per event into the
+   `GDS_KV` namespace (`glowdayseoul-funnel`). `GET /api/stats`
+   (`functions/api/stats.js`) aggregates those entries into counters.
+   - Events: `page_view`, `quiz_start`, `quiz_step`, `plan_built`, `kit_unlocked`,
+     `dm_copied`, `dm_clicked`, `salon_link_clicked`, `map_clicked`,
+     `driver_card_opened`, `share_link_copied`, `plan_copied`, `card_opened`,
+     `plan_from_url`, `restart`.
+   - Stored dimensions: `hood`, `cat`, `kind` (google/naver/instagram/instagram_dm/booking),
+     `name` (venue), `budget`, `pace`, `comfort`, `services`, `stops`, `step`, `via`, `card`,
+     `ref` (referrer host only), `utm_source`, `utm_medium`, `utm_campaign`. No IP, cookie,
+     email or user agent is stored, and automated browsers (`navigator.webdriver`) are
+     flagged `qa` and not counted.
+   - KV layout: key `e:<KST date>:<base36 ms>:<4 random chars>`, value = one JSON event.
+     Append-only, so concurrent visitors never overwrite each other's counts.
+   - Read: `https://glowdayseoul.pages.dev/api/stats?days=7` (1–60 days, ending today in
+     Asia/Seoul) or `?day=2026-12-23`. The JSON has `funnel`, `totals`, `by_day`, and
+     `breakdowns` (e.g. `plan_built.hood`, `dm_copied.cat`, `salon_link_clicked.kind`,
+     `map_clicked.kind`, `driver_card_opened.name`). `qa_*` probe events are ignored.
+   - `/api/*` is not linked from the UI; it is `noindex` (header + `robots.txt`).
+   - `utm_source` / `utm_medium` / `utm_campaign` are read on load, kept in `sessionStorage`,
+     and attached to every event. Events also go to `window.dataLayer` and a 120-entry
+     local ring buffer (`localStorage: gds.events`) — never blocking the UI. On a `file://`
+     preview nothing is sent over the network.
+   - The KV namespace `glowdayseoul-funnel` (id `59ffce8e45bd4fd094f96ad31542ef5c`) is bound as
+     `GDS_KV` on both the production and preview environments of the Pages project.
+   - Smoke test: `curl -X POST https://glowdayseoul.pages.dev/api/track -H 'Content-Type: application/json' -d '{"event":"qa_check"}'`
+     then `curl 'https://glowdayseoul.pages.dev/api/stats?days=1'` (the `qa_check` entry is stored but not counted).
+
+## Salons: verified links (2026-12-23)
+
+All 40 venues carry at least one verified link: 39 verified Instagram handles (`ig`, from the
+salon's own site, booking page or official channel) and 32 official booking pages
+(`bookingUrl`). `FUSS Seongsu` has no single confirmed Instagram account, so it shows
+"Instagram unconfirmed" and links to its Creatrip booking page. Eight salons have a verified
+Instagram handle but no online booking page (DM only): ColorLover, Moatte, 5x5 Nail Studio,
+AFOV Nail, Colour of You, COLOR HOLIC, Hyoir, UNISTELLA.
 
 ## Verify before deploying
 
@@ -171,6 +212,7 @@ Both need Playwright's Chromium; on a bare container set
 
 - Venue prices and Instagram handles were collected on 2026-12-14 from public listings and
   change; prices are kept in `data.js` for ranking only, and the UI sends every price
-  question to the DM.
+  question to the DM. The `ig` handles and `bookingUrl` links were re-verified on
+  2026-12-23 against each salon's own site or booking page.
 - `FUSS Seongsu` has no confirmed handle and `Moatte` publishes no price — both are shown
   as unconfirmed rather than guessed.
