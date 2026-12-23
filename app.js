@@ -367,11 +367,13 @@
       return;
     }
     if (pace) {
-      state.pace = pace; save(); track('quiz_step', { step: 4 });
+      state.pace = pace; save();
+      if (state.comfort) track('quiz_step', { step: 4 });
       renderQuiz(); return;
     }
     if (comfort) {
-      state.comfort = comfort; save(); track('quiz_step', { step: 4 });
+      state.comfort = comfort; save();
+      if (state.pace) track('quiz_step', { step: 4 });
       renderQuiz(); return;
     }
     if (btn.id === 'quiz-build') build();
