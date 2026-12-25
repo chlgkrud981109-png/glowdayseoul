@@ -31,14 +31,6 @@
 
 <div class="app">
 
-  <header class="topbar">
-    <a class="brand" href="#home" aria-label="Glow Day Seoul, home">
-      <span class="brand-mark" aria-hidden="true">G</span>
-      <span class="brand-name">Glow Day <em>Seoul</em></span>
-    </a>
-    <span class="brand-tag">Preview</span>
-  </header>
-
   <main id="home">
 
     <!-- ── Hero ──────────────────────────────────────────────────────────── -->
@@ -48,6 +40,10 @@
         <img id="hero-img" src="assets/hero-hanbok-800.jpg" srcset="assets/hero-hanbok-800.jpg 800w, assets/hero-hanbok-1344.jpg 1344w" sizes="(max-width: 640px) 100vw, 560px" width="1344" height="756" alt="Four fuzzy wool-felt characters in Hanbok — a blue Haetae tiger, a peach friend, a blue dumpling in a hat and a white jar — crossing a sunny Seongsu crosswalk" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-scrim" aria-hidden="true"></div>
+      <a class="hero-guide" href="https://glowdayseoul.pages.dev/guides/" target="_blank" rel="noopener" aria-label="Open the Glow Day Seoul Traveler Guides in a new tab">
+        <svg class="hero-guide-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15.5H7A2.5 2.5 0 0 0 4.5 21V5.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.5 18.5A2.5 2.5 0 0 1 7 16h12.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>Guides</span>
+      </a>
       <div class="hero-copy">
         <p class="hero-kicker">Seoul · K-beauty in one day</p>
         <h1 class="hero-title" id="hero-title">GLOW DAY SEOUL</h1>
@@ -127,6 +123,15 @@
 </div>
 
 <!-- ── Sticky taxi bar ───────────────────────────────────────────────────── -->
+<!-- ── Slim top bar — appears only after scrolling past the hero ─────────── -->
+<header class="slimbar" id="slimbar">
+  <a class="brand brand-sm" href="#home" aria-label="Glow Day Seoul, back to top">
+    <span class="brand-mark brand-mark-sm" aria-hidden="true">G</span>
+    <span class="brand-name">Glow Day <em>Seoul</em></span>
+  </a>
+  <a class="slim-link" href="https://glowdayseoul.pages.dev/guides/" target="_blank" rel="noopener">Guides</a>
+</header>
+
 <div class="taxi-bar" id="taxi-bar">
   <button class="taxi-btn" id="taxi-open" type="button" aria-haspopup="dialog" aria-controls="taxi-sheet">
     <svg class="taxi-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="3" y="11" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7.5" cy="17.5" r="1.5" fill="currentColor"/><circle cx="16.5" cy="17.5" r="1.5" fill="currentColor"/><path d="M9 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -139,6 +144,21 @@
   <img class="haetae-fab-img" src="assets/haetae-avatar.webp" width="40" height="40" alt="">
   <span class="haetae-fab-label">Ask Haetae</span>
 </button>
+
+<!-- ── Change salon dialog ───────────────────────────────────────────────── -->
+<div class="sheet-backdrop" id="pick-backdrop" hidden>
+  <section class="sheet pick-sheet" id="pick-sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title" tabindex="-1">
+    <header class="sheet-head">
+      <div class="pick-head-copy">
+        <h2 class="sheet-title" id="pick-title">Change salon</h2>
+        <p class="pick-sub" id="pick-sub">Pick any salon for this stop.</p>
+      </div>
+      <button class="sheet-close" id="pick-close" type="button" aria-label="Close salon picker">×</button>
+    </header>
+    <div class="pick-list" id="pick-list" role="radiogroup" aria-labelledby="pick-title"><!-- rendered --></div>
+    <p class="pick-hint">Tap a salon to put it in this timeline slot. Your choice is saved on this device.</p>
+  </section>
+</div>
 
 <!-- ── Taxi driver dialog ────────────────────────────────────────────────── -->
 <div class="sheet-backdrop" id="taxi-backdrop" hidden>

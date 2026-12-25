@@ -20,6 +20,7 @@ const EVENTS = new Set([
   // Karrot preview build: catalog, Haetae chat, neighbourhood / view switches
   'shop_click', 'dm_copy', 'hood_select', 'view_switch', 'search_used',
   'haetae_open', 'haetae_prompt', 'shop_view',
+  'timeline_pick', 'timeline_picker_open',
   // smoke-test probe: stored, but /api/stats ignores any event starting "qa_"
   'qa_check'
 ]);

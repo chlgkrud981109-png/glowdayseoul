@@ -8,14 +8,22 @@ This branch is the **preview site only** — it deploys to
 ## What is on the page
 
 - **Hero** — `assets/hero-hanbok.png` (the four wool-felt Hanbok characters, with the blue
-  Haetae) with the editorial **GLOW DAY SEOUL** title.
+  Haetae) starts flush at the very top of the screen, full-bleed, with the editorial
+  **GLOW DAY SEOUL** title in the cream scrim — no separate top navbar. A small floating
+  `Guides` pill sits top-right over the image (links to the live Traveler Guides at
+  `https://glowdayseoul.pages.dev/guides/`), and a slim sticky bar (brand + Guides) appears
+  only after the hero has scrolled out of view.
 - **Welcome + neighbourhood** — "Welcome! Planning a trip to Korea?" and 1-tap neighbourhood
   cards: Seongsu, Hongdae, Myeongdong, Gangnam.
 - **View switcher** — `1-Day Timeline` (Personal colour → Head spa → Gel nails → Olive Young →
-  Makeup → Profile photo, 10:00–16:55, with a `Swap pick` toggle) or
+  Makeup → Profile photo, 10:00–16:55; every stop has a `Change salon` pill that opens a sheet
+  listing all 8 same-category salons — 2 in the neighbourhood + 6 in the other neighbourhoods —
+  and the pick is saved in localStorage) or
   `Explore & Search` (Karrot feed list, search + filter chips + sort).
 - **Salon card** — category badge/icon, name, neighbourhood · nearest station, `EN OK` pill
   (only where true), `Copy DM` / `Book` / `Instagram` / `Map` pills (one line, never wrapped).
+  Explore cards add an `Add to Timeline` / `In Timeline` pill: add any salon straight into
+  its category slot on the 1-Day Timeline (tap `In Timeline` to jump to that stop).
 - **Sticky bottom bar** — `Show Taxi Driver (Korean)` opens a sheet with the destination's
   Korean name in very large type and the nearest station.
 - **Ask Haetae** — floating bottom-right button with the blue Haetae's cropped avatar. Opens a
@@ -94,6 +102,7 @@ CLOUDFLARE_API_TOKEN=$CLOUDFLARE_PAGES_TOKEN npx wrangler pages deploy <dist> \
 ## Tracking
 
 `/api/track` keeps the existing funnel events and adds `shop_click`, `dm_copy`, `hood_select`,
-`view_switch`, `search_used`, `haetae_open`, `haetae_prompt`. `navigator.webdriver` browsers
+`view_switch`, `search_used`, `haetae_open`, `haetae_prompt`, `timeline_pick`,
+`timeline_picker_open`. `navigator.webdriver` browsers
 (the QA checks) send `qa: true` and are dropped server-side, so preview QA never lands in
 `/api/stats`.

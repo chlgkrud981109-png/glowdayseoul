@@ -39,14 +39,17 @@
     sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5l1.7 4.1 4.1 1.7-4.1 1.7L11 15.1 9.3 11 5.2 9.3l4.1-1.7Z"/><path d="M18 14.5l.9 2.1 2.1.9-2.1.9L18 20.5l-.9-2.1-2.1-.9 2.1-.9Z"/></svg>',
     bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1 12.5h-11L5.5 8Z"/><path d="M9 8V6.2a3 3 0 0 1 6 0V8"/></svg>',
     lipstick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 21V10.5L12 4.5l2.5 6V21Z"/><path d="M9.5 14.2h5"/><path d="M7.5 21h9"/></svg>',
-    camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.8" width="18" height="13.2" rx="3"/><circle cx="12" cy="13.2" r="3.4"/><path d="M8.2 6.8 9.6 4.6h4.8l1.4 2.2"/></svg>'
+    camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.8" width="18" height="13.2" rx="3"/><circle cx="12" cy="13.2" r="3.4"/><path d="M8.2 6.8 9.6 4.6h4.8l1.4 2.2"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6 9.2 16.8 19 7.4"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13M14.5 4.5 18 8l-3.5 3.5"/><path d="M20 16H7M9.5 12.5 6 16l3.5 3.5"/></svg>'
   };
 
   /* ── state ───────────────────────────────────────────────────────────── */
   var DEFAULTS = {
     hood: 'seongsu', lastHood: 'seongsu', view: 'timeline',
     filter: 'all', sort: 'recommended', query: '',
-    swaps: {}, taxiKey: null
+    picks: {}, taxiKey: null
   };
   var state = Object.assign({}, DEFAULTS);
 
@@ -57,7 +60,7 @@
     try {
       localStorage.setItem(KEY, JSON.stringify({
         hood: state.hood, lastHood: state.lastHood, view: state.view,
-        filter: state.filter, sort: state.sort, swaps: state.swaps, taxiKey: state.taxiKey
+        filter: state.filter, sort: state.sort, picks: state.picks, taxiKey: state.taxiKey
       }));
     } catch (e) {}
   }
@@ -147,16 +150,33 @@
     cat.categories.forEach(function (c) { CAT[c.id] = c; });
   }
   function hoodShops(hoodId) { return SHOPS.filter(function (s) { return s.hood === hoodId; }); }
-  function bestPick(hoodId, catId) {
-    var list = SHOPS.filter(function (s) { return s.hood === hoodId && s.cat === catId; }).sort(function (a, b) { return a.order - b.order; });
-    if (!list.length) return null;
-    var idx = state.swaps[hoodId + ':' + catId] === 1 && list.length > 1 ? 1 : 0;
-    return list[idx];
+  function listForSlot(hoodId, catId) {
+    return SHOPS.filter(function (s) { return s.hood === hoodId && s.cat === catId; }).sort(function (a, b) { return a.order - b.order; });
   }
-  function otherPick(hoodId, catId, current) {
-    var list = SHOPS.filter(function (s) { return s.hood === hoodId && s.cat === catId; }).sort(function (a, b) { return a.order - b.order; });
-    if (list.length < 2) return null;
-    return list[0].id === current.id ? list[1] : list[0];
+  function slotKey(hoodId, catId) { return hoodId + ':' + catId; }
+  function defaultPick(hoodId, catId) {
+    var list = listForSlot(hoodId, catId);
+    return list.length ? list[0] : null;
+  }
+  // The salon sitting in this timeline slot — the user's own pick if one is saved, otherwise the default.
+  function slotShop(hoodId, catId) {
+    var chosenId = state.picks && state.picks[slotKey(hoodId, catId)];
+    if (chosenId && SHOP[chosenId] && SHOP[chosenId].cat === catId) return SHOP[chosenId];
+    return defaultPick(hoodId, catId);
+  }
+  function bestPick(hoodId, catId) { return slotShop(hoodId, catId); }
+  function timelineHoodId() { return state.hood === 'all' ? (state.lastHood || 'seongsu') : state.hood; }
+  // Every same-category salon outside this neighbourhood (all of Seoul), grouped by neighbourhood order.
+  function catPool(catId, excludeHood) {
+    var rank = {};
+    (CATALOG ? CATALOG.neighborhoods : []).forEach(function (h, i) { rank[h.id] = i; });
+    return SHOPS.filter(function (s) { return s.cat === catId && s.hood !== excludeHood; })
+      .sort(function (a, b) { return (rank[a.hood] - rank[b.hood]) || (a.order - b.order); });
+  }
+  function inTimeline(shop) {
+    if (!shop) return false;
+    var cur = slotShop(timelineHoodId(), shop.cat);
+    return !!cur && cur.id === shop.id;
   }
 
   /* ── tracking ────────────────────────────────────────────────────────── */
@@ -313,12 +333,30 @@
     '</div>';
     return h;
   }
+  function timelinePillHtml(shop) {
+    var on = inTimeline(shop);
+    var time = timeForCat(timelineHoodId(), shop.cat);
+    var catName = CAT[shop.cat] ? CAT[shop.cat].short : shop.cat;
+    return '<div class="tl-pill-row">' +
+      '<button class="tl-pill' + (on ? ' is-in' : '') + '" type="button" data-action="' + (on ? 'goto-timeline' : 'add-timeline') + '" data-shop="' + shop.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'In your 1-Day Timeline — open it' : 'Add ' + esc(shop.name) + ' to your 1-Day Timeline') + '">' +
+        (on ? ICONS.check : ICONS.plus) + '<span>' + (on ? 'In Timeline' : 'Add to Timeline') + '</span>' +
+      '</button>' +
+      '<span class="tl-pill-meta">' + (on ? '' : '→ ') + esc(time) + ' · ' + esc(catName) + '</span>' +
+    '</div>';
+  }
+  function changePillHtml(shop) {
+    var total = SHOPS.filter(function (s) { return s.cat === shop.cat; }).length;
+    return '<div class="tl-change-row">' +
+      '<button class="change-pill" type="button" data-action="change-salon" data-cat="' + shop.cat + '" aria-haspopup="dialog" aria-controls="pick-sheet" aria-label="Change salon in this stop — ' + total + ' options across Seoul">' +
+        ICONS.swap + '<span>Change salon</span><span class="change-count">' + total + ' options</span>' +
+      '</button>' +
+    '</div>';
+  }
   function shopCardHtml(shop, opts) {
     opts = opts || {};
     var h = '<article class="shop-card" data-card="' + shop.id + '">' + cardCoreHtml(shop);
-    if (opts.swapTo) {
-      h += '<button class="swap" type="button" data-action="swap" data-hood="' + shop.hood + '" data-cat="' + shop.cat + '">Other pick: <b>' + esc(opts.swapTo.name) + '</b></button>';
-    }
+    if (opts.timelinePill) h += timelinePillHtml(shop);
+    if (opts.change) h += changePillHtml(shop);
     h += '</article>';
     return h;
   }
@@ -360,9 +398,9 @@
     tlList.innerHTML = stops.map(function (stop, i) {
       var body;
       if (stop.cat.id === 'oliveyoung') body = oyCardHtml(hood);
-      else if (stop.shop) body = shopCardHtml(stop.shop, { swapTo: otherPick(hoodId, stop.cat.id, stop.shop) });
+      else if (stop.shop) body = shopCardHtml(stop.shop, { change: true });
       else body = '<article class="shop-card"><p class="shop-note">No pick listed yet in ' + esc(hood.short) + '.</p></article>';
-      return '<li class="tl-stop">' +
+      return '<li class="tl-stop" data-cat="' + stop.cat.id + '">' +
         '<div class="tl-rail"><span class="tl-time">' + fmtTime(stop.start) + '</span><span class="tl-dot" aria-hidden="true">' + (i + 1) + '</span><span class="tl-dur">' + stop.cat.duration + 'm</span></div>' +
         '<div class="tl-body">' + body + '</div>' +
       '</li>';
@@ -454,7 +492,7 @@
       return;
     }
     emptyState.hidden = true;
-    shopList.innerHTML = list.map(function (s) { return '<li>' + shopCardHtml(s) + '</li>'; }).join('');
+    shopList.innerHTML = list.map(function (s) { return '<li>' + shopCardHtml(s, { timelinePill: true }) + '</li>'; }).join('');
   }
 
   /* ── view + hood switching ───────────────────────────────────────────── */
@@ -509,14 +547,22 @@
   var lastFocus = null;
 
   // state.taxiKey holds a shop id (set when Map is tapped on a card, or by a stop chip)
+  function timelineStopShops(hoodId) {
+    return timelineFor(hoodId).filter(function (st) { return st.shop; }).map(function (st) { return st.shop; });
+  }
   function taxiShop() {
     var s = state.taxiKey && SHOP[state.taxiKey];
     if (!s) return null;
-    // a shop from another hood (set in Explore) still wins; otherwise it must belong to the current hood
-    if (state.hood !== 'all' && s.hood !== state.hood && state.view === 'timeline') return null;
+    // in the timeline view the driver card only targets the salons on today's timeline
+    // (which can include a salon picked from another neighbourhood)
+    if (state.view === 'timeline' && state.hood !== 'all') {
+      var ids = timelineStopShops(state.hood).map(function (x) { return x.id; });
+      if (ids.indexOf(s.id) < 0) return null;
+    }
     return s;
   }
   function taxiHoodId() {
+    if (state.view === 'timeline' && state.hood !== 'all') return state.hood;
     var s = taxiShop();
     if (s) return s.hood;
     return state.hood !== 'all' ? state.hood : (state.lastHood || 'seongsu');
@@ -531,7 +577,6 @@
     var hood = HOOD[hoodId];
     if (!hood) return;
     var shop = taxiShop();
-    if (shop && shop.hood !== hoodId) shop = null;
     if (!shop) {
       // default: the first timeline stop of this hood (Personal colour)
       var stopsAll = timelineFor(hoodId).filter(function (s) { return s.shop; });
@@ -547,18 +592,24 @@
       '</button>';
     }).join('');
     var catId = shop.cat;
+    // a stop picked from another neighbourhood uses that salon's own station
+    var shopHood = HOOD[shop.hood] || hood;
     taxiCard.innerHTML =
       '<p class="taxi-lead">' + esc((D.ko && D.ko.driver && D.ko.driver.lead) || '기사님, 여기로 가주세요.') + '</p>' +
       '<p class="taxi-name ' + koNameSize(shop.ko) + '">' + esc(shop.ko) + '</p>' +
-      '<p class="taxi-station">' + esc(hood.stationKo + ' ' + ((D.ko && D.ko.driver && D.ko.driver.near) || '근처')) + '</p>' +
-      '<p class="taxi-en">' + esc(shop.name) + ' · ' + esc(hood.short) + ' · ' + esc(CAT[catId] ? CAT[catId].short : catId) + '</p>';
+      '<p class="taxi-station">' + esc(shopHood.stationKo + ' ' + ((D.ko && D.ko.driver && D.ko.driver.near) || '근처')) + '</p>' +
+      '<p class="taxi-en">' + esc(shop.name) + ' · ' + esc(shopHood.short) + ' · ' + esc(CAT[catId] ? CAT[catId].short : catId) + '</p>';
+  }
+  function syncSheetScroll() {
+    var anyOpen = [taxiBackdrop, haetaeBackdrop, pickBackdrop].some(function (b) { return b && !b.hidden; });
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+    document.body.classList.toggle('sheet-open', anyOpen);
   }
   function openTaxi() {
     lastFocus = document.activeElement;
     renderTaxi();
     taxiBackdrop.hidden = false;
-    document.body.style.overflow = 'hidden';
-    document.body.classList.add('sheet-open');
+    syncSheetScroll();
     try { taxiSheet.focus({ preventScroll: true }); } catch (e) {}
     var s = taxiShop();
     if (!s) {
@@ -571,8 +622,87 @@
   function closeTaxi() {
     if (!taxiBackdrop || taxiBackdrop.hidden) return;
     taxiBackdrop.hidden = true;
-    if (haetaeBackdrop.hidden) { document.body.style.overflow = ''; document.body.classList.remove('sheet-open'); }
+    syncSheetScroll();
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  /* ── Change salon sheet (every timeline stop is swappable) ───────────── */
+  var pickBackdrop = $('#pick-backdrop'), pickSheet = $('#pick-sheet'), pickList = $('#pick-list');
+  var pickTitle = $('#pick-title'), pickSub = $('#pick-sub');
+  var picker = { hoodId: null, catId: null };
+
+  function pickRowHtml(shop, current) {
+    var hood = HOOD[shop.hood], active = !!current && current.id === shop.id;
+    return '<button class="pick-row' + (active ? ' is-active' : '') + '" type="button" role="radio" aria-checked="' + active + '" data-pick="' + shop.id + '">' +
+      '<span class="pick-ico cat-' + shop.cat + '" aria-hidden="true">' + catIcon(shop.cat) + '</span>' +
+      '<span class="pick-copy">' +
+        '<span class="pick-name">' + esc(shop.name) + '</span>' +
+        '<span class="pick-meta">' + esc(hood ? hood.short : shop.hood) + ' · ' + esc(shop.station) + (shop.en_ok ? ' · EN OK' : '') + '</span>' +
+        '<span class="pick-note">' + esc(shop.note) + '</span>' +
+      '</span>' +
+      '<span class="pick-check" aria-hidden="true">' + (active ? ICONS.check : '') + '</span>' +
+    '</button>';
+  }
+  function renderPicker() {
+    var hoodId = picker.hoodId, catId = picker.catId;
+    var hood = HOOD[hoodId], cat = CAT[catId];
+    if (!hood || !cat) return;
+    var current = slotShop(hoodId, catId);
+    var here = listForSlot(hoodId, catId);
+    var elsewhere = catPool(catId, hoodId);
+    pickTitle.textContent = 'Change ' + cat.short + ' in ' + hood.short;
+    pickSub.textContent = 'Pick any salon for the ' + timeForCat(hoodId, catId) + ' slot. The rest of your day stays the same.';
+    pickList.innerHTML =
+      '<p class="pick-group"><span>In ' + esc(hood.short) + '</span><span class="pick-group-count">' + here.length + '</span></p>' +
+      here.map(function (s) { return pickRowHtml(s, current); }).join('') +
+      '<p class="pick-group"><span>Other neighbourhoods</span><span class="pick-group-count">' + elsewhere.length + '</span></p>' +
+      elsewhere.map(function (s) { return pickRowHtml(s, current); }).join('');
+  }
+  function openPicker(catId) {
+    var hoodId = timelineHoodId();
+    if (!HOOD[hoodId] || !CAT[catId]) return;
+    picker.hoodId = hoodId; picker.catId = catId;
+    renderPicker();
+    lastFocus = document.activeElement;
+    pickBackdrop.hidden = false;
+    syncSheetScroll();
+    try { pickSheet.focus({ preventScroll: true }); } catch (e) {}
+    track('timeline_picker_open', { hood: hoodId, cat: catId });
+  }
+  function closePicker() {
+    if (!pickBackdrop || pickBackdrop.hidden) return;
+    pickBackdrop.hidden = true;
+    syncSheetScroll();
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function pickSalon(shopId) {
+    var shop = SHOP[shopId];
+    if (!shop || !picker.hoodId || !picker.catId) return;
+    var hoodId = picker.hoodId, catId = picker.catId;
+    state.picks[slotKey(hoodId, catId)] = shop.id;
+    save(); renderTimeline(); renderExplore();
+    closePicker();
+    toast('Timeline updated — ' + shop.name + ' at ' + timeForCat(hoodId, catId));
+    track('timeline_pick', { hood: hoodId, cat: catId, name: shop.name, kind: 'picker' });
+  }
+  function addToTimeline(shop) {
+    var tlHood = timelineHoodId();
+    if (!HOOD[tlHood] || !shop) return;
+    state.picks[slotKey(tlHood, shop.cat)] = shop.id;
+    save(); renderTimeline(); renderExplore();
+    toast('Added to your ' + HOOD[tlHood].short + ' day — ' + shop.name + ' at ' + timeForCat(tlHood, shop.cat));
+    track('timeline_pick', { hood: tlHood, cat: shop.cat, name: shop.name, kind: 'explore' });
+  }
+  function gotoStop(shop) {
+    if (state.hood === 'all') state.hood = timelineHoodId();
+    setView('timeline', true);
+    setTimeout(function () {
+      var el = tlList.querySelector('.tl-stop[data-cat="' + shop.cat + '"]');
+      if (!el) return;
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { el.scrollIntoView(); }
+      el.classList.add('is-flash');
+      setTimeout(function () { el.classList.remove('is-flash'); }, 1800);
+    }, 40);
   }
 
   /* ── Haetae chat ─────────────────────────────────────────────────────── */
@@ -877,8 +1007,7 @@
     lastFocus = document.activeElement;
     if (!chat.started) startChat();
     haetaeBackdrop.hidden = false;
-    document.body.style.overflow = 'hidden';
-    document.body.classList.add('sheet-open');
+    syncSheetScroll();
     scrollLog();
     track('haetae_open', {});
     setTimeout(function () { try { haetaeInput.focus({ preventScroll: true }); } catch (e) {} }, 60);
@@ -886,7 +1015,7 @@
   function closeHaetae() {
     if (!haetaeBackdrop || haetaeBackdrop.hidden) return;
     haetaeBackdrop.hidden = true;
-    if (taxiBackdrop.hidden) { document.body.style.overflow = ''; document.body.classList.remove('sheet-open'); }
+    syncSheetScroll();
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
   }
 
@@ -979,12 +1108,19 @@
         copyDm(shop, party, src);
         return;
       }
-      if (action === 'swap') {
+      if (action === 'change-salon') {
         e.preventDefault();
-        var h = t.getAttribute('data-hood'), c = t.getAttribute('data-cat');
-        var k = h + ':' + c;
-        state.swaps[k] = state.swaps[k] === 1 ? 0 : 1;
-        save(); renderTimeline();
+        openPicker(t.getAttribute('data-cat'));
+        return;
+      }
+      if (action === 'add-timeline' && shop) {
+        e.preventDefault();
+        addToTimeline(shop);
+        return;
+      }
+      if (action === 'goto-timeline' && shop) {
+        e.preventDefault();
+        gotoStop(shop);
         return;
       }
       if (shop && (action === 'book' || action === 'ig' || action === 'map')) {
@@ -1008,6 +1144,15 @@
       }
     });
 
+    // change salon sheet
+    pickList.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-pick]');
+      if (row) pickSalon(row.getAttribute('data-pick'));
+    });
+    pickBackdrop.addEventListener('click', function (e) {
+      if (e.target === pickBackdrop || e.target.closest('#pick-close')) closePicker();
+    });
+
     // haetae
     haetaeFab.addEventListener('click', openHaetae);
     haetaeBackdrop.addEventListener('click', function (e) {
@@ -1025,12 +1170,13 @@
     // escape + backdrop
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      if (!pickBackdrop.hidden) closePicker();
       if (!taxiBackdrop.hidden) closeTaxi();
       if (!haetaeBackdrop.hidden) closeHaetae();
     });
 
     // simple focus trap inside open sheets
-    [taxiBackdrop, haetaeBackdrop].forEach(function (backdrop) {
+    [taxiBackdrop, haetaeBackdrop, pickBackdrop].forEach(function (backdrop) {
       backdrop.addEventListener('keydown', function (e) {
         if (e.key !== 'Tab') return;
         var f = $$('a[href], button:not([disabled]), input:not([disabled]), select, [tabindex]:not([tabindex="-1"])', backdrop).filter(function (el) { return el.offsetParent !== null || el === document.activeElement; });
@@ -1047,8 +1193,17 @@
     var saved = load();
     Object.keys(DEFAULTS).forEach(function (k) {
       if (saved[k] != null && typeof saved[k] === typeof DEFAULTS[k]) state[k] = saved[k];
-      if (k === 'swaps' && saved.swaps && typeof saved.swaps === 'object') state.swaps = saved.swaps;
     });
+    if (!state.picks || typeof state.picks !== 'object') state.picks = {};
+    // older preview builds kept a 2-way "swaps" flag — turn it into a real picked salon
+    if (saved.swaps && typeof saved.swaps === 'object') {
+      Object.keys(saved.swaps).forEach(function (k) {
+        if (saved.swaps[k] !== 1 || state.picks[k]) return;
+        var parts = k.split(':');
+        var list = listForSlot(parts[0], parts[1]);
+        if (list.length > 1) state.picks[k] = list[1].id;
+      });
+    }
     if (!HOOD[state.hood] && state.hood !== 'all') state.hood = 'seongsu';
     if (!HOOD[state.lastHood]) state.lastHood = state.hood !== 'all' ? state.hood : 'seongsu';
     if (state.view !== 'timeline' && state.view !== 'explore') state.view = 'timeline';
@@ -1067,8 +1222,20 @@
     if (q) { state.query = q.slice(0, 80); state.view = 'explore'; }
   }
 
+  function setupSlimbar() {
+    var bar = $('#slimbar'), hero = $('.hero');
+    if (!bar || !hero || !('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      var en = entries[0];
+      var past = !en.isIntersecting && en.boundingClientRect.top < 0;
+      bar.classList.toggle('is-visible', past);
+    }, { threshold: 0 });
+    io.observe(hero);
+  }
+
   function boot() {
     bindEvents();
+    setupSlimbar();
     loadCatalog().then(function (cat) {
       setupIndex(cat);
       readInitialState();
