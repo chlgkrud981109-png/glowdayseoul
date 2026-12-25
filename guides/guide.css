@@ -1,0 +1,226 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Glow Day Seoul — Traveler Guide pages
+   Layered on /style.css (same cream · espresso · terracotta system).
+   ════════════════════════════════════════════════════════════════════════ */
+
+.guide-main { padding-bottom: clamp(44px, 6vw, 84px); }
+
+/* ── Breadcrumbs + hero ───────────────────────────────────────────────── */
+.crumbs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding-top: clamp(16px, 3vw, 26px);
+  font-size: .72rem; letter-spacing: .02em; color: var(--ink-mute);
+}
+.crumbs a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid transparent; }
+.crumbs a:hover { color: var(--ink); border-color: var(--rose); }
+.crumbs .crumb-sep { color: var(--rose-2); }
+
+.guide-hero { padding: clamp(12px, 2.2vw, 20px) 0 clamp(18px, 3vw, 28px); max-width: 780px; }
+.guide-hero h1 { font-size: clamp(2rem, 6.4vw, 3.3rem); letter-spacing: -.02em; margin-bottom: .3em; }
+.guide-hero h1 em { color: var(--rose); font-style: italic; }
+.guide-lede {
+  max-width: 640px; margin: 0; color: var(--ink-soft);
+  font-size: clamp(.95rem, 2.2vw, 1.08rem); line-height: 1.55;
+}
+.guide-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px;
+  font-size: .66rem; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-mute);
+}
+.guide-meta li { position: relative; padding-left: 11px; }
+.guide-meta li::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 4px; height: 4px;
+  border-radius: 50%; background: var(--rose-2); transform: translateY(-50%);
+}
+
+/* ── Answer-first box + table of contents ─────────────────────────────── */
+.answer-box {
+  background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--rose);
+  border-radius: var(--r); padding: clamp(15px, 3vw, 22px) clamp(16px, 3vw, 24px);
+  margin: 0 0 clamp(18px, 3vw, 26px); max-width: 840px;
+}
+.answer-box .eyebrow { margin-bottom: .4em; }
+.answer-box p { margin: 0; font-size: .95rem; line-height: 1.62; color: var(--ink-2); }
+.answer-box strong { font-weight: 600; color: var(--ink); }
+
+.toc { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 clamp(14px, 2.4vw, 24px); }
+.toc a {
+  font-size: .72rem; letter-spacing: .02em; text-decoration: none; color: var(--ink-soft);
+  border: 1px solid var(--line); border-radius: 100px; padding: 6px 12px;
+  transition: border-color .15s, color .15s;
+}
+.toc a:hover { border-color: var(--ink); color: var(--ink); }
+
+/* ── Sections ─────────────────────────────────────────────────────────── */
+.guide-section { padding: clamp(22px, 3.6vw, 40px) 0; border-top: 1px solid var(--line); }
+.guide-section .section-head { max-width: 660px; margin-bottom: clamp(14px, 2.4vw, 22px); }
+.guide-section h2 { font-size: clamp(1.6rem, 4.4vw, 2.3rem); letter-spacing: -.015em; }
+.guide-section h3 { margin-top: 1.2em; }
+.prose { max-width: 720px; font-size: .95rem; line-height: 1.66; color: var(--ink-2); }
+.prose p { margin: 0 0 1em; }
+.prose p:last-child { margin-bottom: 0; }
+.prose a, .inline-link { color: var(--rose); text-decoration: underline; text-underline-offset: 2px; }
+.prose a:hover, .inline-link:hover { color: var(--ink); }
+
+/* ── Step list (the order) ────────────────────────────────────────────── */
+.steps { display: grid; gap: 10px; max-width: 840px; }
+.step {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 4px 14px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 14px 16px;
+}
+.step-n {
+  grid-row: 1 / span 4; width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--line-strong); display: grid; place-items: center;
+  font-family: var(--serif); font-style: italic; font-size: .95rem; color: var(--rose);
+}
+.step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.step-head h3 { font-family: var(--sans); font-size: .98rem; font-weight: 600; margin: 0; line-height: 1.35; letter-spacing: -.005em; }
+.step-time { font-size: .62rem; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-mute); font-weight: 600; }
+.step p { margin: 0; font-size: .85rem; line-height: 1.55; color: var(--ink-soft); }
+.step .step-why { color: var(--ink); font-size: .9rem; }
+.step .step-tip b { font-weight: 600; color: var(--ink-soft); }
+
+/* ── Small sub-heading in a guide section ─────────────────────────────── */
+.subhead { font-family: var(--sans); font-size: .98rem; font-weight: 600; letter-spacing: -.005em; margin: 22px 0 10px; }
+.prose-tight { margin-top: 14px; }
+
+/* ── Tip lists, callouts ──────────────────────────────────────────────── */
+.tip-list { display: grid; gap: 8px; max-width: 720px; }
+.tip-list li { position: relative; padding-left: 18px; font-size: .9rem; line-height: 1.55; color: var(--ink-2); }
+.tip-list li::before {
+  content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--rose-2);
+}
+.tip-list b { font-weight: 600; color: var(--ink); }
+
+.callout {
+  margin: 14px 0 0; max-width: 840px;
+  background: var(--cream-2); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 12px 16px; font-size: .84rem; line-height: 1.55; color: var(--ink-soft);
+}
+.callout b { color: var(--ink); font-weight: 600; }
+
+/* ── Neighbourhood cards ──────────────────────────────────────────────── */
+.hood-grid { display: grid; gap: 10px; grid-template-columns: 1fr; max-width: 920px; }
+@media (min-width: 760px) { .hood-grid { grid-template-columns: 1fr 1fr; } }
+.hood-card {
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 16px 18px; display: flex; flex-direction: column;
+}
+.hood-kicker { font-size: .62rem; letter-spacing: .13em; text-transform: uppercase; color: var(--rose); font-weight: 600; margin: 0 0 4px; }
+.hood-card h3 { font-size: 1.4rem; margin: 0 0 .2em; line-height: 1.15; }
+.hood-card > p { font-size: .86rem; color: var(--ink-soft); margin: 0 0 10px; line-height: 1.5; }
+.hood-facts { display: grid; gap: 6px; margin: auto 0 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.hood-facts div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; }
+.hood-facts dt { font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-mute); font-weight: 600; padding-top: 3px; }
+.hood-facts dd { margin: 0; font-size: .84rem; color: var(--ink-2); line-height: 1.45; }
+
+/* ── DM template boxes ────────────────────────────────────────────────── */
+.dm-grid { display: grid; gap: 10px; max-width: 840px; }
+.dm-box { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.dm-label {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 9px 16px; border-bottom: 1px solid var(--line);
+  font-size: .6rem; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-mute); font-weight: 600;
+}
+.dm-lang { color: var(--rose); }
+.dm-text {
+  margin: 0; padding: 14px 16px 16px;
+  font-size: .92rem; line-height: 1.65; white-space: pre-wrap; word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.dm-ko { font-family: var(--ko); font-size: .96rem; color: var(--ink); }
+.dm-en { font-family: var(--sans); color: var(--ink-2); }
+.tokens { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 0; font-size: .72rem; color: var(--ink-mute); }
+.tokens code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .72rem;
+  background: var(--cream-2); border: 1px solid var(--line); border-radius: 4px;
+  padding: 1px 5px; color: var(--ink-2);
+}
+
+/* ── Comparison table (channels) ──────────────────────────────────────── */
+.table-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 840px;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--paper);
+}table.compare { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 560px; }
+table.compare th, table.compare td {
+  text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line);
+  vertical-align: top; line-height: 1.45;
+}
+table.compare thead th {
+  font-family: var(--sans); font-size: .6rem; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--ink-mute); font-weight: 600; background: var(--cream-2);
+}
+table.compare tbody tr:last-child th, table.compare tbody tr:last-child td { border-bottom: 0; }
+table.compare tbody th { font-family: var(--serif); font-size: 1.04rem; font-weight: 500; white-space: nowrap; }
+table.compare td strong { font-weight: 600; color: var(--ink); }
+table.compare td { color: var(--ink-soft); }
+.t-label { display: none; }
+
+@media (max-width: 600px) {
+  .table-wrap { border: 0; background: transparent; overflow: visible; }
+  table.compare { display: block; min-width: 0; }
+  table.compare thead { display: none; }
+  table.compare tbody { display: grid; gap: 8px; }
+  table.compare tbody tr {
+    display: grid; gap: 3px; background: var(--paper);
+    border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px;
+  }
+  table.compare tbody th, table.compare tbody td { display: block; border: 0; padding: 0; white-space: normal; }
+  table.compare tbody th { font-family: var(--serif); font-size: 1.18rem; }
+  table.compare .t-label {
+    display: block; font-family: var(--sans); font-size: .58rem; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--ink-mute); font-weight: 600; margin-top: 5px;
+  }
+}
+
+/* ── Cross-link, next guide ───────────────────────────────────────────── */
+.guide-next {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  max-width: 840px; margin-top: 14px; padding: 14px 18px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r);
+  text-decoration: none; transition: border-color .15s, box-shadow .15s;
+}
+.guide-next:hover { border-color: var(--line-strong); box-shadow: 0 10px 26px -20px rgba(30, 25, 22, .4); }
+.guide-next b { font-family: var(--serif); font-weight: 500; font-size: 1.08rem; }
+.guide-next span { font-size: .78rem; color: var(--rose); letter-spacing: .02em; white-space: nowrap; }
+
+/* ── CTA band ─────────────────────────────────────────────────────────── */
+.cta-band {
+  margin-top: clamp(26px, 4vw, 44px); background: var(--ink); color: var(--cream);
+  border-radius: var(--r-lg); padding: clamp(22px, 4.6vw, 40px);
+  display: grid; gap: 12px; max-width: 920px;
+}
+.cta-band .eyebrow { color: var(--rose-2); margin-bottom: .3em; }
+.cta-band h2 { color: var(--cream); margin: 0; font-size: clamp(1.6rem, 4.2vw, 2.3rem); }
+.cta-band p { color: rgba(247, 242, 235, .74); font-size: .9rem; line-height: 1.55; max-width: 540px; margin: 0; }
+.cta-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.cta-actions .btn { text-decoration: none; }
+
+/* ── Guide hub (/guides/) ─────────────────────────────────────────────── */
+.hub-grid { display: grid; gap: 12px; grid-template-columns: 1fr; max-width: 920px; }
+@media (min-width: 760px) { .hub-grid { grid-template-columns: 1fr 1fr; } }
+.hub-card {
+  display: flex; flex-direction: column; gap: 8px; text-decoration: none;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: clamp(18px, 3.4vw, 26px); transition: border-color .15s, box-shadow .15s;
+}
+.hub-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow); }
+.hub-card .eyebrow { margin: 0; }
+.hub-card h2 { font-size: clamp(1.45rem, 3.4vw, 1.85rem); margin: 0; }
+.hub-card p { font-size: .88rem; color: var(--ink-soft); margin: 0; line-height: 1.55; }
+.hub-go { margin-top: auto; padding-top: 10px; font-size: .78rem; letter-spacing: .02em; color: var(--rose); font-weight: 600; }
+
+/* ── lang="ko" spans inside English prose ─────────────────────────────── */
+[lang="ko"] { font-family: var(--ko); }
+
+/* ── FAQ inside guide ─────────────────────────────────────────────────── */
+.guide-section .faq-list { max-width: 840px; }
+
+/* ── Small screens ────────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .step { grid-template-columns: 26px minmax(0, 1fr); gap: 4px 11px; padding: 13px 13px; }
+  .step-n { width: 26px; height: 26px; font-size: .86rem; }
+  .hood-facts div { grid-template-columns: 62px minmax(0, 1fr); }
+  .dm-text { font-size: .88rem; padding: 13px 13px 15px; }
+}

@@ -8,6 +8,7 @@ Fails the build if
     data.js -> cards / dm / comfortTail, and in the UI only inside [data-ko]),
   - the Muse prototype's name is still referenced anywhere.
 """
+import json
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -51,5 +52,45 @@ for name, blob in (("index.html", html), ("app.js", app), ("style.css", css)):
 if "glowdayseoul.pages.dev" not in html:
     problems.append("index.html: canonical/og URL missing")
 
-print("\n".join(f"FAIL {p}" for p in problems) if problems else "content preflight OK (40 venues, 8 cards, 5 DMs, English-only UI)")
+# ── Traveler Guides + crawl files ─────────────────────────────────────────
+guides = ROOT / "guides"
+for slug in ("seoul-kbeauty-day-itinerary", "how-to-book-seoul-salons"):
+    path = guides / (slug + ".html")
+    if not path.exists():
+        problems.append(f"guides/{slug}.html missing")
+        continue
+    page = path.read_text(encoding="utf-8")
+    canonical = f"https://glowdayseoul.pages.dev/guides/{slug}"
+    if f'<link rel="canonical" href="{canonical}">' not in page:
+        problems.append(f"guides/{slug}.html: canonical missing or wrong")
+    if '<meta name="description"' not in page:
+        problems.append(f"guides/{slug}.html: meta description missing")
+    if re.search(r"muse", page, re.I):
+        problems.append(f"guides/{slug}.html: references the Muse prototype")
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+    if not blocks:
+        problems.append(f"guides/{slug}.html: JSON-LD missing")
+    else:
+        try:
+            graph = json.loads(blocks[0]).get("@graph", [])
+            types = {node.get("@type") for node in graph}
+            for need in ("Article", "FAQPage"):
+                if need not in types:
+                    problems.append(f"guides/{slug}.html: JSON-LD {need} missing")
+        except Exception as exc:
+            problems.append(f"guides/{slug}.html: JSON-LD invalid ({exc})")
+
+sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+for loc in ("https://glowdayseoul.pages.dev/",
+            "https://glowdayseoul.pages.dev/guides/seoul-kbeauty-day-itinerary",
+            "https://glowdayseoul.pages.dev/guides/how-to-book-seoul-salons"):
+    if f"<loc>{loc}</loc>" not in sitemap:
+        problems.append(f"sitemap.xml: missing {loc}")
+robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
+if "Sitemap: https://glowdayseoul.pages.dev/sitemap.xml" not in robots or "Disallow: /api/" not in robots:
+    problems.append("robots.txt: sitemap pointer or /api/ disallow missing")
+if "/guides/" not in html:
+    problems.append("index.html: no link to /guides/ for crawlers")
+
+print("\n".join(f"FAIL {p}" for p in problems) if problems else "content preflight OK (40 venues, 8 cards, 5 DMs, English-only UI, 2 guides + sitemap)")
 sys.exit(1 if problems else 0)

@@ -47,8 +47,10 @@ jobs:
         run: |
           mkdir -p dist
           cp index.html style.css app.js data.js og-image.png robots.txt sitemap.xml _headers dist/
-          ls -la dist
+          cp -r guides dist/
+          ls -la dist dist/guides
           test -f functions/api/track.js && test -f functions/api/stats.js
+          test -f dist/guides/seoul-kbeauty-day-itinerary.html && test -f dist/guides/how-to-book-seoul-salons.html
 
       - name: Deploy to Cloudflare Pages
         if: steps.token.outputs.skip == 'false'
@@ -67,4 +69,9 @@ jobs:
           curl -fsS https://glowdayseoul.pages.dev/data.js -o /tmp/data.js
           test "$(grep -c 'hood:' /tmp/data.js)" = "40"
           curl -fsS "https://glowdayseoul.pages.dev/api/stats?days=1" | grep -q '"ok":true'
+          curl -fsS https://glowdayseoul.pages.dev/guides/seoul-kbeauty-day-itinerary -o /tmp/g1.html
+          curl -fsS https://glowdayseoul.pages.dev/guides/how-to-book-seoul-salons -o /tmp/g2.html
+          grep -q 'application/ld+json' /tmp/g1.html && grep -q 'FAQPage' /tmp/g1.html
+          grep -q 'application/ld+json' /tmp/g2.html && grep -q 'FAQPage' /tmp/g2.html
+          curl -fsS https://glowdayseoul.pages.dev/sitemap.xml | grep -q 'seoul-kbeauty-day-itinerary'
           echo "live site OK"

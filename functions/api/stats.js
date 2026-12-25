@@ -25,7 +25,7 @@ const KNOWN_EVENTS = new Set([
 
 // event -> which of its dimensions get a breakdown counter
 const BREAKDOWN_DIMS = {
-  page_view: ['ref', 'utm_source'],
+  page_view: ['ref', 'utm_source', 'utm_campaign', 'path'],
   quiz_start: ['hood'],
   quiz_step: ['step'],
   plan_built: ['hood', 'budget', 'pace', 'comfort'],

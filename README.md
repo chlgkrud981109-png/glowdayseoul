@@ -12,6 +12,8 @@ the message, gets the quote, and pays the salon directly.
 
 - https://glowdayseoul.pages.dev — Cloudflare Pages project `glowdayseoul`. A push to
   `main` deploys it through `.github/workflows/deploy.yml`.
+- https://glowdayseoul.pages.dev/guides/ — Traveler Guides (SEO):
+  `/guides/seoul-kbeauty-day-itinerary` and `/guides/how-to-book-seoul-salons` (see below).
 
 ### Deploying
 
@@ -64,10 +66,42 @@ index.html   markup, static copy (compact hero + quiz, why-this-order flow, pick
 style.css    design system: cream #F7F2EB · espresso #1E1916 · terracotta #A9604F
 data.js      the 40 venues, categories, show-this cards, DM templates, tips
 app.js       quiz state, schedule engine, plan render, DM builder, filters, tracking
+guides/      Traveler Guides (SEO article pages): guide.css, guide-track.js,
+             index.html, seoul-kbeauty-day-itinerary.html, how-to-book-seoul-salons.html
 functions/   Pages Functions: /api/track (funnel events → KV) and /api/stats (daily counters)
 og-image.png 1200×630 share card
+robots.txt   allow crawling, disallow /api/, points to sitemap.xml
+sitemap.xml  /, /guides/, and the two guide URLs (clean URLs, no .html)
 tools/       verification and screenshot scripts (not deployed)
 ```
+
+## Traveler Guides (SEO)
+
+Two static English guide pages, built from the same `style.css` tokens plus
+`guides/guide.css`, to catch organic search for travellers planning a K-beauty day:
+
+| URL | Target queries |
+| --- | --- |
+| `/guides/seoul-kbeauty-day-itinerary` | Seoul K-beauty day itinerary · order of personal colour, head spa, nails · Seongsu vs Hongdae vs Myeongdong vs Gangnam beauty |
+| `/guides/how-to-book-seoul-salons` | how to book a Korean beauty salon without Korean · Seoul hair salon Instagram DM template · personal colour booking Korea foreigners |
+
+- Clean URLs are canonical (`/guides/<slug>`, no `.html`); the `.html` files sit in
+  `guides/` and Cloudflare Pages redirects `/guides/<slug>.html` to the clean URL.
+- Each guide carries `<title>`, meta description, canonical, Open Graph/Twitter tags,
+  and JSON-LD: `Article` + `BreadcrumbList` + `FAQPage` (the visible FAQ matches the schema).
+- All counts and product facts come from `data.js` and `app.js` (40 salons: 10 per
+  neighbourhood; 32 online booking pages; 39 verified Instagram handles; 8 Instagram-DM-only;
+  FUSS Seongsu with no confirmed Instagram; durations and the six-stop order; pace settings;
+  Olive Young and prep tips). No salon price is printed — every guide says "Price in DM".
+- `guides/index.html` (`/guides/`) is the small hub, linked from the main page's site nav and
+  footer as "Traveler Guides". The two guides cross-link to each other.
+- CTAs to the planner carry `utm_source=seo&utm_medium=organic&utm_campaign=guide_itinerary`
+  (or `guide_booking`, `guides_hub`); `app.js` keeps `utm_*` in `sessionStorage` and attaches
+  it to every funnel event.
+- `guides/guide-track.js` posts one `page_view` (with `path`, referrer host, `utm_*`, and
+  `qa: true` when `navigator.webdriver`) to `/api/track`, so guide traffic shows in
+  `/api/stats` breakdowns (`page_view.path`, `page_view.utm_campaign`, `page_view.utm_source`).
+- When staging `dist/`, copy the whole `guides/` folder (see the workflow template).
 
 ## Editing content
 
@@ -93,9 +127,11 @@ tools/       verification and screenshot scripts (not deployed)
 
 ## Rules the code keeps
 
-1. **English UI only.** Korean appears in exactly two places: the booking DM templates and the
+1. **English UI only.** Korean appears in exactly two places in the app: the booking DM templates and the
    show-this cards. Every element that may contain Korean carries `data-ko`, and
-   `tools/verify.py` fails the build if Hangul shows up anywhere else.
+   `tools/verify.py` fails the build if Hangul shows up anywhere else. On the Traveler Guides
+   pages, Korean appears only inside the Korean DM template and the show-this Korean lines,
+   each marked `lang="ko"`; the rest of each page is English.
 2. **Recommended picks, not paid placements.** Every venue surface says so, with the check date. Nothing here claims there will never be a booking link — only that no one paid to be listed.
 3. **No silent claims.** A venue without a confirmed Instagram handle says
    "Instagram unconfirmed"; no salon price is printed anywhere — the timeline, the venue
@@ -155,9 +191,10 @@ Two layers, both cookie-less and both invisible in the visitor UI:
      `plan_from_url`, `restart`.
    - Stored dimensions: `hood`, `cat`, `kind` (google/naver/instagram/instagram_dm/booking),
      `name` (venue), `budget`, `pace`, `comfort`, `services`, `stops`, `step`, `via`, `card`,
-     `ref` (referrer host only), `utm_source`, `utm_medium`, `utm_campaign`. No IP, cookie,
+     `ref` (referrer host only), `path` (page path, no query), `utm_source`, `utm_medium`, `utm_campaign`. No IP, cookie,
      email or user agent is stored, and automated browsers (`navigator.webdriver`) are
-     flagged `qa` and not counted.
+     flagged `qa` and not counted. The two guide pages send `page_view` too (path +
+     utm), so `page_view.path` / `page_view.utm_campaign` show which guide drives planner visits.
    - KV layout: key `e:<KST date>:<base36 ms>:<4 random chars>`, value = one JSON event.
      Append-only, so concurrent visitors never overwrite each other's counts.
    - Read: `https://glowdayseoul.pages.dev/api/stats?days=7` (1–60 days, ending today in
@@ -182,6 +219,19 @@ salon's own site, booking page or official channel) and 32 official booking page
 "Instagram unconfirmed" and links to its Creatrip booking page. Eight salons have a verified
 Instagram handle but no online booking page (DM only): ColorLover, Moatte, 5x5 Nail Studio,
 AFOV Nail, Colour of You, COLOR HOLIC, Hyoir, UNISTELLA.
+
+## Deploying by hand
+
+Stage `dist/` with the site files plus the whole `guides/` folder:
+
+```bash
+rm -rf dist && mkdir -p dist
+tar -cf - index.html style.css app.js data.js og-image.png robots.txt sitemap.xml _headers guides | tar -xf - -C dist
+CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PAGES_TOKEN" CLOUDFLARE_ACCOUNT_ID=663be9de4df296e54a37ccf447cc3dcc \
+  npx wrangler pages deploy dist --project-name=glowdayseoul --branch=main --commit-dirty=true
+```
+
+Run wrangler from the project root so `./functions` is picked up for the Pages Functions.
 
 ## Verify before deploying
 
