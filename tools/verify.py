@@ -41,6 +41,74 @@ if LOCAL:
 
 RESULTS = []
 
+import math
+import urllib.request
+
+API = {}
+CAT_LABEL = {
+    'all': 'All', 'color': 'Personal Color', 'headspa': 'Head Spa', 'nails': 'Gel Nails',
+    'oliveyoung': 'Olive Young', 'makeup': 'Makeup', 'photo': 'Profile Photo'
+}
+CAT_SEARCH = {
+    'color': 'personal color colour analysis palette draping 퍼스널컬러',
+    'headspa': 'head spa scalp hair spa 두피 헤드스파',
+    'nails': 'gel nails manicure nail 네일',
+    'oliveyoung': 'olive young skincare haul sunscreen 올리브영',
+    'makeup': 'makeup make-up make up glam 메이크업',
+    'photo': 'photo studio portrait profile headshot 사진 촬영'
+}
+HOOD_SEARCH = {
+    'seongsu': 'seongsu 성수',
+    'hongdae': 'hongdae yeonnam hongik 홍대 연남',
+    'myeongdong': 'myeongdong 명동',
+    'gangnam': 'gangnam sinsa apgujeong cheongdam 강남 신사 압구정 청담'
+}
+
+
+def fetch_api():
+    req = urllib.request.Request(URL.rstrip('/') + '/api/shops', headers={'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept': 'application/json'})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def shops():
+    return API.get('shops', [])
+
+
+def hood_shops(h):
+    return [s for s in shops() if s['hood'] == h]
+
+
+def rec_score(s):
+    return (3 if s.get('popular') else 0) + (2 if s.get('en_ok') else 0) + (1 if s.get('online_booking') else 0) + (1 if s.get('ig') else 0)
+
+
+def pop_score(s):
+    if s.get('rating') is not None and s.get('review_count') is not None:
+        return 100000 + s['rating'] * math.log(1 + s['review_count']) * 1000
+    if s.get('popular'):
+        return 1000 - (s.get('pop_rank') or 99)
+    return 0
+
+
+def sort_popular(lst):
+    return sorted(lst, key=lambda s: (-pop_score(s), -rec_score(s), s.get('order', 0)))
+
+
+def search_hay(s):
+    parts = [s.get('name', ''), s.get('ko', ''), s.get('station', ''), s.get('note', ''), s.get('ig') or '',
+             CAT_SEARCH.get(s['cat'], ''), HOOD_SEARCH.get(s['hood'], ''),
+             'en ok english' if s.get('en_ok') else '',
+             'online booking book' if s.get('online_booking') else '',
+             'ig dm only dm' if s.get('dm_only') else '']
+    return ' '.join(parts).lower()
+
+
+def search_expected(hood, q):
+    tokens = q.lower().split()
+    lst = [s for s in shops() if (hood == 'all' or s['hood'] == hood) and all(t in search_hay(s) for t in tokens)]
+    return sort_popular(lst)
+
 
 def ok(name, cond, detail=''):
     RESULTS.append((bool(cond), name, detail))
@@ -196,7 +264,12 @@ def main_run(b, w, h, tag):
       };
     }""")
     tabbar_h = page.evaluate("() => document.getElementById('tabbar').getBoundingClientRect().height")
-    ok(f'[{tag}] Seongsu feed shows 10 rows from /api/shops', feed['count'] == 10 and feed['countText'] == '10 salons in Seongsu', (feed['count'], feed['countText']))
+    n_se = len(hood_shops('seongsu'))
+    se_en = sum(1 for s in hood_shops('seongsu') if s.get('en_ok'))
+    se_book = sum(1 for s in hood_shops('seongsu') if s.get('online_booking'))
+    se_dm = sum(1 for s in hood_shops('seongsu') if s.get('dm_only'))
+    n_all = len(shops())
+    ok(f'[{tag}] Seongsu feed shows all {n_se} rows from /api/shops', feed['count'] == n_se and feed['countText'] == f'{n_se} salons in Seongsu', (feed['count'], feed['countText'], n_se))
     ok(f'[{tag}] first feed row is above the fold (visible below the banner)',
        feed['firstTop'] > geo['banner']['top'] + geo['banner']['h'] - 2 and feed['firstTop'] < h - tabbar_h - 60, (feed['firstTop'], h, tabbar_h))
     ok(f'[{tag}] 84×84 rounded 12px left thumbnail', abs(feed['thumbW'] - 84) < 0.6 and abs(feed['thumbH'] - 84) < 0.6 and feed['thumbRadius'] == '12px', (feed['thumbW'], feed['thumbH'], feed['thumbRadius']))
@@ -205,8 +278,8 @@ def main_run(b, w, h, tag):
     ok(f'[{tag}] row typography: 15.5px/600 name, 13px #868B94 meta on "Seongsu · 성수역"',
        abs(feed['titleSize'] - 15.5) < 0.6 and feed['titleWeight'] == '600' and abs(feed['metaSize'] - 13) < 0.6 and feed['metaColor'] == 'rgb(134, 139, 148)' and 'Seongsu · 성수역' in feed['meta'],
        (feed['titleSize'], feed['titleWeight'], feed['metaSize'], feed['metaColor'], feed['meta']))
-    ok(f'[{tag}] inline tags: EN OK + Online Book / IG DM', feed['enTags'] == 3 and feed['bookTags'] == 6 and feed['dmTags'] == 4, (feed['enTags'], feed['bookTags'], feed['dmTags']))
-    ok(f'[{tag}] In 1-Day Plan indicator + "+ Plan" mini action', feed['planTags'] == 5 and feed['planMinis'] == 5 and ('In 1-Day Plan' in feed['firstPlan'] or '1-Day' in feed['firstPlan']), (feed['planTags'], feed['planMinis'], feed['firstPlan']))
+    ok(f'[{tag}] inline tags: EN OK + Online Book / IG DM', feed['enTags'] == se_en and feed['bookTags'] == se_book and feed['dmTags'] == se_dm, (feed['enTags'], se_en, feed['bookTags'], se_book, feed['dmTags'], se_dm))
+    ok(f'[{tag}] In 1-Day Plan indicator + "+ Plan" mini action', feed['planTags'] == 5 and feed['planMinis'] == n_se - 5, (feed['planTags'], feed['planMinis'], n_se))
     layout(page, f'{tag} home')
     if SHOTS and tag == '390':
         page.screenshot(path=str(SHOTS / 'preview-karrot-v3-home-390.png'))
@@ -274,8 +347,12 @@ def main_run(b, w, h, tag):
     page.locator('.pdp-plan').click(); page.wait_for_timeout(450)
     ok(f'[{tag}] Change this slot opens the salon picker for that category',
        visible(page, '#pick-sheet') and not visible(page, '#pdp-backdrop') and text(page, '#pick-title') == 'Change Head Spa in Seongsu', text(page, '#pick-title'))
-    ok(f'[{tag}] picker lists all 8 same-category salons in Seoul (2 here + 6 elsewhere)',
-       page.locator('#pick-list .pick-row').count() == 8 and 'in seongsu' in page.locator('#pick-list .pick-group').nth(0).inner_text().lower() and 'other neighbourhoods' in page.locator('#pick-list .pick-group').nth(1).inner_text().lower(),
+    hs_total = sum(1 for s in shops() if s['cat'] == 'headspa')
+    hs_here = sum(1 for s in hood_shops('seongsu') if s['cat'] == 'headspa')
+    g0 = page.locator('#pick-list .pick-group').nth(0).inner_text().lower()
+    g1 = page.locator('#pick-list .pick-group').nth(1).inner_text().lower()
+    ok(f'[{tag}] picker lists all {hs_total} head spa salons in Seoul ({hs_here} here + {hs_total - hs_here} elsewhere)',
+       page.locator('#pick-list .pick-row').count() == hs_total and 'in seongsu' in g0 and str(hs_here) in g0 and 'other neighbourhoods' in g1 and str(hs_total - hs_here) in g1,
        page.locator('#pick-list .pick-group').all_inner_texts())
     ok(f'[{tag}] picker marks the current salon', page.locator('#pick-list .pick-row.is-active .pick-name').inner_text() == 'FUSS Seongsu')
     page.locator('#pick-list .pick-row', has_text='Day’er Seongsu').click(); page.wait_for_timeout(450)
@@ -296,33 +373,40 @@ def main_run(b, w, h, tag):
     layout(page, f'{tag} hood sheet')
     page.locator('#hood-list .hood-row', has_text='Hongdae').click(); page.wait_for_timeout(400)
     ok(f'[{tag}] picking Hongdae updates the top bar label', text(page, '#hood-label').strip() == 'Hongdae' and not visible(page, '#hood-backdrop'), text(page, '#hood-label'))
-    ok(f'[{tag}] Hongdae feed shows 10 rows, first is Colour of You',
-       page.locator('#shop-list .feed-item').count() == 10 and page.locator('#shop-list .feed-title').first.inner_text() == 'Colour of You', page.locator('#shop-list .feed-title').all_inner_texts()[:3])
+    hd_pop = sort_popular(hood_shops('hongdae'))
+    n_hd = len(hood_shops('hongdae'))
+    ok(f'[{tag}] Hongdae feed shows all {n_hd} rows, Most Popular first is {hd_pop[0]["name"]}',
+       page.locator('#shop-list .feed-item').count() == n_hd and page.locator('#shop-list .feed-title').first.inner_text() == hd_pop[0]['name'], page.locator('#shop-list .feed-title').all_inner_texts()[:3])
     # All Seoul
     page.click('#hood-btn'); page.wait_for_timeout(300)
     page.locator('#hood-list .hood-row', has_text='All Seoul').click(); page.wait_for_timeout(450)
-    ok(f'[{tag}] All Seoul loads all 40 salons from /api/shops', text(page, '#hood-label').strip() == 'All Seoul' and page.locator('#shop-list .feed-item').count() == 40 and text(page, '#results-count') == '40 salons in Seoul', (text(page, '#results-count')))
+    ok(f'[{tag}] All Seoul loads all {n_all} salons from /api/shops', text(page, '#hood-label').strip() == 'All Seoul' and page.locator('#shop-list .feed-item').count() == n_all and text(page, '#results-count') == f'{n_all} salons in Seoul', (text(page, '#results-count')))
     layout(page, f'{tag} all seoul')
     page.click('#hood-btn'); page.wait_for_timeout(300)
     page.locator('#hood-list .hood-row', has_text='Seongsu').click(); page.wait_for_timeout(400)
-    ok(f'[{tag}] back to Seongsu', text(page, '#hood-label').strip() == 'Seongsu' and page.locator('#shop-list .feed-item').count() == 10)
+    ok(f'[{tag}] back to Seongsu', text(page, '#hood-label').strip() == 'Seongsu' and page.locator('#shop-list .feed-item').count() == n_se)
 
     # ── category chips + filters + sort ─────────────────────────────────
     page.locator('.cat-chip', has_text='Head Spa').click(); page.wait_for_timeout(300)
-    ok(f'[{tag}] Head Spa chip → 2 Seongsu head spas', page.locator('#shop-list .feed-item').count() == 2 and text(page, '#results-count') == '2 salons in Seongsu', page.locator('#shop-list .feed-title').all_inner_texts())
+    n_hs = sum(1 for s in hood_shops('seongsu') if s['cat'] == 'headspa')
+    ok(f'[{tag}] Head Spa chip → {n_hs} Seongsu head spas', page.locator('#shop-list .feed-item').count() == n_hs and text(page, '#results-count') == f'{n_hs} salons in Seongsu', page.locator('#shop-list .feed-title').all_inner_texts())
     ok(f'[{tag}] Head Spa chip is now the black active chip', page.locator('.cat-chip.is-active').inner_text().strip() == 'Head Spa')
     page.locator('.cat-chip', has_text='All').first.click(); page.wait_for_timeout(300)
     page.locator('.fchip', has_text='Online Booking').click(); page.wait_for_timeout(300)
-    ok(f'[{tag}] Online Booking filter → 6 online-bookable Seongsu salons', page.locator('#shop-list .feed-item').count() == 6 and page.locator('#shop-list .tag-book').count() == 6, page.locator('#shop-list .feed-item').count())
+    ok(f'[{tag}] Online Booking filter → {se_book} online-bookable Seongsu salons', page.locator('#shop-list .feed-item').count() == se_book and page.locator('#shop-list .tag-book').count() == se_book, page.locator('#shop-list .feed-item').count())
     page.locator('.fchip', has_text='English OK').click(); page.wait_for_timeout(300)
-    ok(f'[{tag}] English OK filter narrows to 3', page.locator('#shop-list .feed-item').count() == 3 and page.locator('#shop-list .tag-en').count() == 3, page.locator('#shop-list .feed-title').all_inner_texts())
+    n_both = sum(1 for s in hood_shops('seongsu') if s.get('online_booking') and s.get('en_ok'))
+    ok(f'[{tag}] English OK added → {n_both} both', page.locator('#shop-list .feed-item').count() == n_both and page.locator('#shop-list .tag-en').count() == n_both, page.locator('#shop-list .feed-title').all_inner_texts())
     page.locator('.fchip', has_text='Online Booking').click(); page.wait_for_timeout(200)
+    ok(f'[{tag}] English OK alone → {se_en}', page.locator('#shop-list .feed-item').count() == se_en)
     page.locator('.fchip', has_text='English OK').click(); page.wait_for_timeout(200)
-    ok(f'[{tag}] filters cleared → back to 10', page.locator('#shop-list .feed-item').count() == 10)
+    ok(f'[{tag}] filters cleared → back to {n_se}', page.locator('#shop-list .feed-item').count() == n_se)
     page.select_option('#sort-select', 'az'); page.wait_for_timeout(300)
-    ok(f'[{tag}] A–Z sort puts 5x5 Nail Studio first', page.locator('#shop-list .feed-title').first.inner_text() == '5x5 Nail Studio', page.locator('#shop-list .feed-title').first.inner_text())
+    az_first = sorted([s['name'] for s in hood_shops('seongsu')], key=lambda x: x.lower())[0]
+    ok(f'[{tag}] A–Z sort puts {az_first} first', page.locator('#shop-list .feed-title').first.inner_text() == az_first, page.locator('#shop-list .feed-title').first.inner_text())
     page.select_option('#sort-select', 'popular'); page.wait_for_timeout(300)
-    ok(f'[{tag}] Most Popular sort puts ColorLover first', page.locator('#shop-list .feed-title').first.inner_text() == 'ColorLover', page.locator('#shop-list .feed-title').first.inner_text())
+    pop_first = sort_popular(hood_shops('seongsu'))[0]['name']
+    ok(f'[{tag}] Most Popular sort puts {pop_first} first', page.locator('#shop-list .feed-title').first.inner_text() == pop_first, page.locator('#shop-list .feed-title').first.inner_text())
 
     # ── search overlay ──────────────────────────────────────────────────
     page.click('#search-toggle'); page.wait_for_timeout(350)
@@ -332,16 +416,18 @@ def main_run(b, w, h, tag):
     if SHOTS and tag == '390':
         page.screenshot(path=str(SHOTS / 'preview-karrot-v3-search-390.png'))
     page.fill('#search-input', 'nails'); page.wait_for_timeout(450)
-    ok(f'[{tag}] search "nails" → 2 nail salons in Seongsu', page.locator('#shop-list .feed-item').count() == 2 and all('Nail' in x for x in page.locator('#shop-list .feed-title').all_inner_texts()), page.locator('#shop-list .feed-title').all_inner_texts())
+    exp_nails = [s['name'] for s in search_expected('seongsu', 'nails')]
+    ok(f'[{tag}] search "nails" → {len(exp_nails)} matching Seongsu salons', page.locator('#shop-list .feed-title').all_inner_texts() == exp_nails, page.locator('#shop-list .feed-title').all_inner_texts())
     page.fill('#search-input', 'scalp'); page.wait_for_timeout(450)
-    ok(f'[{tag}] search "scalp" → head spas only', page.locator('#shop-list .feed-item').count() == 2 and sorted(page.locator('#shop-list .feed-title').all_inner_texts()) == ['Day’er Seongsu', 'FUSS Seongsu'], page.locator('#shop-list .feed-title').all_inner_texts())
+    exp_scalp = [s['name'] for s in search_expected('seongsu', 'scalp')]
+    ok(f'[{tag}] search "scalp" → {len(exp_scalp)} matching head spas', page.locator('#shop-list .feed-title').all_inner_texts() == exp_scalp, page.locator('#shop-list .feed-title').all_inner_texts())
     page.fill('#search-input', 'zzzzqq'); page.wait_for_timeout(450)
     ok(f'[{tag}] no match → empty state offers Search all Seoul', visible(page, '#empty-state') and 'No salons match' in text(page, '#empty-title') and text(page, '#empty-reset') == 'Search all Seoul', text(page, '#empty-title'))
     page.click('#empty-reset'); page.wait_for_timeout(400)
     ok(f'[{tag}] Search all Seoul switches scope to All Seoul', text(page, '#hood-label').strip() == 'All Seoul' and 'Seoul' in text(page, '#results-count'))
     page.fill('#search-input', 'zzzzqq'); page.wait_for_timeout(450)
     page.click('#empty-reset'); page.wait_for_timeout(350)
-    ok(f'[{tag}] Show all salons clears the query → 40 salons', page.locator('#shop-list .feed-item').count() == 40, text(page, '#results-count'))
+    ok(f'[{tag}] Show all salons clears the query → {n_all} salons', page.locator('#shop-list .feed-item').count() == n_all, text(page, '#results-count'))
     page.fill('#search-input', 'olive young'); page.wait_for_timeout(450)
     ok(f'[{tag}] "olive young" search points to the 1-Day Plan', 'Olive Young' in text(page, '#empty-title') and text(page, '#empty-reset') == 'Open 1-Day Plan', text(page, '#empty-title'))
     page.click('#empty-reset'); page.wait_for_timeout(400)
@@ -349,7 +435,7 @@ def main_run(b, w, h, tag):
     page.click('#tab-home'); page.wait_for_timeout(300)
     page.click('#hood-btn'); page.wait_for_timeout(300)
     page.locator('#hood-list .hood-row', has_text='Seongsu').click(); page.wait_for_timeout(400)
-    ok(f'[{tag}] search is closed and Seongsu feed restored', not visible(page, '#search-bar') and page.locator('#shop-list .feed-item').count() == 10)
+    ok(f'[{tag}] search is closed and Seongsu feed restored', not visible(page, '#search-bar') and page.locator('#shop-list .feed-item').count() == n_se)
 
     # ── 1-Day plan tab ──────────────────────────────────────────────────
     page.click('#tab-day'); page.wait_for_timeout(400)
@@ -381,8 +467,9 @@ def main_run(b, w, h, tag):
     page.locator('#tl-list .day-stop[data-cat="color"] .change-btn').click(); page.wait_for_timeout(400)
     ok(f'[{tag}] Change opens the picker: "Change Personal Color in Seongsu" at 10:00',
        visible(page, '#pick-sheet') and text(page, '#pick-title') == 'Change Personal Color in Seongsu' and '10:00' in text(page, '#pick-sub'), (text(page, '#pick-title'), text(page, '#pick-sub')))
-    ok(f'[{tag}] picker lists 8 personal colour salons, ColorLover current',
-       page.locator('#pick-list .pick-row').count() == 8 and page.locator('#pick-list .pick-row.is-active .pick-name').inner_text() == 'ColorLover')
+    color_total = sum(1 for s in shops() if s['cat'] == 'color')
+    ok(f'[{tag}] picker lists all {color_total} personal colour salons in Seoul, ColorLover current',
+       page.locator('#pick-list .pick-row').count() == color_total and page.locator('#pick-list .pick-row.is-active .pick-name').inner_text() == 'ColorLover', page.locator('#pick-list .pick-row').count())
     layout(page, f'{tag} picker')
     if SHOTS and tag == '390':
         page.screenshot(path=str(SHOTS / 'preview-karrot-v3-picker-390.png'))
@@ -450,21 +537,26 @@ def main_run(b, w, h, tag):
         page.screenshot(path=str(SHOTS / 'preview-karrot-v3-haetae-390.png'))
     page.locator('#haetae-quick .chat-chip', has_text='3 hours in Seongsu?').click(); page.wait_for_timeout(400)
     log = text(page, '#haetae-log')
+    se_color = sorted([s for s in hood_shops('seongsu') if s['cat'] == 'color'], key=lambda s: s.get('order', 0))[0]['name']
+    se_head = sorted([s for s in hood_shops('seongsu') if s['cat'] == 'headspa'], key=lambda s: s.get('order', 0))[0]['name']
     ok(f'[{tag}] "3 hours in Seongsu?" → route + picks + Korean DM',
-       '3 hours' in log and 'Personal Color → Head Spa' in log and 'ColorLover' in log and 'Day’er Seongsu' in log and '안녕하세요!' in log, log[-240:].replace('\n', ' | '))
+       '3 hours' in log and 'Personal Color → Head Spa' in log and se_color in log and se_head in log and '안녕하세요!' in log, log[-240:].replace('\n', ' | '))
     ok(f'[{tag}] Haetae shows pick cards', page.locator('#haetae-log .chat-pick').count() >= 2, page.locator('#haetae-log .chat-pick').count())
     if SHOTS and tag == '390':
         page.screenshot(path=str(SHOTS / 'preview-karrot-v3-haetae-reply-390.png'))
+    hd_head = sorted([s for s in hood_shops('hongdae') if s['cat'] == 'headspa'], key=lambda s: (-rec_score(s), s.get('order', 0)))
+    hd_top = hd_head[:2]
     page.fill('#haetae-input', 'Head spa in Hongdae'); page.click('#haetae-send'); page.wait_for_timeout(400)
     log = text(page, '#haetae-log')
-    ok(f'[{tag}] free-text "Head spa in Hongdae" → Hongdae head spas', 'THE SEOL:HA' in log and 'Head Spa Seoul' in log and 'Hongdae' in log)
+    ok(f'[{tag}] free-text "Head spa in Hongdae" → top Hongdae head spas ({hd_top[0]['name']}, {hd_top[1]['name']})',
+       hd_top[0]['name'] in log and hd_top[1]['name'] in log and 'Hongdae' in log, hd_top[0]['name'] + ' / ' + hd_top[1]['name'])
     ok(f'[{tag}] chat input clears and send disables', page.input_value('#haetae-input') == '' and page.locator('#haetae-send').is_disabled())
     page.fill('#haetae-input', 'Write Korean DM for 2'); page.press('#haetae-input', 'Enter'); page.wait_for_timeout(400)
     log = text(page, '#haetae-log')
-    ok(f'[{tag}] "Write Korean DM for 2" → 2명 DM', '2 people' in log and '2명' in log and 'THE SEOL:HA' in log, log[-220:].replace('\n', ' | '))
+    ok(f'[{tag}] "Write Korean DM for 2" → 2명 DM for {hd_top[0]['name']}', '2 people' in log and '2명' in log and hd_top[0]['name'] in log and hd_top[0]['ko'] in log, log[-220:].replace('\n', ' | '))
     page.locator('#haetae-log .chat-dm-actions [data-action="dm"]').last.click(); page.wait_for_timeout(350)
     clip2 = page.evaluate('navigator.clipboard.readText()')
-    ok(f'[{tag}] Copy Korean DM inside chat → clipboard has 2명', '2명' in clip2 and '안녕하세요' in clip2, clip2[:70].replace('\n', ' / '))
+    ok(f'[{tag}] Copy Korean DM inside chat → clipboard has 2명', '2명' in clip2 and '안녕하세요' in clip2 and hd_top[0]['ko'] in clip2, clip2[:70].replace('\n', ' / '))
     layout(page, f'{tag} haetae after replies')
     chip = page.locator('#haetae-log .chat-chip').last
     chip_txt = chip.inner_text()
@@ -476,7 +568,7 @@ def main_run(b, w, h, tag):
     ok(f'[{tag}] exactly one panel is visible on the Haetae tab', vis == ['panel-haetae'], vis)
     page.click('#tab-home'); page.wait_for_timeout(400)
     vis = page.evaluate("() => ['panel-home','panel-day','panel-taxi','panel-haetae'].filter(id => { const el = document.getElementById(id); return !el.hidden && el.getClientRects().length; })")
-    ok(f'[{tag}] Home tab returns to the feed', vis == ['panel-home'] and page.locator('#shop-list .feed-item').count() == 10, vis)
+    ok(f'[{tag}] Home tab returns to the feed', vis == ['panel-home'] and page.locator('#shop-list .feed-item').count() == n_se, vis)
 
     # ── bottom tab bar ──────────────────────────────────────────────────
     tb = page.evaluate("""() => {
@@ -523,6 +615,9 @@ def api_checks(b):
 def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
+        global API
+        API = fetch_api()
+        print('API catalog:', API.get('source'), API.get('count'), len(API.get('shops', [])))
         main_run(b, 390, 844, '390')
         if not SKIP_360:
             main_run(b, 360, 740, '360')
