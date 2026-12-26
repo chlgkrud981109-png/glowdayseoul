@@ -14,6 +14,7 @@ os.makedirs(OUT, exist_ok=True)
 UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 '
       '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
 V5 = '20261226b'
+SPLASH_V = '20261226c'
 
 FAILS = []
 
@@ -83,7 +84,34 @@ async def main():
         }''')
         print('  splash@250ms', json.dumps(sp, ensure_ascii=False))
         check(not sp['hidden'], 'splash visible on first visit')
-        check(sp['nw'] > 0 and 'hero-hanbok-4-splash.webp' in sp['src'] and ('v=' + V5) in sp['src'], 'splash art loaded (cache-busted)', sp['src'])
+        check(sp['nw'] > 0 and 'hero-hanbok-4-splash.webp' in sp['src'] and ('v=' + SPLASH_V) in sp['src'], 'splash art loaded (cache-busted)', sp['src'])
+        geo = await page.evaluate('''() => {
+            const s = document.getElementById('splash').getBoundingClientRect();
+            const im = document.getElementById('splash-art');
+            const img = im.getBoundingClientRect(); const ic = getComputedStyle(im);
+            const t = document.getElementById('splash-title');
+            const tb = t.getBoundingClientRect(); const ts = getComputedStyle(t);
+            const ln = document.getElementById('splash-line');
+            const lb = ln.getBoundingClientRect(); const ls = getComputedStyle(ln);
+            const sh = document.querySelector('.splash-shade');
+            return { sw: Math.round(s.width), sh: Math.round(s.height), iw: Math.round(img.width), ih: Math.round(img.height),
+                     iTop: Math.round(img.top), iLeft: Math.round(img.left), radius: ic.borderRadius, fit: ic.objectFit,
+                     title: t.innerText, titleTop: Math.round(tb.top), fs: Math.round(parseFloat(ts.fontSize) * 10) / 10,
+                     fw: ts.fontWeight, fam: ts.fontFamily, color: ts.color, nowrap: ts.whiteSpace,
+                     titleW: Math.round(tb.width), lineFs: Math.round(parseFloat(ls.fontSize) * 10) / 10,
+                     lineBottom: Math.round(lb.bottom), shade: sh ? getComputedStyle(sh).backgroundImage : null,
+                     scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth };
+        }''')
+        print('  splash geo', json.dumps(geo, ensure_ascii=False))
+        check(geo['sw'] == 390 and geo['sh'] == 844 and geo['iw'] == 390 and geo['ih'] == 844 and geo['iTop'] == 0 and geo['iLeft'] == 0,
+              'splash full-bleed 390x844, image fills viewport (no card box)', str(geo))
+        check(geo['radius'] == '0px' and geo['fit'] == 'cover', 'splash image cover, square corners', str(geo['radius']) + ' ' + str(geo['fit']))
+        check(geo['title'] == 'Glow Day Seoul' and 100 <= geo['titleTop'] <= 140, 'Glow Day Seoul title at top 12-16%', str(geo['titleTop']))
+        check('Inter' in geo['fam'] and geo['fw'] in ('700', '800') and 32 <= geo['fs'] <= 38 and geo['nowrap'] == 'nowrap',
+              'title Inter 700/800, 34-38px, single line', str(geo['fs']) + 'px ' + geo['fw'])
+        check(geo['color'] == 'rgb(255, 255, 255)', 'title white', geo['color'])
+        check(geo['shade'] and 'gradient' in geo['shade'], 'top+bottom gradient shade present', str(geo['shade'])[:60])
+        check(geo['lineFs'] <= 13.5 and 800 <= geo['lineBottom'] <= 844, 'localized greeting small at bottom', str(geo['lineFs']) + 'px bottom ' + str(geo['lineBottom']))
         await page.screenshot(path=f'{OUT}/v5-splash-390.png')
         await page.wait_for_timeout(700)  # ~950ms: still showing (auto fade at 1200ms)
         mid = await page.evaluate("() => ({hidden: document.getElementById('splash').hidden, op: getComputedStyle(document.getElementById('splash')).opacity})")

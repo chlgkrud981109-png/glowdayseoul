@@ -62,12 +62,17 @@ This branch is the **preview site only** — it deploys to
   the 107 shop `note` one-liners, and the `station` rewriter (e.g. `Seongsu Exit 3`
   → `성수역 3번 출구` / `圣水站 3号出口` / `聖水駅 3番出口`). Booking DMs, the taxi
   card body and shop `ko` names stay Korean — they go to the Korean salon/driver.
-- Splash: on the first visit in 24h (no `gds_seen_splash=1` cookie) a white
-  full-screen overlay shows `assets/hero-hanbok-4-splash.webp` + one localized
-  line, auto-fades after 1.2s (0.3s transition) and sets the cookie
-  (`max-age=86400; path=/`). Tap anywhere skips immediately. `?splash=1` forces it.
-- Assets: hood/avatar images carry `?v=20261226b`; Discover + course card images
-  load eagerly (no `loading="lazy"`).
+- Splash: on the first visit in 24h (no `gds_seen_splash=1` cookie) a full-bleed
+  portrait splash (`position: fixed; inset: 0; height: 100dvh`) shows
+  `assets/hero-hanbok-4-splash.webp` (720×1280, 9:16, `?v=20261226c`) edge to edge on
+  mobile with `object-fit: cover`. Top 13% carries the white `Glow Day Seoul` hero
+  title (Inter 800, `clamp(30px, 8.8vw, 38px)`, top dark gradient + soft text-shadow);
+  the localized one-liner sits tiny at the bottom. On wide screens the portrait sits
+  centered in a 9:16 frame over a blurred backdrop. Auto-fades after 1.2s (0.3s
+  transition) and sets the cookie (`max-age=86400; path=/`). Tap anywhere skips
+  immediately. `?splash=1` forces it.
+- Assets: hood/avatar images carry `?v=20261226b` (splash image `?v=20261226c`);
+  Discover + course card images load eagerly (no `loading="lazy"`).
 
 ## Files
 

@@ -119,20 +119,63 @@ body[data-view="haetae"] .site-head-inner { max-height: 52px !important; opacity
 /* ── Splash overlay (first visit of the day, cookie gds_seen_splash) ────── */
 .splash {
   position: fixed; inset: 0; z-index: 100;
-  display: flex; align-items: center; justify-content: center;
-  background: #FFFFFF; padding: 28px 32px calc(28px + env(safe-area-inset-bottom));
+  width: 100%; height: 100vh; height: 100dvh; overflow: hidden;
+  background: #101010;
   opacity: 1; transition: opacity .3s ease;
   -webkit-tap-highlight-color: transparent; cursor: pointer;
+  isolation: isolate;
 }
 .splash.is-out { opacity: 0; pointer-events: none; }
-@keyframes splash-in { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
-.splash-inner { width: 100%; max-width: 340px; text-align: center; animation: splash-in .35s var(--ease) both; }
 .splash-art {
-  width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 22px;
-  box-shadow: 0 18px 44px -22px rgba(0, 0, 0, .35); background: #F2F2F2;
+  position: absolute; inset: 0; display: block;
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+  background: #E9EDF0;
 }
-.splash-line { margin-top: 20px; font-size: 19px; font-weight: 700; letter-spacing: -.025em; line-height: 1.35; color: var(--ink); }
+.splash-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, .42) 0%, rgba(0, 0, 0, 0) 30%),
+    linear-gradient(to top, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, 0) 22%);
+}
+.splash-title {
+  position: absolute; left: 0; right: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 13vh);
+  margin: 0; padding: 0 20px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: clamp(30px, 8.8vw, 38px); font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.03em; text-align: center; color: #FFFFFF; white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .22);
+  animation: splash-rise .45s var(--ease) both;
+}
+.splash-line {
+  position: absolute; left: 0; right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  margin: 0; padding: 0 24px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+  font-size: 12.5px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.4;
+  text-align: center; color: rgba(255, 255, 255, .88);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .3);
+  animation: splash-rise .45s .08s var(--ease) both;
+}
+@keyframes splash-rise { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
 body.splash-open { overflow: hidden; }
+
+/* Desktop: blurred backdrop + centered 9:16 portrait frame (never awkwardly cropped) */
+@media (min-width: 700px) {
+  .splash { background: #141414 url("assets/hero-hanbok-4-splash.webp?v=20261226c") center / cover no-repeat; }
+  .splash::before {
+    content: ""; position: absolute; inset: -48px; z-index: -1;
+    background: inherit; background-size: cover; background-position: center;
+    filter: blur(36px) brightness(.6) saturate(1.05);
+  }
+  .splash-art {
+    left: 50%; right: auto; width: auto; max-width: 100%; height: 100%;
+    aspect-ratio: 9 / 16; transform: translateX(-50%);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .45);
+  }
+  .splash-title { top: calc(env(safe-area-inset-top, 0px) + 12vh); font-size: clamp(40px, 4vw, 56px); }
+  .splash-line { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); font-size: 14px; }
+}
 
 .pill-bar { padding: 2px 16px 10px; }
 body[data-view="explore"] .pill-bar,
@@ -694,6 +737,4 @@ body[data-view="haetae"] .pill-bar { display: none; }
   .hero-media img { object-position: center 60%; }
   .course-card { flex-basis: 232px; }
   .day-banner { height: 220px; }
-  .splash-inner { max-width: 420px; }
-  .splash-line { font-size: 21px; }
 }
