@@ -89,6 +89,20 @@ This branch is the **preview site only** — it deploys to
 - Header right: `Guides` + compact `🌐 EN ▾` pill (`#lang-btn`, `#lang-menu`)
   and the Settings language list share one state: `localStorage` `gds.lang`,
   URL `?lang=ko|zh|ja` (removed for EN), `<html lang>`, and tab labels.
+- **IP-country default language** (`functions/_middleware.js` + the inline bootstrap in
+  `index.html` `<head>`): on `GET /` the middleware reads the visitor's country from
+  `request.cf.country` (fallback `CF-IPCountry`) and stamps `data-geo-lang` /
+  `data-geo-country` on `<html>` — **KR → ko · JP → ja · CN/TW/HK/MO → zh · anything
+  else → en**. Priority, resolved before first paint:
+  1. `?lang=ko|en|zh|ja` in the URL (always wins)
+  2. `localStorage gds.lang` — the visitor's own pick in the switcher / Settings
+  3. `data-geo-lang` — the IP-country default (never written to `localStorage`, so a
+     first-time visitor simply follows their country)
+  4. `en`
+  While a non-English default is being applied `<html>` carries `gds-i18n-pending` and
+  the body stays hidden, so English never flashes before the translation lands (2.5 s
+  fail-safe). `?geo=JP` is a verification override for the country lookup only.
+  `/api/*`, `/guides/*` and assets are not touched by the middleware.
 - `i18n.js` holds the language pack: every English UI string as key → `[ko, zh, ja]`,
   the 107 shop `note` one-liners, region names (`REGION4`: 압구정·청담, 신사·가로수길,
   연남, 한남·이태원, 잠실, 을지로·종로), and the `station` rewriter. Booking DMs, the
@@ -109,7 +123,8 @@ assets/                 hero-hanbok-4-splash.webp · haetae-avatar.webp/.png · 
 functions/api/shops.js  GET /api/shops — KV catalog (shops_catalog_v1, 107) with built-in 40 fallback
 functions/api/track.js  POST /api/track — events incl. v6 module_toggle, plan_saved, plan_add, plan_remove, info_open; hood enum incl. region ids
 functions/api/stats.js  GET /api/stats — daily counters + breakdowns
-tools/                  build_catalog.py · local_server.py · verify_v6_2.py · (older verify*.py kept for history)
+functions/_middleware.js  GET / and /index.html → stamps data-geo-lang / data-geo-country (IP-country default language)
+tools/                  build_catalog.py · local_server.py · verify_v6_2.py · verify_geo.py · verify_geo_middleware.mjs · (older verify*.py kept for history)
 ```
 
 ## State (localStorage `gds.v6`)
@@ -147,6 +162,17 @@ Search 107 + region chips + PDP + Add · Settings × 4 languages (region names, 
 labels) · persistence · overflow / console errors. Writes the report screenshots
 `v6-2-home-ko-390.png`, `v6-2-cat-sheet-ko-390.png`, `v6-2-search-ko-390.png`,
 `v6-2-plan-ko-390.png`, `v6-2-settings-ko-390.png` (+ EN/ZH/JA extras) to the out dir.
+
+Geo default-language checks (need the Functions — `wrangler pages dev` locally, or a
+live deployment):
+
+```bash
+node tools/verify_geo_middleware.mjs                      # middleware unit checks (no network)
+cd /workspace/tmp/gds-v4-wt
+node node_modules/wrangler/bin/wrangler.js pages dev . --port 8803 --ip 127.0.0.1 &
+python3 tools/verify_geo.py http://127.0.0.1:8803/        # ?geo=KR/JP/TW/US mapping, priority, no flash
+python3 tools/verify_geo.py https://glowdayseoul.pages.dev/
+```
 
 ## Deploy (preview branch only)
 

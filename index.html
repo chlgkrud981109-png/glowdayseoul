@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-analytics-endpoint="/api/track">
+<html lang="en" data-geo-lang="en" data-geo-country="" data-analytics-endpoint="/api/track">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,6 +24,36 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261226e">
+
+<!-- IP-country default language. functions/_middleware.js stamps data-geo-lang /
+     data-geo-country on <html> from the visitor's country (KR ko · JP ja · CN/TW/HK/MO zh · else en).
+     This bootstrap runs before first paint: ?lang= → saved choice (localStorage gds.lang) → geo → en.
+     While a non-English language is being applied the body stays hidden, so English never flashes. -->
+<style>html.gds-i18n-pending body{visibility:hidden}</style>
+<script>
+(function () {
+  var d = document.documentElement, map = { en: 'en', ko: 'ko', zh: 'zh-CN', ja: 'ja' };
+  function norm(v) {
+    v = String(v || '').toLowerCase();
+    if (v === 'zh-cn' || v === 'zh-hans' || v === 'zh-tw' || v === 'zh-hant' || v === 'cn') return 'zh';
+    if (v === 'ja-jp') return 'ja';
+    if (v === 'ko-kr') return 'ko';
+    return map[v] ? v : '';
+  }
+  var q = '', s = '', g = '';
+  try { q = norm(new URLSearchParams(location.search).get('lang')); } catch (e) {}
+  try { s = norm(localStorage.getItem('gds.lang')); } catch (e) {}
+  g = norm(d.getAttribute('data-geo-lang'));
+  var lang = q || s || g || 'en';
+  window.__GDS_INITIAL_LANG__ = lang;
+  window.__GDS_INITIAL_LANG_SOURCE__ = q ? 'url' : (s ? 'stored' : (d.getAttribute('data-geo-country') ? 'geo' : 'default'));
+  d.setAttribute('lang', map[lang]);
+  if (lang !== 'en') {
+    d.classList.add('gds-i18n-pending');
+    setTimeout(function () { d.classList.remove('gds-i18n-pending'); }, 2500);
+  }
+})();
+</script>
 </head>
 <body data-view="home">
 
@@ -31,7 +61,7 @@
 <div class="splash" id="splash" role="dialog" aria-modal="true" aria-label="Glow Day Seoul" hidden>
   <img class="splash-art" id="splash-art" src="assets/hero-hanbok-4-splash.webp?v=20261226d" width="720" height="1280" alt="Glow Day Seoul" decoding="async" fetchpriority="high">
   <div class="splash-shade" aria-hidden="true"></div>
-  <p class="splash-line" id="splash-line">Your Seoul glow day starts here.</p>
+  <p class="splash-line" id="splash-line" data-i18n="Your Seoul glow day starts here.">Your Seoul glow day starts here.</p>
 </div>
 
 <a class="skip-link" href="#main" data-i18n="Skip to content">Skip to content</a>

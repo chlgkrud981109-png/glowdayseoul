@@ -1643,20 +1643,34 @@
   }
 
   /* ── language switch + splash ────────────────────────────────────────── */
+  function normLang(value) {
+    var v = String(value || '').toLowerCase();
+    if (v === 'zh-cn' || v === 'zh-hans' || v === 'zh-tw' || v === 'zh-hant' || v === 'cn') return 'zh';
+    if (v === 'ja-jp') return 'ja';
+    if (v === 'ko-kr') return 'ko';
+    return I18N.LANGS.indexOf(v) > -1 ? v : '';
+  }
   function detectLang() {
+    // 1) explicit ?lang= link
     var params = new URLSearchParams(location.search);
-    var q = (params.get('lang') || '').toLowerCase();
-    if (q === 'zh-cn' || q === 'zh-hans' || q === 'cn') q = 'zh';
-    if (q === 'ja-jp') q = 'ja';
-    if (q === 'ko-kr') q = 'ko';
-    if (I18N.LANGS.indexOf(q) > -1) {
+    var q = normLang(params.get('lang'));
+    if (q) {
       try { localStorage.setItem(LANG_KEY, q); } catch (e) {}
+      window.__GDS_LANG_SOURCE__ = 'url';
       return q;
     }
+    // 2) the visitor's own pick in the language switcher (localStorage gds.lang)
     try {
-      var s = localStorage.getItem(LANG_KEY);
-      if (I18N.LANGS.indexOf(s) > -1) return s;
+      var s = normLang(localStorage.getItem(LANG_KEY));
+      if (s) { window.__GDS_LANG_SOURCE__ = 'stored'; return s; }
     } catch (e) {}
+    // 3) first visit: IP-country default stamped on <html> by functions/_middleware.js
+    var init = normLang(window.__GDS_INITIAL_LANG__);
+    if (init) { window.__GDS_LANG_SOURCE__ = window.__GDS_INITIAL_LANG_SOURCE__ || 'geo'; return init; }
+    var g = normLang(document.documentElement.getAttribute('data-geo-lang'));
+    if (g) { window.__GDS_LANG_SOURCE__ = 'geo'; return g; }
+    // 4) everything else
+    window.__GDS_LANG_SOURCE__ = 'default';
     return 'en';
   }
   function applyStaticI18n() {
@@ -1704,6 +1718,7 @@
     var changed = lang !== LANG;
     LANG = lang;
     window.__GDS_LANG__ = LANG;
+    window.__GDS_LANG_SOURCE__ = 'manual';
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
     applyStaticI18n();
     updateLangUi();
@@ -1783,6 +1798,8 @@
     window.__GDS_LANG__ = LANG;
     applyStaticI18n();
     updateLangUi();
+    // translations are in place — lift the pre-paint mask (see index.html bootstrap)
+    document.documentElement.classList.remove('gds-i18n-pending');
     bindEvents();
     showSplashIfNeeded();
     loadCatalog().then(function (cat) {
