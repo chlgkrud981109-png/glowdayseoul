@@ -14,6 +14,9 @@
 /data.js
   Cache-Control: public, max-age=300
 
+/i18n.js
+  Cache-Control: public, max-age=300
+
 /assets/*
   Cache-Control: public, max-age=86400
 

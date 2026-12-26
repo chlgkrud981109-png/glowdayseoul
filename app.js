@@ -15,6 +15,14 @@
   'use strict';
 
   var D = window.GDS || {};
+  var I18N = window.GDS_I18N || {
+    LANGS: ['en'], SHORT: { en: 'EN' }, HTML_LANG: { en: 'en' }, UI: { en: {} }, IDX: { ko: 0, zh: 1, ja: 2 },
+    ui: function (k) { return k; }, note: function (n) { return n; }, station: function (s) { return s; },
+    HOOD4: {}, CAT4: {}, CHIP4: {}, DUR4: {}
+  };
+  var LANG = 'en';
+  var LANG_KEY = 'gds.lang';
+  var ASSET_V = '?v=20261226b';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -60,18 +68,18 @@
   ];
 
   var CAT_SEARCH = {
-    color: 'personal color colour analysis palette draping 퍼스널컬러',
-    headspa: 'head spa scalp hair spa 두피 헤드스파',
-    nails: 'gel nails manicure nail 네일',
-    oliveyoung: 'olive young skincare haul sunscreen 올리브영',
-    makeup: 'makeup make-up make up glam 메이크업',
-    photo: 'photo studio portrait profile headshot 사진 촬영'
+    color: 'personal color colour analysis palette draping 퍼스널컬러 个人色彩 色彩测试 色彩诊断 パーソナルカラー カラー診断',
+    headspa: 'head spa scalp hair spa 두피 헤드스파 头疗 头皮护理 ヘッドスパ 頭皮 スカルプ',
+    nails: 'gel nails manicure nail 네일 美甲 ネイル ジェル',
+    oliveyoung: 'olive young skincare haul sunscreen 올리브영 オリーブヤング',
+    makeup: 'makeup make-up make up glam 메이크업 化妆 彩妆 メイク メイクアップ',
+    photo: 'photo studio portrait profile headshot 사진 촬영 写真 形象照 证件照 摄影 拍照 プロフィール写真 撮影'
   };
   var HOOD_SEARCH = {
-    seongsu: 'seongsu 성수',
-    hongdae: 'hongdae yeonnam hongik 홍대 연남',
-    myeongdong: 'myeongdong 명동',
-    gangnam: 'gangnam sinsa apgujeong cheongdam 강남 신사 압구정 청담'
+    seongsu: 'seongsu 성수 圣水洞 聖水 ソンス',
+    hongdae: 'hongdae yeonnam hongik 홍대 연남 弘大 ホンデ ヨンナム',
+    myeongdong: 'myeongdong 명동 明洞 ミョンドン',
+    gangnam: 'gangnam sinsa apgujeong cheongdam 강남 신사 압구정 청담 江南 新沙 狎鸥亭 清潭 カンナム シンサ アプグジョン チョンダム'
   };
 
   /* 1.5px line icons (categories shared by Explore, picker, top-rated, Haetae) */
@@ -308,6 +316,51 @@
     track('first_cta_click', { hood: state.hood, kind: kind, ttf_ms: elapsedMs() });
   }
 
+  /* ── language helpers (EN · 한국어 · 中文 · 日本語) ───────────────────── */
+  function langIdx() { return I18N.IDX[LANG]; }
+  function T(s, vars) {
+    var out = I18N.ui(s, LANG);
+    if (vars) out = fill(out, vars);
+    return out;
+  }
+  function hoodName(h) {
+    if (!h) return '';
+    if (LANG !== 'en' && I18N.HOOD4 && I18N.HOOD4[h.id]) return I18N.HOOD4[h.id][langIdx()];
+    return h.short || h.name || h.id;
+  }
+  function catShortL(catId) {
+    if (LANG !== 'en' && I18N.CAT4 && I18N.CAT4[catId]) return I18N.CAT4[catId].short[langIdx()];
+    return catShort(catId);
+  }
+  function catNameL(catId) {
+    if (LANG !== 'en' && I18N.CAT4 && I18N.CAT4[catId]) return I18N.CAT4[catId].name[langIdx()];
+    return catName(catId);
+  }
+  function chipLabel(id) {
+    if (LANG !== 'en' && I18N.CHIP4 && I18N.CHIP4[id]) return I18N.CHIP4[id][langIdx()];
+    return CHIP_LABEL[id] || catShort(id);
+  }
+  function durShortL(d) {
+    if (LANG !== 'en' && I18N.DUR4 && I18N.DUR4[d]) return I18N.DUR4[d].short[langIdx()];
+    return DUR_SHORT[d] || 'Half day';
+  }
+  function durPlainL(d) {
+    if (LANG !== 'en' && I18N.DUR4 && I18N.DUR4[d]) return I18N.DUR4[d].plain[langIdx()];
+    return (DUR_META[d] || DUR_META.half).name.toLowerCase();
+  }
+  function shopName(shop) {
+    if (!shop) return '';
+    if (LANG === 'ko' && shop.ko) return shop.ko;
+    return shop.name;
+  }
+  function shopAltName(shop) {
+    if (!shop) return '';
+    if (LANG === 'ko') return shop.ko ? shop.name : '';
+    return shop.ko || '';
+  }
+  function stationL(s) { return s ? I18N.station(s, LANG) : ''; }
+  function noteL(n) { return n ? I18N.note(n, LANG) : ''; }
+
   /* ── format helpers ──────────────────────────────────────────────────── */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -355,7 +408,7 @@
     return s + '</span>';
   }
   function enTagHtml(shop) {
-    return shop.en_ok ? '<span class="en-tag">EN</span>' : '';
+    return shop.en_ok ? '<span class="en-tag">' + esc(T('EN')) + '</span>' : '';
   }
   function tagsHtml(shop, withCount) {
     var parts = [];
@@ -370,10 +423,16 @@
   }
   function fmtDur(mins) {
     var h = Math.floor(mins / 60), m = mins % 60;
+    if (LANG === 'ko') return h + '시간' + (m ? ' ' + m + '분' : '');
+    if (LANG === 'zh') return h + '小时' + (m ? m + '分钟' : '');
+    if (LANG === 'ja') return h + '時間' + (m ? m + '分' : '');
     return h + ' h' + (m ? ' ' + m + ' min' : '');
   }
   function fmtDurShort(mins) {
     var h = Math.floor(mins / 60), m = mins % 60;
+    if (LANG === 'ko') return h + '시간' + (m ? ' ' + m + '분' : '');
+    if (LANG === 'zh') { if (!m) return h + '小时'; return m === 30 ? h + '.5小时' : h + '小时' + m + '分钟'; }
+    if (LANG === 'ja') return h + '時間' + (m ? m + '分' : '');
     if (!m) return h + 'h';
     if (m === 30) return h + '.5h';
     return h + 'h ' + m + 'm';
@@ -426,7 +485,7 @@
     toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3400);
   }
   function copy(text, okMsg) {
-    function done() { toast(okMsg || 'Copied.'); }
+    function done() { toast(okMsg || T('Copied.')); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, fallback);
     } else fallback();
@@ -437,7 +496,7 @@
       ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { toast('Select the text and copy it manually.'); }
+      try { document.execCommand('copy'); done(); } catch (e) { toast(T('Select the text and copy it manually.')); }
       document.body.removeChild(ta);
     }
   }
@@ -451,9 +510,9 @@
   }
   function planTitle() {
     var c = state.course ? courseById(state.course) : null;
-    if (c) return c.title;
+    if (c) return T(c.title);
     var hood = HOOD[state.hood] || HOOD.seongsu;
-    return hood.short + ' ' + (STD_TITLE[state.dur] || STD_TITLE.half);
+    return hoodName(hood) + ' ' + T(STD_TITLE[state.dur] || STD_TITLE.half);
   }
   function buildStops(hoodId, catIds, gaps, resolver) {
     var t = START_MIN, stops = [];
@@ -504,6 +563,11 @@
     return parts.join('\n\n');
   }
 
+  /* ── splash + language switch DOM ────────────────────────────────────── */
+  var splashEl = $('#splash'), splashLine = $('#splash-line');
+  var langSwitch = $('#lang-switch'), langBtn = $('#lang-btn'), langMenu = $('#lang-menu'), langCurrent = $('#lang-current');
+  var splashState = { visible: false, timer: null, outTimer: null };
+
   /* ── DOM refs ────────────────────────────────────────────────────────── */
   var siteHead = $('#site-head');
   var brandBtn = $('#brand-btn');
@@ -552,8 +616,8 @@
     if (!pillLine1 || !HOOD[state.hood]) return;
     var hood = HOOD[state.hood];
     var stops = currentStops();
-    pillLine1.textContent = hood.short + ' · ' + (DUR_SHORT[state.dur] || 'Half day');
-    pillLine2.textContent = stops.length + (stops.length === 1 ? ' stop' : ' stops') + ' · Edit plan';
+    pillLine1.textContent = hoodName(hood) + ' · ' + durShortL(state.dur);
+    pillLine2.textContent = T(stops.length === 1 ? '{n} stop · Edit plan' : '{n} stops · Edit plan', { n: stops.length });
   }
 
   function renderChips() {
@@ -561,16 +625,20 @@
     var ids = ['all'].concat(ORDER_SALON);
     dsChips.innerHTML = ids.map(function (id) {
       var on = state.dsCat === id;
-      return '<button class="cat-chip' + (on ? ' is-active' : '') + '" type="button" data-chip="' + id + '" aria-pressed="' + on + '">' + esc(CHIP_LABEL[id] || catShort(id)) + '</button>';
+      return '<button class="cat-chip' + (on ? ' is-active' : '') + '" type="button" data-chip="' + id + '" aria-pressed="' + on + '">' + esc(chipLabel(id)) + '</button>';
     }).join('');
   }
 
+  function shopLabelShort(shop) {
+    return LANG === 'ko' ? shopName(shop) : shortName(shopName(shop));
+  }
+
   function heroStepHtml(st) {
-    var name = st.shop ? st.shop.name : 'Olive Young';
+    var name = st.shop ? shopName(st.shop) : T('Olive Young');
     return '<li class="hero-step">' +
       '<span class="hero-step-time">' + fmtTime(st.start) + '</span>' +
       '<span class="hero-step-name">' + esc(name) + '</span>' +
-      '<span class="hero-step-cat">' + esc(catShort(st.catId)) + '</span>' +
+      '<span class="hero-step-cat">' + esc(catShortL(st.catId)) + '</span>' +
     '</li>';
   }
 
@@ -584,26 +652,26 @@
     var stops = currentStops();
     var shopStops = stops.filter(function (s) { return !!s.shop; });
     var mins = stops.length ? stops[stops.length - 1].end - stops[0].start : 0;
-    var names = shopStops.map(function (s) { return shortName(s.shop.name); }).join(' · ');
+    var names = shopStops.map(function (s) { return shopLabelShort(s.shop); }).join(' · ');
     var r = stopsRating(stops);
     var meta = [];
     if (r) meta.push(avgRateHtml(r, true));
     meta.push('<span>' + fmtDurShort(mins) + '</span>');
-    meta.push('<span>' + stops.length + ' stop' + (stops.length === 1 ? '' : 's') + '</span>');
-    meta.push('<span>Free Korean DM kit</span>');
+    meta.push('<span>' + esc(T(stops.length === 1 ? '{n} stop' : '{n} stops', { n: stops.length })) + '</span>');
+    meta.push('<span>' + esc(T('Free Korean DM kit')) + '</span>');
     var saveKey = heroSaveKey();
     var savedOn = !!state.saved[saveKey];
     heroCard.innerHTML =
       '<div class="hero-media">' +
-        '<img src="assets/v4-hood-' + esc(hood.id) + '.webp" width="560" height="700" alt="' + esc(hood.short) + ', Seoul" decoding="async">' +
-        '<button class="heart-btn' + (savedOn ? ' is-on' : '') + '" type="button" data-save="' + esc(saveKey) + '" aria-label="Save this course" aria-pressed="' + savedOn + '">' + ICON_HEART + '</button>' +
+        '<img src="assets/v4-hood-' + esc(hood.id) + '.webp' + ASSET_V + '" width="560" height="700" alt="' + esc(T('{hood}, Seoul', { hood: hoodName(hood) })) + '" decoding="async" fetchpriority="high">' +
+        '<button class="heart-btn' + (savedOn ? ' is-on' : '') + '" type="button" data-save="' + esc(saveKey) + '" aria-label="' + esc(T('Save this course')) + '" aria-pressed="' + savedOn + '">' + ICON_HEART + '</button>' +
       '</div>' +
       '<div class="hero-body">' +
         '<h1 class="hero-title" id="hero-title">' + esc(planTitle()) + '</h1>' +
         '<p class="hero-names">' + esc(names) + '</p>' +
         '<p class="hero-meta">' + meta.join('<span class="dot">·</span>') + '</p>' +
-        '<ol class="hero-tl" aria-label="Timeline preview">' + stops.map(heroStepHtml).join('') + '</ol>' +
-        '<button class="btn btn-primary btn-lg btn-block hero-cta" id="hero-cta" type="button">Open plan &amp; Copy Korean DMs</button>' +
+        '<ol class="hero-tl" aria-label="' + esc(T('Timeline preview')) + '">' + stops.map(heroStepHtml).join('') + '</ol>' +
+        '<button class="btn btn-primary btn-lg btn-block hero-cta" id="hero-cta" type="button">' + esc(T('Open plan & Copy Korean DMs')) + '</button>' +
       '</div>';
   }
 
@@ -615,23 +683,25 @@
       var mins = stops.length ? stops[stops.length - 1].end - stops[0].start : 0;
       var r = stopsRating(stops);
       var shopStops = stops.filter(function (s) { return !!s.shop; });
-      var names = shopStops.slice(0, 3).map(function (s) { return shortName(s.shop.name); }).join(' · ');
+      var names = shopStops.slice(0, 3).map(function (s) { return shopLabelShort(s.shop); }).join(' · ');
       if (shopStops.length > 3) names += ' +' + (shopStops.length - 3);
       var on = state.course === c.id;
       var saveKey = 'course:' + c.id;
       var savedOn = !!state.saved[saveKey];
       var meta = [];
       if (r) meta.push(avgRateHtml(r, true));
-      meta.push('<span class="muted">' + fmtDurShort(mins) + '</span>');
-      meta.push('<span class="muted">' + stops.length + ' stops</span>');
+      meta.push('<span class="muted">' + esc(fmtDurShort(mins)) + '</span>');
+      meta.push('<span class="muted">' + esc(T(stops.length === 1 ? '{n} stop' : '{n} stops', { n: stops.length })) + '</span>');
+      var cTitle = T(c.title);
+      var aria = T(stops.length === 1 ? '{title}, {n} stop, {dur} — open in My Day' : '{title}, {n} stops, {dur} — open in My Day', { title: cTitle, n: stops.length, dur: fmtDurShort(mins) });
       return '<article class="course-card' + (on ? ' is-current' : '') + '" data-course-card="' + esc(c.id) + '">' +
-        '<button class="course-open" type="button" data-course="' + esc(c.id) + '" aria-label="' + esc(c.title + ', ' + stops.length + ' stops, ' + fmtDurShort(mins) + ' — open in My Day') + '">' +
-          '<span class="course-media"><img src="assets/v4-hood-' + esc(c.hood) + '.webp" width="560" height="700" alt="' + esc(hood.short) + ', Seoul" loading="lazy" decoding="async"></span>' +
-          '<span class="course-title">' + esc(c.title) + '</span>' +
+        '<button class="course-open" type="button" data-course="' + esc(c.id) + '" aria-label="' + esc(aria) + '">' +
+          '<span class="course-media"><img src="assets/v4-hood-' + esc(c.hood) + '.webp' + ASSET_V + '" width="560" height="700" alt="' + esc(T('{hood}, Seoul', { hood: hoodName(hood) })) + '" decoding="async"></span>' +
+          '<span class="course-title">' + esc(cTitle) + '</span>' +
           '<span class="course-names">' + esc(names) + '</span>' +
           '<span class="course-meta">' + meta.join('<span class="dot">·</span>') + '</span>' +
         '</button>' +
-        '<button class="heart-btn' + (savedOn ? ' is-on' : '') + '" type="button" data-save="' + esc(saveKey) + '" aria-label="Save this course" aria-pressed="' + savedOn + '">' + ICON_HEART + '</button>' +
+        '<button class="heart-btn' + (savedOn ? ' is-on' : '') + '" type="button" data-save="' + esc(saveKey) + '" aria-label="' + esc(T('Save this course')) + '" aria-pressed="' + savedOn + '">' + ICON_HEART + '</button>' +
       '</article>';
     }).join('');
   }
@@ -639,30 +709,31 @@
   function renderTop() {
     if (!topTitle || !topList) return;
     var hood = HOOD[state.hood];
-    topTitle.textContent = 'Top-rated in ' + hood.short;
+    topTitle.textContent = T('Top-rated in {hood}', { hood: hoodName(hood) });
     topList.innerHTML = topRated(hood.id, 5).map(function (s) {
       var ico = s.photo
-        ? '<img src="' + esc(s.photo) + '" alt="" width="46" height="46" loading="lazy">'
+        ? '<img src="' + esc(s.photo) + '" alt="" width="46" height="46">'
         : catIconHtml(s.cat);
-      return '<li class="top-item"><button class="top-row" type="button" data-open="' + esc(s.id) + '" aria-haspopup="dialog" aria-label="' + esc(s.name + ', ' + catShort(s.cat) + ' — open details') + '">' +
+      return '<li class="top-item"><button class="top-row" type="button" data-open="' + esc(s.id) + '" aria-haspopup="dialog" aria-label="' + esc(T('{name}, {cat} — open details', { name: shopName(s), cat: catShortL(s.cat) })) + '">' +
         '<span class="top-ico"' + (s.photo ? '' : ' aria-hidden="true"') + '>' + ico + '</span>' +
         '<span class="top-body">' +
-          '<span class="top-name">' + esc(s.name) + '</span>' +
-          '<span class="top-meta">' + esc(catShort(s.cat) + (s.station ? ' · ' + s.station : '')) + '</span>' +
+          '<span class="top-name">' + esc(shopName(s)) + '</span>' +
+          '<span class="top-meta">' + esc(catShortL(s.cat) + (s.station ? ' · ' + stationL(s.station) : '')) + '</span>' +
         '</span>' +
         '<span class="top-rate"><span class="rate"><span class="star" aria-hidden="true">★</span> ' + esc(s.rating.toFixed(1)) + '</span>' +
           (s.review_count != null ? '<span class="top-rev">(' + fmtNum(s.review_count) + ')</span>' : '') + '</span>' +
       '</button></li>';
     }).join('');
-    if (browseAll) browseAll.innerHTML = 'Browse all ' + SHOPS.length + ' salons <span aria-hidden="true">→</span>';
+    if (browseAll) browseAll.innerHTML = esc(T('Browse all {n} salons', { n: SHOPS.length })) + ' <span aria-hidden="true">→</span>';
   }
 
   /* ── Discover search + chips (self-serve) ────────────────────────────── */
   function isBrowsing() { return dsQuery.trim().length > 0 || state.dsCat !== 'all'; }
 
   function searchHay(s) {
-    return [s.name, s.ko, s.station, s.note, s.ig || '', CAT_SEARCH[s.cat] || '', HOOD_SEARCH[s.hood] || '',
-      s.en_ok ? 'en ok english' : '', s.online_booking ? 'online booking book' : '', s.dm_only ? 'ig dm only dm' : ''].join(' ').toLowerCase();
+    return [s.name, s.ko, s.station, stationL(s.station), I18N.station(s.station, 'ko'), I18N.station(s.station, 'zh'), I18N.station(s.station, 'ja'),
+      s.note, noteL(s.note), s.ig || '', CAT_SEARCH[s.cat] || '', HOOD_SEARCH[s.hood] || '',
+      s.en_ok ? 'en ok english 영어 가능 英语服务 英語対応' : '', s.online_booking ? 'online booking book' : '', s.dm_only ? 'ig dm only dm' : ''].join(' ').toLowerCase();
   }
   function popScore(s) {
     if (s.rating != null && s.review_count != null) return 100000 + s.rating * Math.log(1 + s.review_count) * 1000;
@@ -693,27 +764,27 @@
   }
   function dsResultRow(s) {
     var hood = HOOD[s.hood] || { short: s.hood };
-    var meta = catShort(s.cat) + (s.station ? ' · ' + s.station : '') + (state.dsScope === 'all' ? ' · ' + hood.short : '');
+    var meta = catShortL(s.cat) + (s.station ? ' · ' + stationL(s.station) : '') + (state.dsScope === 'all' ? ' · ' + hoodName(hood) : '');
     var cur = slotShop(state.hood, s.cat);
     var inDay = activePlan().cats.indexOf(s.cat) > -1 && !!cur && cur.id === s.id;
     var tags = tagsHtml(s, true);
     return '<li class="ds-row">' +
-      '<button class="ds-row-main" type="button" data-open="' + esc(s.id) + '" aria-haspopup="dialog" aria-label="' + esc(s.name + ', ' + catShort(s.cat) + ' — open details') + '">' +
-        '<span class="ex-ico"' + (s.photo ? '' : ' aria-hidden="true"') + '>' + (s.photo ? '<img class="ex-photo" src="' + esc(s.photo) + '" alt="" width="40" height="40" loading="lazy">' : catIconHtml(s.cat)) + '</span>' +
+      '<button class="ds-row-main" type="button" data-open="' + esc(s.id) + '" aria-haspopup="dialog" aria-label="' + esc(T('{name}, {cat} — open details', { name: shopName(s), cat: catShortL(s.cat) })) + '">' +
+        '<span class="ex-ico"' + (s.photo ? '' : ' aria-hidden="true"') + '>' + (s.photo ? '<img class="ex-photo" src="' + esc(s.photo) + '" alt="" width="40" height="40">' : catIconHtml(s.cat)) + '</span>' +
         '<span class="ex-body">' +
-          '<span class="ex-name">' + esc(s.name) + '</span>' +
+          '<span class="ex-name">' + esc(shopName(s)) + '</span>' +
           '<span class="ex-meta">' + esc(meta) + '</span>' +
           (tags ? '<span class="ex-tags">' + tags + '</span>' : '') +
         '</span>' +
       '</button>' +
-      '<button class="ds-add' + (inDay ? ' is-in' : '') + '" type="button" data-add="' + esc(s.id) + '" aria-pressed="' + (inDay ? 'true' : 'false') + '">' + (inDay ? 'In My Day' : '+ Add') + '</button>' +
+      '<button class="ds-add' + (inDay ? ' is-in' : '') + '" type="button" data-add="' + esc(s.id) + '" aria-pressed="' + (inDay ? 'true' : 'false') + '">' + esc(inDay ? T('In My Day') : T('+ Add')) + '</button>' +
     '</li>';
   }
   function dsResultTitle() {
     var parts = [];
-    if (state.dsCat !== 'all') parts.push(CHIP_LABEL[state.dsCat] || catShort(state.dsCat));
+    if (state.dsCat !== 'all') parts.push(chipLabel(state.dsCat));
     if (dsQuery.trim()) parts.push('“' + dsQuery.trim() + '”');
-    return parts.length ? parts.join(' · ') : 'Salons';
+    return parts.length ? parts.join(' · ') : T('Salons');
   }
   function renderDiscoverResults() {
     var hood = HOOD[state.hood];
@@ -722,15 +793,17 @@
       var alt = dsMatches('all');
       if (alt.length) { state.dsScope = 'all'; list = alt; }
     }
-    dsScopeHood.textContent = hood.short;
-    dsScopeAll.textContent = 'All Seoul';
+    dsScopeHood.textContent = hoodName(hood);
+    dsScopeAll.textContent = T('All Seoul');
     $$('.ex-tab', dsScope).forEach(function (b) {
       var on = b.getAttribute('data-dsscope') === state.dsScope;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     dsResTitle.textContent = dsResultTitle();
-    dsResCount.textContent = list.length + (list.length === 1 ? ' salon' : ' salons') + (state.dsScope === 'all' ? ' across Seoul' : ' in ' + hood.short);
+    dsResCount.textContent = state.dsScope === 'all'
+      ? T(list.length === 1 ? '{n} salon across Seoul' : '{n} salons across Seoul', { n: list.length })
+      : T(list.length === 1 ? '{n} salon in {hood}' : '{n} salons in {hood}', { n: list.length, hood: hoodName(hood) });
     if (dsClear) dsClear.hidden = !dsQuery;
     if (!list.length) {
       dsList.innerHTML = '';
@@ -802,8 +875,8 @@
     var time = stopTimeFor(stops, shop.cat);
     refreshAll();
     toast(switched
-      ? 'Switched to Full day — added ' + shop.name + ' at ' + time
-      : 'Added to My Day — ' + shop.name + ' at ' + time);
+      ? T('Switched to Full day — added {name} at {time}', { name: shopName(shop), time: time })
+      : T('Added to My Day — {name} at {time}', { name: shopName(shop), time: time }));
     track('timeline_pick', { hood: state.hood, cat: shop.cat, name: shop.name, kind: src || 'discover' });
   }
 
@@ -818,11 +891,11 @@
   function stopCardHtml(st) {
     if (st.catId === 'oliveyoung' || !st.shop) {
       var hood = HOOD[state.hood] || { short: 'Seoul', ko: '서울' };
-      return '<li class="tl-item"><button class="stop-card" type="button" data-open-oy="1" aria-haspopup="dialog" aria-label="Olive Young — open details">' +
-        '<span class="stop-time">' + fmtTime(st.start) + '<span class="stop-dur">' + st.dur + ' min</span></span>' +
+      return '<li class="tl-item"><button class="stop-card" type="button" data-open-oy="1" aria-haspopup="dialog" aria-label="' + esc(T('Olive Young — open details')) + '">' +
+        '<span class="stop-time">' + fmtTime(st.start) + '<span class="stop-dur">' + esc(T('{n} min', { n: st.dur })) + '</span></span>' +
         '<span class="stop-body">' +
-          '<span class="stop-name">Olive Young</span>' +
-          '<span class="stop-meta">Skincare run · ' + esc(hood.short) + '</span>' +
+          '<span class="stop-name">' + esc(T('Olive Young')) + '</span>' +
+          '<span class="stop-meta">' + esc(T('Skincare run · {hood}', { hood: hoodName(hood) })) + '</span>' +
         '</span>' +
         '<span class="stop-go" aria-hidden="true">' + ICON_CHEV + '</span>' +
       '</button></li>';
@@ -830,12 +903,12 @@
     var shop = st.shop;
     var r = rateHtml(shop, true);
     var e = enTagHtml(shop);
-    var metaLine = esc(catShort(shop.cat) + (shop.station ? ' · ' + shop.station : '')) + (e && !r ? ' · ' + e : '');
+    var metaLine = esc(catShortL(shop.cat) + (shop.station ? ' · ' + stationL(shop.station) : '')) + (e && !r ? ' · ' + e : '');
     var tags = r ? (r + (e ? '<span class="tag-dot">·</span>' + e : '')) : '';
-    return '<li class="tl-item"><button class="stop-card" type="button" data-open="' + esc(shop.id) + '" aria-haspopup="dialog" aria-label="' + esc(shop.name + ', ' + catShort(shop.cat) + ' at ' + fmtTime(st.start) + ' — open details') + '">' +
-      '<span class="stop-time">' + fmtTime(st.start) + '<span class="stop-dur">' + st.dur + ' min</span></span>' +
+    return '<li class="tl-item"><button class="stop-card" type="button" data-open="' + esc(shop.id) + '" aria-haspopup="dialog" aria-label="' + esc(T('{name}, {cat} at {time} — open details', { name: shopName(shop), cat: catShortL(shop.cat), time: fmtTime(st.start) })) + '">' +
+      '<span class="stop-time">' + fmtTime(st.start) + '<span class="stop-dur">' + esc(T('{n} min', { n: st.dur })) + '</span></span>' +
       '<span class="stop-body">' +
-        '<span class="stop-name">' + esc(shop.name) + '</span>' +
+        '<span class="stop-name">' + esc(shopName(shop)) + '</span>' +
         '<span class="stop-meta">' + metaLine + '</span>' +
         (tags ? '<span class="stop-tags">' + tags + '</span>' : '') +
       '</span>' +
@@ -848,15 +921,15 @@
     var stops = currentStops();
     var shopStops = stops.filter(function (s) { return !!s.shop; });
     if (dayBannerImg) {
-      dayBannerImg.src = 'assets/v4-hood-' + hood.id + '.webp';
-      dayBannerImg.alt = hood.short + ', Seoul';
+      dayBannerImg.src = 'assets/v4-hood-' + hood.id + '.webp' + ASSET_V;
+      dayBannerImg.alt = T('{hood}, Seoul', { hood: hoodName(hood) });
     }
-    if (dayKicker) dayKicker.textContent = hood.short + ' · ' + (DUR_SHORT[state.dur] || 'Half day');
+    if (dayKicker) dayKicker.textContent = hoodName(hood) + ' · ' + durShortL(state.dur);
     dayTitle.textContent = planTitle();
-    dayRangeEl.textContent = stops.length + (stops.length === 1 ? ' stop' : ' stops') + ' · ' + dayRange(stops);
+    dayRangeEl.textContent = T(stops.length === 1 ? '{n} stop · {range}' : '{n} stops · {range}', { n: stops.length, range: dayRange(stops) });
     tlList.innerHTML = stops.map(stopCardHtml).join('');
-    copyAllLabel.textContent = 'Copy all ' + shopStops.length + ' Korean DMs';
-    seeAllLabel.textContent = 'Browse all ' + hoodShops(hood.id).length + ' in ' + hood.short;
+    copyAllLabel.textContent = T('Copy all {n} Korean DMs', { n: shopStops.length });
+    seeAllLabel.textContent = T('Browse all {n} in {hood}', { n: hoodShops(hood.id).length, hood: hoodName(hood) });
     copyAll.setAttribute('data-count', String(shopStops.length));
     renderPill();
   }
@@ -865,7 +938,7 @@
     var text = allDmsText(stops);
     if (!text) return;
     var n = stops.filter(function (s) { return !!s.shop; }).length;
-    copy(text, 'All ' + n + ' Korean DMs copied — swap [이름] for your name');
+    copy(text, T('All {n} Korean DMs copied — swap [이름] for your name', { n: n }));
     track('dm_copied', { hood: state.hood, kind: 'day' });
   }
 
@@ -875,10 +948,10 @@
     planHoods.innerHTML = HOOD_ORDER.map(function (id) {
       var h = HOOD[id];
       var on = state.hood === id;
-      return '<button class="plan-hood" type="button" role="radio" aria-checked="' + on + '" data-plan-hood="' + esc(id) + '" aria-label="' + esc(h.short + ', ' + hoodShops(id).length + ' salons') + '">' +
+      return '<button class="plan-hood" type="button" role="radio" aria-checked="' + on + '" data-plan-hood="' + esc(id) + '" aria-label="' + esc(T('{name}, {n} salons', { name: hoodName(h), n: hoodShops(id).length })) + '">' +
         '<span class="plan-hood-img">' +
-          '<img src="assets/v4-hood-' + esc(id) + '.webp" width="560" height="700" alt="" loading="lazy" decoding="async">' +
-          '<span class="plan-hood-name">' + esc(h.short) + '</span>' +
+          '<img src="assets/v4-hood-' + esc(id) + '.webp' + ASSET_V + '" width="560" height="700" alt="" decoding="async">' +
+          '<span class="plan-hood-name">' + esc(hoodName(h)) + '</span>' +
           '<span class="plan-hood-check" aria-hidden="true">' + (on ? ICON_CHECK : '') + '</span>' +
         '</span>' +
       '</button>';
@@ -888,13 +961,13 @@
       var tot = planTotals(d);
       return '<button class="plan-dur" type="button" role="radio" aria-checked="' + on + '" data-plan-dur="' + d + '">' +
         '<span class="plan-dur-copy">' +
-          '<span class="plan-dur-name">' + esc(DUR_SHORT[d]) + (d === 'half' ? '<span class="plan-dur-tag">Popular</span>' : '') + '</span>' +
-          '<span class="plan-dur-sub">' + tot.stops + ' stops · ' + fmtDur(tot.mins) + '</span>' +
+          '<span class="plan-dur-name">' + esc(durShortL(d)) + (d === 'half' ? '<span class="plan-dur-tag">' + esc(T('Popular')) + '</span>' : '') + '</span>' +
+          '<span class="plan-dur-sub">' + esc(T(tot.stops === 1 ? '{n} stop · {dur}' : '{n} stops · {dur}', { n: tot.stops, dur: fmtDur(tot.mins) })) + '</span>' +
         '</span>' +
         '<span class="plan-dur-check" aria-hidden="true">' + (on ? ICON_CHECK : '') + '</span>' +
       '</button>';
     }).join('');
-    planApply.textContent = 'See my ' + HOOD[state.hood].short + ' · ' + (DUR_SHORT[state.dur] || 'Half day') + ' plan';
+    planApply.textContent = T('See my {hood} · {dur} plan', { hood: hoodName(HOOD[state.hood]), dur: durShortL(state.dur) });
   }
   function openPlanSheet() {
     renderPlanSheet();
@@ -961,15 +1034,15 @@
   }
   function exRowHtml(shop) {
     var hood = HOOD[shop.hood] || { short: shop.hood };
-    var meta = (state.exScope === 'all' ? hood.short + ' · ' : '') + catShort(shop.cat) + (shop.station ? ' · ' + shop.station : '');
+    var meta = (state.exScope === 'all' ? hoodName(hood) + ' · ' : '') + catShortL(shop.cat) + (shop.station ? ' · ' + stationL(shop.station) : '');
     var tags = tagsHtml(shop, true);
     var ico = shop.photo
       ? '<span class="ex-ico"><img class="ex-photo" src="' + esc(shop.photo) + '" alt="" width="40" height="40" loading="lazy"></span>'
       : '<span class="ex-ico" aria-hidden="true">' + catIconHtml(shop.cat) + '</span>';
-    return '<li class="ex-row"><button class="ex-row-btn" type="button" data-open="' + esc(shop.id) + '" aria-haspopup="dialog" aria-label="' + esc(shop.name + ', ' + catShort(shop.cat) + ' in ' + hood.short + ' — open details') + '">' +
+    return '<li class="ex-row"><button class="ex-row-btn" type="button" data-open="' + esc(shop.id) + '" aria-haspopup="dialog" aria-label="' + esc(T('{name}, {cat} in {hood} — open details', { name: shopName(shop), cat: catShortL(shop.cat), hood: hoodName(hood) })) + '">' +
       ico +
       '<span class="ex-body">' +
-        '<span class="ex-name">' + esc(shop.name) + '</span>' +
+        '<span class="ex-name">' + esc(shopName(shop)) + '</span>' +
         '<span class="ex-meta">' + esc(meta) + '</span>' +
         (tags ? '<span class="ex-tags">' + tags + '</span>' : '') +
       '</span>' +
@@ -979,23 +1052,23 @@
   function renderExplore() {
     if (!exList || !HOOD[state.hood]) return;
     var hood = HOOD[state.hood];
-    exTitle.textContent = state.exScope === 'all' ? 'All Seoul salons' : hood.short + ' salons';
+    exTitle.textContent = state.exScope === 'all' ? T('All Seoul salons') : T('{hood} salons', { hood: hoodName(hood) });
     exSub.textContent = state.exScope === 'all'
-      ? SHOPS.length + ' salons across four neighbourhoods'
-      : hoodShops(hood.id).length + ' in ' + hood.short + ' · ' + SHOPS.length + ' across Seoul';
-    exScopeHood.textContent = hood.short;
-    exScopeAll.textContent = 'All Seoul';
+      ? T('{n} salons across four neighbourhoods', { n: SHOPS.length })
+      : T('{n} in {hood} · {total} across Seoul', { n: hoodShops(hood.id).length, hood: hoodName(hood), total: SHOPS.length });
+    exScopeHood.textContent = hoodName(hood);
+    exScopeAll.textContent = T('All Seoul');
     $$('.ex-tab', exScope).forEach(function (b) {
       var on = b.getAttribute('data-scope') === state.exScope;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     var list = exploreResults();
-    exCount.textContent = list.length + (list.length === 1 ? ' salon' : ' salons');
+    exCount.textContent = T(list.length === 1 ? '{n} salon' : '{n} salons', { n: list.length });
     var filterCountNow = (state.exCat !== 'all' ? 1 : 0) + (state.exOnline ? 1 : 0) + (state.exEn ? 1 : 0);
     var filtersOn = filterCountNow > 0 || state.exSort !== 'recommended';
     exFilter.classList.toggle('is-on', filtersOn);
-    exFilterLabel.textContent = filterCountNow ? 'Filter · ' + filterCountNow : 'Filter';
+    exFilterLabel.textContent = filterCountNow ? T('Filter · {n}', { n: filterCountNow }) : T('Filter');
     if (!list.length) {
       exList.innerHTML = '';
       exEmpty.hidden = false;
@@ -1008,7 +1081,7 @@
   /* ── Filter sheet (Explore) ──────────────────────────────────────────── */
   function renderOptions() {
     if (!optCats) return;
-    var cats = [{ id: 'all', label: 'All' }].concat(ORDER_SALON.map(function (c) { return { id: c, label: catShort(c) }; }));
+    var cats = [{ id: 'all', label: T('All') }].concat(ORDER_SALON.map(function (c) { return { id: c, label: catShortL(c) }; }));
     optCats.innerHTML = cats.map(function (c) {
       return '<button class="opt-chip" type="button" data-opt-cat="' + c.id + '" aria-pressed="' + (state.exCat === c.id ? 'true' : 'false') + '">' + esc(c.label) + '</button>';
     }).join('');
@@ -1020,7 +1093,7 @@
     $$('.opt-chip', optSort).forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-sort') === state.exSort ? 'true' : 'false');
     });
-    optApply.textContent = 'Show ' + filterCount() + ' salons';
+    optApply.textContent = T('Show {n} salons', { n: filterCount() });
   }
   function openOptions() {
     renderOptions();
@@ -1045,28 +1118,29 @@
     var hood = HOOD[shop.hood] || { short: shop.hood, stationKo: '', station: shop.station };
     var dm = dmFor(shop, null, 1);
     var links = [];
-    if (shop.bookingUrl) links.push('<a href="' + esc(shop.bookingUrl) + '" target="_blank" rel="noopener" data-action="book" data-shop="' + esc(shop.id) + '">Book</a>');
-    if (shop.ig) links.push('<a href="https://ig.me/m/' + encodeURIComponent(shop.ig) + '" target="_blank" rel="noopener" data-action="ig" data-shop="' + esc(shop.id) + '">Instagram</a>');
-    links.push('<a href="' + esc(naverUrl(shop)) + '" target="_blank" rel="noopener" data-action="map" data-shop="' + esc(shop.id) + '">Map</a>');
+    if (shop.bookingUrl) links.push('<a href="' + esc(shop.bookingUrl) + '" target="_blank" rel="noopener" data-action="book" data-shop="' + esc(shop.id) + '">' + esc(T('Book')) + '</a>');
+    if (shop.ig) links.push('<a href="https://ig.me/m/' + encodeURIComponent(shop.ig) + '" target="_blank" rel="noopener" data-action="ig" data-shop="' + esc(shop.id) + '">' + esc(T('Instagram')) + '</a>');
+    links.push('<a href="' + esc(naverUrl(shop)) + '" target="_blank" rel="noopener" data-action="map" data-shop="' + esc(shop.id) + '">' + esc(T('Map')) + '</a>');
     var isIn = inSlot(shop);
-    var changeLabel = (isIn && shop.hood === state.hood) ? 'Change this slot' : 'Put this in My Day';
+    var changeLabel = (isIn && shop.hood === state.hood) ? T('Change this slot') : T('Put this in My Day');
     var pdpTags = tagsHtml(shop, true);
-    return '<p class="pdp-kicker">' + esc(catName(shop.cat)) + ' · ' + catDur(shop.cat) + ' min</p>' +
-      '<h2 class="pdp-name" id="pdp-name">' + esc(shop.name) + '</h2>' +
-      '<p class="pdp-ko">' + esc(shop.ko) + '</p>' +
-      '<p class="pdp-meta">' + esc(hood.short) + (shop.station ? ' · ' + esc(shop.station) : '') + '</p>' +
+    var altName = shopAltName(shop);
+    return '<p class="pdp-kicker">' + esc(T('{cat} · {min} min', { cat: catNameL(shop.cat), min: catDur(shop.cat) })) + '</p>' +
+      '<h2 class="pdp-name" id="pdp-name">' + esc(shopName(shop)) + '</h2>' +
+      (altName ? '<p class="pdp-ko">' + esc(altName) + '</p>' : '') +
+      '<p class="pdp-meta">' + esc(hoodName(hood)) + (shop.station ? ' · ' + esc(stationL(shop.station)) : '') + '</p>' +
       (pdpTags ? '<p class="pdp-tags">' + pdpTags + '</p>' : '') +
-      '<div class="pdp-facts"><span class="pdp-fact-k">Price</span><span class="pdp-fact-v">Quoted in DM</span></div>' +
-      '<p class="pdp-note">' + esc(shop.note) + '</p>' +
+      '<div class="pdp-facts"><span class="pdp-fact-k">' + esc(T('Price')) + '</span><span class="pdp-fact-v">' + esc(T('Quoted in DM')) + '</span></div>' +
+      '<p class="pdp-note">' + esc(noteL(shop.note)) + '</p>' +
       '<div class="dm-box">' +
-        '<p class="dm-head">Korean DM</p>' +
+        '<p class="dm-head">' + esc(T('Korean DM')) + '</p>' +
         '<p class="dm-text">' + esc(dm) + '</p>' +
-        '<p class="dm-note">Replace [이름] with your name. The date is set for next week.</p>' +
+        '<p class="dm-note">' + esc(T('Replace [이름] with your name. The date is set for next week.')) + '</p>' +
       '</div>' +
-      '<button class="btn btn-primary btn-lg btn-block pdp-cta" type="button" data-action="dm" data-shop="' + esc(shop.id) + '" data-src="pdp">Copy Korean DM</button>' +
+      '<button class="btn btn-primary btn-lg btn-block pdp-cta" type="button" data-action="dm" data-shop="' + esc(shop.id) + '" data-src="pdp">' + esc(T('Copy Korean DM')) + '</button>' +
       '<div class="pdp-links">' + links.join('<span class="sep" aria-hidden="true">·</span>') + '</div>' +
-      '<button class="pdp-change" type="button" data-action="change-slot" data-shop="' + esc(shop.id) + '" data-cat="' + esc(shop.cat) + '" data-hood="' + esc(shop.hood) + '">' + changeLabel + ' →</button>' +
-      '<p class="pdp-foot">Planner only — the salon quotes its own price in the DM.</p>';
+      '<button class="pdp-change" type="button" data-action="change-slot" data-shop="' + esc(shop.id) + '" data-cat="' + esc(shop.cat) + '" data-hood="' + esc(shop.hood) + '">' + esc(changeLabel) + ' →</button>' +
+      '<p class="pdp-foot">' + esc(T('Planner only — the salon quotes its own price in the DM.')) + '</p>';
   }
   function openPdp(id, from) {
     var shop = SHOP[id];
@@ -1096,14 +1170,14 @@
     var tip = (CAT.oliveyoung && CAT.oliveyoung.tip) ? CAT.oliveyoung.tip : 'Bring your passport for the tax refund at the counter.';
     pdpShopId = 'oliveyoung:' + hoodId;
     pdpFrom = 'day';
-    pdpBody.innerHTML = '<p class="pdp-kicker">Olive Young · ' + catDur('oliveyoung') + ' min</p>' +
-      '<h2 class="pdp-name" id="pdp-name">Olive Young</h2>' +
-      '<p class="pdp-ko">올리브영</p>' +
-      '<p class="pdp-meta">' + esc(hood.short) + ' · Nearest store</p>' +
-      '<div class="pdp-facts"><span class="pdp-fact-k">Booking</span><span class="pdp-fact-v">No booking needed</span></div>' +
-      '<p class="pdp-note">' + esc(tip) + '</p>' +
-      '<a class="btn btn-primary btn-lg btn-block pdp-cta" href="https://map.naver.com/p/search/' + encodeURIComponent('올리브영 ' + hood.ko) + '" target="_blank" rel="noopener" data-action="oymap" data-hood="' + esc(hoodId) + '">Open in Map</a>' +
-      '<p class="pdp-foot">Skincare run — nothing you buy here needs washing off.</p>';
+    pdpBody.innerHTML = '<p class="pdp-kicker">' + esc(T('{cat} · {min} min', { cat: T('Olive Young'), min: catDur('oliveyoung') })) + '</p>' +
+      '<h2 class="pdp-name" id="pdp-name">' + esc(T('Olive Young')) + '</h2>' +
+      '<p class="pdp-ko">' + (LANG === 'ko' ? 'Olive Young' : '올리브영') + '</p>' +
+      '<p class="pdp-meta">' + esc(hoodName(hood)) + ' · ' + esc(T('Nearest store')) + '</p>' +
+      '<div class="pdp-facts"><span class="pdp-fact-k">' + esc(T('Booking')) + '</span><span class="pdp-fact-v">' + esc(T('No booking needed')) + '</span></div>' +
+      '<p class="pdp-note">' + esc(T(tip)) + '</p>' +
+      '<a class="btn btn-primary btn-lg btn-block pdp-cta" href="https://map.naver.com/p/search/' + encodeURIComponent('올리브영 ' + hood.ko) + '" target="_blank" rel="noopener" data-action="oymap" data-hood="' + esc(hoodId) + '">' + esc(T('Open in Map')) + '</a>' +
+      '<p class="pdp-foot">' + esc(T('Skincare run — nothing you buy here needs washing off.')) + '</p>';
     lastFocus = document.activeElement;
     pdpBackdrop.hidden = false;
     syncSheetScroll();
@@ -1119,11 +1193,12 @@
     var hood = HOOD[shop.hood] || { short: shop.hood, stationKo: '' };
     var active = !!current && current.id === shop.id;
     var tags = tagsHtml(shop, true);
+    var st = stationL(shop.station || '');
     return '<button class="pick-row' + (active ? ' is-active' : '') + '" type="button" role="radio" aria-checked="' + active + '" data-pick="' + esc(shop.id) + '">' +
       '<span class="pick-ico" aria-hidden="true">' + catIconHtml(shop.cat) + '</span>' +
       '<span class="pick-copy">' +
-        '<span class="pick-name">' + esc(shop.name) + '</span>' +
-        '<span class="pick-meta">' + esc(hood.short) + ' · ' + esc(shop.station || '') + (tags ? ' · ' + tags : '') + '</span>' +
+        '<span class="pick-name">' + esc(shopName(shop)) + '</span>' +
+        '<span class="pick-meta">' + esc(hoodName(hood)) + ' · ' + esc(st) + (tags ? ' · ' + tags : '') + '</span>' +
       '</span>' +
       '<span class="pick-check" aria-hidden="true">' + (active ? ICON_CHECK : '') + '</span>' +
     '</button>';
@@ -1137,12 +1212,14 @@
     var elsewhere = catPool(catId, hoodId);
     var stops = (hoodId === state.hood) ? currentStops() : buildDay(hoodId, state.dur);
     var time = stopTimeFor(stops, catId);
-    pickTitle.textContent = 'Change ' + catShort(catId).toLowerCase();
-    pickSub.textContent = 'Your ' + time + ' slot — pick another salon, the rest of your day stays.';
+    var catLabel = catShortL(catId);
+    if (LANG === 'en') catLabel = catLabel.toLowerCase();
+    pickTitle.textContent = T('Change {cat}', { cat: catLabel });
+    pickSub.textContent = T('Your {time} slot — pick another salon, the rest of your day stays.', { time: time });
     pickList.innerHTML =
-      '<p class="pick-group"><span>In ' + esc(hood.short) + '</span><span>' + here.length + '</span></p>' +
+      '<p class="pick-group"><span>' + esc(T('In {hood}', { hood: hoodName(hood) })) + '</span><span>' + here.length + '</span></p>' +
       here.map(function (s) { return pickRowHtml(s, current); }).join('') +
-      (elsewhere.length ? '<p class="pick-group"><span>Other neighbourhoods</span><span>' + elsewhere.length + '</span></p>' +
+      (elsewhere.length ? '<p class="pick-group"><span>' + esc(T('Other neighbourhoods')) + '</span><span>' + elsewhere.length + '</span></p>' +
       elsewhere.map(function (s) { return pickRowHtml(s, current); }).join('') : '');
   }
   function openPicker(hoodId, catId) {
@@ -1172,7 +1249,7 @@
     var stops = (hoodId === state.hood) ? currentStops() : buildDay(hoodId, state.dur);
     var time = stopTimeFor(stops, catId);
     closePicker();
-    toast('My Day updated — ' + shop.name + ' at ' + time);
+    toast(T('My Day updated — {name} at {time}', { name: shopName(shop), time: time }));
     track('timeline_pick', { hood: hoodId, cat: catId, name: shop.name, kind: 'picker' });
     refreshPdpIfOpen();
   }
@@ -1180,7 +1257,7 @@
     var hoodId = picker.hoodId, catId = picker.catId;
     if (!hoodId || !catId) return;
     var all = listForSlot(hoodId, catId).concat(catPool(catId, hoodId));
-    if (all.length < 2) { toast('No other salon to shuffle to yet.'); return; }
+    if (all.length < 2) { toast(T('No other salon to shuffle to yet.')); return; }
     var cur = slotShop(hoodId, catId);
     var others = all.filter(function (s) { return !cur || s.id !== cur.id; });
     var pick = others[Math.floor(Math.random() * others.length)];
@@ -1188,7 +1265,7 @@
     save();
     refreshAll();
     renderPicker();
-    toast('Shuffled — ' + pick.name);
+    toast(T('Shuffled — {name}', { name: shopName(pick) }));
     track('timeline_pick', { hood: hoodId, cat: catId, name: pick.name, kind: 'picker' });
   }
   function refreshPdpIfOpen() {
@@ -1213,7 +1290,7 @@
     taxiStops.innerHTML = stops.map(function (st) {
       var active = st.shop.id === shop.id;
       return '<button class="stop-chip' + (active ? ' is-active' : '') + '" type="button" data-tshop="' + esc(st.shop.id) + '" aria-pressed="' + active + '">' +
-        '<span>' + fmtTime(st.start) + '</span> ' + esc(catShort(st.catId)) +
+        '<span>' + fmtTime(st.start) + '</span> ' + esc(catShortL(st.catId)) +
       '</button>';
     }).join('');
     var shopHood = HOOD[shop.hood] || hood;
@@ -1221,7 +1298,7 @@
       '<p class="taxi-lead">' + esc((D.ko && D.ko.driver && D.ko.driver.lead) || '기사님, 여기로 가주세요.') + '</p>' +
       '<p class="taxi-name ' + koNameSize(shop.ko) + '">' + esc(shop.ko) + '</p>' +
       '<p class="taxi-station">' + esc(shopHood.stationKo + ' ' + ((D.ko && D.ko.driver && D.ko.driver.near) || '근처')) + '</p>' +
-      '<p class="taxi-en">' + esc(shop.name) + ' · ' + esc(shopHood.short) + ' · ' + esc(catShort(shop.cat)) + '</p>';
+      '<p class="taxi-en">' + esc(shopName(shop)) + ' · ' + esc(hoodName(shopHood)) + ' · ' + esc(catShortL(shop.cat)) + '</p>';
   }
   function openTaxi() {
     taxiKey = null;
@@ -1241,22 +1318,22 @@
   }
 
   /* ══ HAETAE ════════════════════════════════════════════════════════════ */
-  var QUICK = ['Seongsu · 4 hours', 'Hongdae · half day', 'Skincare only'];
+  function quickItems() { return [T('Seongsu · 4 hours'), T('Hongdae · half day'), T('Skincare only')]; }
   var haetae = { started: false, plan: null, busy: false };
 
   var CAT_WORDS = [
-    ['color', ['personal color', 'personal colour', 'colour analysis', 'color analysis', 'color test', 'colour test', 'palette', 'draping', '퍼스널컬러', '퍼컬', '컬러']],
-    ['headspa', ['head spa', 'headspa', 'scalp', 'hair spa', 'skincare', 'skin care', '두피', '헤드스파']],
-    ['nails', ['nails', 'nail', 'gel', 'manicure', '네일']],
-    ['oliveyoung', ['olive young', 'oliveyoung', 'sunscreen', '올리브영']],
-    ['makeup', ['makeup', 'make-up', 'make up', 'glam', '메이크업']],
-    ['photo', ['photo', 'photos', 'portrait', 'headshot', 'profile shot', 'profile photo', '프로필', '촬영', '사진']]
+    ['color', ['personal color', 'personal colour', 'colour analysis', 'color analysis', 'color test', 'colour test', 'palette', 'draping', '퍼스널컬러', '퍼컬', '컬러', '个人色彩', '色彩诊断', '色彩测试', 'パーソナルカラー', 'カラー診断', 'イエベ', 'ブルベ']],
+    ['headspa', ['head spa', 'headspa', 'scalp', 'hair spa', 'skincare', 'skin care', '두피', '헤드스파', '스킨케어', '头疗', '头皮护理', '头皮', '护肤', 'ヘッドスパ', '頭皮', 'スカルプ', 'スキンケア']],
+    ['nails', ['nails', 'nail', 'gel', 'manicure', '네일', '美甲', 'ネイル', 'ジェル']],
+    ['oliveyoung', ['olive young', 'oliveyoung', 'sunscreen', '올리브영', 'オリーブヤング']],
+    ['makeup', ['makeup', 'make-up', 'make up', 'glam', '메이크업', '化妆', '彩妆', 'メイク', 'メイクアップ']],
+    ['photo', ['photo', 'photos', 'portrait', 'headshot', 'profile shot', 'profile photo', '프로필', '촬영', '사진', '写真', '形象照', '证件照', '摄影', '拍照', 'プロフィール写真', '撮影']]
   ];
   var HOOD_WORDS = [
-    ['seongsu', ['seongsu', 'seong-su', '성수']],
-    ['hongdae', ['hongdae', 'hongik', 'yeonnam', '홍대', '연남']],
-    ['myeongdong', ['myeongdong', 'myeong-dong', '명동']],
-    ['gangnam', ['gangnam', 'sinsa', 'apgujeong', 'cheongdam', '강남', '신사', '압구정', '청담']]
+    ['seongsu', ['seongsu', 'seong-su', '성수', '圣水', '聖水', 'ソンス']],
+    ['hongdae', ['hongdae', 'hongik', 'yeonnam', '홍대', '연남', '弘大', 'ホンデ', 'ヨンナム']],
+    ['myeongdong', ['myeongdong', 'myeong-dong', '명동', '明洞', 'ミョンドン']],
+    ['gangnam', ['gangnam', 'sinsa', 'apgujeong', 'cheongdam', '강남', '신사', '압구정', '청담', '江南', '新沙', '狎鸥亭', '清潭', 'カンナム', 'シンサ', 'アプグジョン', 'チョンダム']]
   ];
   function hasPhrase(s, phrase) {
     if (/[^\x00-\x7f]/.test(phrase)) return s.indexOf(phrase) > -1;
@@ -1275,11 +1352,11 @@
         if (hasPhrase(s, pair[1][i])) { if (out.cats.indexOf(pair[0]) < 0) out.cats.push(pair[0]); break; }
       }
     });
-    var m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b/);
+    var m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b/) || s.match(/(\d+(?:\.\d+)?)\s*(?:시간|小时|小時|時間)/);
     if (m) out.hours = Math.max(0.5, Math.min(parseFloat(m[1]), 12));
-    else if (/\bhalf a day\b|\bhalf day\b|\bhalf-day\b/.test(s)) out.hours = 4;
-    else if (/\bfull day\b|\ball day\b/.test(s)) out.hours = 8;
-    else if (/\bquick\b|\bbrief\b|\bshort\b/.test(s)) out.hours = 2;
+    else if (/\bhalf a day\b|\bhalf day\b|\bhalf-day\b|반나절|半天|半日/.test(s)) out.hours = 4;
+    else if (/\bfull day\b|\ball day\b|하루\s?종일|하루\s?내내|全天|一天|終日|1日/.test(s)) out.hours = 8;
+    else if (/\bquick\b|\bbrief\b|\bshort\b|짧게|금방|간단/.test(s)) out.hours = 2;
     out.wantsDm = /\b(?:write|draft|copy|prepare|make|need|ready)\b.{0,26}\b(?:dm|direct message|message|text|korean)\b/.test(s) ||
       /\bkorean\s+(?:dm|message|text)\b/.test(s) || /\bdm\s+(?:for|to)\b/.test(s);
     return out;
@@ -1292,7 +1369,7 @@
   }
   function buildHaetaePlan(p) {
     var hoodId = (p.hood && HOOD[p.hood]) ? p.hood : (HOOD[state.hood] ? state.hood : 'seongsu');
-    var skincareOnly = /\bskincare\b|\bskin care\b/.test(p.text) && p.cats.indexOf('headspa') > -1 && p.cats.length === 1;
+    var skincareOnly = /\bskincare\b|\bskin care\b|스킨케어|护肤|スキンケア/.test(p.text) && p.cats.indexOf('headspa') > -1 && p.cats.length === 1;
     var durKey = haetaeDurFromHours(p.hours) || state.dur || 'half';
     var cats;
     if (skincareOnly) {
@@ -1321,15 +1398,15 @@
     if (st.catId === 'oliveyoung' || !st.shop) {
       return '<div class="chat-stop">' +
         '<span class="chat-time">' + fmtTime(st.start) + '</span>' +
-        '<span class="chat-stop-copy"><span class="chat-stop-name">Olive Young</span><span class="chat-stop-meta">Skincare run</span></span>' +
+        '<span class="chat-stop-copy"><span class="chat-stop-name">' + esc(T('Olive Young')) + '</span><span class="chat-stop-meta">' + esc(T('Skincare run')) + '</span></span>' +
       '</div>';
     }
     var shop = st.shop;
     var hood = HOOD[shop.hood] || { short: shop.hood };
     return '<div class="chat-stop">' +
       '<span class="chat-time">' + fmtTime(st.start) + '</span>' +
-      '<span class="chat-stop-copy"><span class="chat-stop-name">' + esc(shop.name) + '</span>' +
-      '<span class="chat-stop-meta">' + esc(catShort(shop.cat)) + ' · ' + esc(hood.short) + ' · ' + esc(shop.station || '') + '</span></span>' +
+      '<span class="chat-stop-copy"><span class="chat-stop-name">' + esc(shopName(shop)) + '</span>' +
+      '<span class="chat-stop-meta">' + esc(catShortL(shop.cat)) + ' · ' + esc(hoodName(hood)) + ' · ' + esc(stationL(shop.station || '')) + '</span></span>' +
     '</div>';
   }
   function haetaeRespond(raw) {
@@ -1337,12 +1414,12 @@
     var hasSignal = !!(p.hood || p.cats.length || p.hours || p.wantsDm);
     track('haetae_prompt', { kind: p.wantsDm ? 'dm' : (p.hours ? 'hours' : (p.cats.length ? 'category' : (p.hood ? 'hood' : 'other'))) });
     if (!hasSignal) {
-      return '<p>Tell me a <strong>neighbourhood</strong> and <strong>how long</strong> you have — for example “Seongsu, 4 hours”.</p>';
+      return '<p>' + T('Tell me a neighbourhood and how long you have — for example “Seongsu, 4 hours”.') + '</p>';
     }
     var plan = buildHaetaePlan(p);
     haetae.plan = plan;
     var hood = HOOD[plan.hoodId];
-    var durLabel = (DUR_META[plan.durKey] || DUR_META.half).name.toLowerCase();
+    var durLabel = durPlainL(plan.durKey);
     var stops = plan.stops;
     var shopStops = stops.filter(function (s) { return !!s.shop; });
     var first = shopStops[0] ? shopStops[0].shop : null;
@@ -1351,24 +1428,24 @@
       services: stops.map(function (s) { return s.catId; }).filter(function (c) { return c !== 'oliveyoung'; })
     });
     if (!stops.length || !first) {
-      return '<p>I couldn’t find salons for that in <strong>' + esc(hood.short) + '</strong> yet. Try “Seongsu · half day” or another treatment.</p>';
+      return '<p>' + T('I couldn’t find salons for that in <strong>{hood}</strong> yet. Try “Seongsu · half day” or another treatment.', { hood: hoodName(hood) }) + '</p>';
     }
     var lead;
     if (p.wantsDm && !p.cats.length && !p.hours && !p.hood) {
-      lead = 'Here’s a Korean DM for <strong>' + esc(first.name) + '</strong> (' + esc(hood.short) + ').';
+      lead = T('Here’s a Korean DM for <strong>{name}</strong> ({hood}).', { name: shopName(first), hood: hoodName(hood) });
     } else {
-      lead = '<strong>' + esc(hood.short) + ' · ' + esc(durLabel) + '</strong> — ' + stops.length + ' stop' + (stops.length === 1 ? '' : 's') + ', ' + esc(dayRange(stops)) + ':';
+      lead = T(stops.length === 1 ? '<strong>{hood} · {dur}</strong> — {n} stop, {range}:' : '<strong>{hood} · {dur}</strong> — {n} stops, {range}:', { hood: hoodName(hood), dur: durLabel, n: stops.length, range: dayRange(stops) });
     }
     var html = '<p>' + lead + '</p>' +
       '<div class="chat-plan">' + stops.map(chatStopHtml).join('') + '</div>' +
       '<div class="dm-box">' +
-        '<p class="dm-head">Korean DM · ' + esc(first.name) + ' · ' + fmtTime(stops[0].start) + '</p>' +
+        '<p class="dm-head">' + esc(T('Korean DM · {name} · {time}', { name: shopName(first), time: fmtTime(stops[0].start) })) + '</p>' +
         '<p class="dm-text">' + esc(dmFor(first, fmtTime(stops[0].start), 1)) + '</p>' +
-        '<p class="dm-note">Replace [이름] with your name. The date is set for next week.</p>' +
+        '<p class="dm-note">' + esc(T('Replace [이름] with your name. The date is set for next week.')) + '</p>' +
       '</div>' +
       '<div class="chat-actions">' +
-        '<button class="btn btn-sm btn-primary" type="button" data-action="dm" data-shop="' + esc(first.id) + '" data-src="haetae" data-time="' + fmtTime(stops[0].start) + '">Copy Korean DM</button>' +
-        '<button class="btn btn-sm btn-soft" type="button" data-action="add-plan">Add to My Day</button>' +
+        '<button class="btn btn-sm btn-primary" type="button" data-action="dm" data-shop="' + esc(first.id) + '" data-src="haetae" data-time="' + fmtTime(stops[0].start) + '">' + esc(T('Copy Korean DM')) + '</button>' +
+        '<button class="btn btn-sm btn-soft" type="button" data-action="add-plan">' + esc(T('Add to My Day')) + '</button>' +
       '</div>';
     return html;
   }
@@ -1384,7 +1461,7 @@
     var wrap = document.createElement('div');
     wrap.className = 'msg-bot';
     var img = document.createElement('img');
-    img.className = 'msg-bot-avatar'; img.src = 'assets/haetae-avatar.webp'; img.width = 32; img.height = 32; img.alt = '';
+    img.className = 'msg-bot-avatar'; img.src = 'assets/haetae-avatar.webp' + ASSET_V; img.width = 32; img.height = 32; img.alt = '';
     var body = document.createElement('div');
     body.className = 'msg-bot-body';
     body.innerHTML = html;
@@ -1394,7 +1471,7 @@
   }
   function renderQuick(list) {
     if (!haetaeQuick) return;
-    var items = (list && list.length) ? list : QUICK;
+    var items = (list && list.length) ? list : quickItems();
     haetaeQuick.innerHTML = items.map(function (q) {
       return '<button class="chip" type="button" data-ask="' + esc(q) + '">' + esc(q) + '</button>';
     }).join('');
@@ -1402,8 +1479,8 @@
   function startChat() {
     if (haetae.started) return;
     haetae.started = true;
-    appendBot('<p>Hi, I’m <strong>Haetae</strong>. Tell me <strong>where you’re staying</strong> and <strong>how long</strong> you have.</p>');
-    renderQuick(QUICK);
+    appendBot('<p>' + T('Hi, I’m Haetae. Tell me where you’re staying and how long you have.') + '</p>');
+    renderQuick(quickItems());
   }
   function askHaetae(text) {
     var q = String(text || '').trim();
@@ -1414,11 +1491,11 @@
     haetaeSend.disabled = true;
     var res = haetaeRespond(q);
     appendBot(res);
-    renderQuick(QUICK);
+    renderQuick(quickItems());
   }
   function addHaetaePlanToDay() {
     var plan = haetae.plan;
-    if (!plan || !plan.stops || !plan.stops.length) { toast('Ask Haetae for a plan first.'); return; }
+    if (!plan || !plan.stops || !plan.stops.length) { toast(T('Ask Haetae for a plan first.')); return; }
     state.hood = plan.hoodId;
     state.dur = plan.durKey;
     state.course = null;
@@ -1429,7 +1506,7 @@
     save();
     refreshAll();
     showView('day');
-    toast('Added to My Day — ' + applied + ' stop' + (applied === 1 ? '' : 's'));
+    toast(T(applied === 1 ? 'Added to My Day — {n} stop' : 'Added to My Day — {n} stops', { n: applied }));
     if (applied) track('timeline_pick', { hood: plan.hoodId, cat: plan.stops[0].catId, name: plan.stops[0].shop ? plan.stops[0].shop.name : '', kind: 'haetae' });
   }
 
@@ -1515,7 +1592,7 @@
       e.preventDefault();
       var time = t.getAttribute('data-time') || null;
       var src = t.getAttribute('data-src') || 'pdp';
-      copy(dmFor(shop, time, 1), 'Korean DM copied — swap [이름] for your name');
+      copy(dmFor(shop, time, 1), T('Korean DM copied — swap [이름] for your name'));
       track('dm_copied', { name: shop.name, hood: shop.hood, cat: shop.cat, kind: src });
       return;
     }
@@ -1685,6 +1762,7 @@
     // delegated taps: add / course / save / hero CTA / actions / open PDP
     document.addEventListener('click', function (e) {
       if (!e.target || !e.target.closest) return;
+      if (!e.target.closest('#lang-switch')) closeLangMenu();
       var heroBtn = e.target.closest('#hero-cta');
       if (heroBtn) { openHeroPlan(); return; }
       var add = e.target.closest('[data-add]');
@@ -1739,10 +1817,143 @@
       if (a) askHaetae(a.getAttribute('data-ask'));
     });
 
+    // language switch (header pill → listbox)
+    if (langBtn && langMenu) {
+      langBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (langMenu.hidden) openLangMenu(); else closeLangMenu();
+      });
+      langMenu.addEventListener('click', function (e) {
+        var o = e.target.closest('[data-lang]');
+        if (!o) return;
+        closeLangMenu();
+        setLang(o.getAttribute('data-lang'));
+        try { langBtn.focus({ preventScroll: true }); } catch (err) {}
+      });
+      langMenu.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        var opts = $$('.lang-opt', langMenu);
+        var i = opts.indexOf(document.activeElement);
+        if (i < 0) return;
+        e.preventDefault();
+        var n = (i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
+        opts[n].focus();
+      });
+    }
+    if (splashEl) splashEl.addEventListener('click', dismissSplash);
+
     // keyboard
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closePlanSheet(); closeOptions(); closeTaxi(); closePicker(); closePdp(); }
+      if (e.key === 'Escape') {
+        if (splashState.visible) dismissSplash();
+        closeLangMenu();
+        closePlanSheet(); closeOptions(); closeTaxi(); closePicker(); closePdp();
+      }
     });
+  }
+
+  /* ── language switch + splash ────────────────────────────────────────── */
+  function detectLang() {
+    var params = new URLSearchParams(location.search);
+    var q = (params.get('lang') || '').toLowerCase();
+    if (q === 'zh-cn' || q === 'zh-hans' || q === 'cn') q = 'zh';
+    if (q === 'ja-jp') q = 'ja';
+    if (q === 'ko-kr') q = 'ko';
+    if (I18N.LANGS.indexOf(q) > -1) {
+      try { localStorage.setItem(LANG_KEY, q); } catch (e) {}
+      return q;
+    }
+    try {
+      var s = localStorage.getItem(LANG_KEY);
+      if (I18N.LANGS.indexOf(s) > -1) return s;
+    } catch (e) {}
+    return 'en';
+  }
+  function applyStaticI18n() {
+    $$('[data-i18n]').forEach(function (el) { el.textContent = T(el.getAttribute('data-i18n')); });
+    $$('[data-i18n-ph]').forEach(function (el) { el.setAttribute('placeholder', T(el.getAttribute('data-i18n-ph'))); });
+    $$('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', T(el.getAttribute('data-i18n-aria'))); });
+    document.documentElement.setAttribute('lang', (I18N.HTML_LANG && I18N.HTML_LANG[LANG]) || 'en');
+    document.title = T('Glow Day Seoul — Seoul K-beauty day planner');
+  }
+  function updateLangUi() {
+    var short = (I18N.SHORT && I18N.SHORT[LANG]) || 'EN';
+    if (langCurrent) langCurrent.textContent = short;
+    if (langBtn) langBtn.setAttribute('aria-label', T('Language') + ' · ' + short);
+    $$('.lang-opt').forEach(function (b) {
+      var on = b.getAttribute('data-lang') === LANG;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  function openLangMenu() {
+    if (!langMenu) return;
+    langMenu.hidden = false;
+    langBtn.setAttribute('aria-expanded', 'true');
+    if (siteHead) siteHead.classList.add('lang-open');
+    var cur = langMenu.querySelector('.lang-opt[aria-selected="true"]') || langMenu.querySelector('.lang-opt');
+    if (cur) { try { cur.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeLangMenu() {
+    if (!langMenu || langMenu.hidden) return;
+    langMenu.hidden = true;
+    if (langBtn) langBtn.setAttribute('aria-expanded', 'false');
+    if (siteHead) siteHead.classList.remove('lang-open');
+  }
+  function syncLangUrl() {
+    try {
+      var u = new URL(location.href);
+      if (LANG === 'en') u.searchParams.delete('lang'); else u.searchParams.set('lang', LANG);
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+  function setLang(lang) {
+    if (I18N.LANGS.indexOf(lang) < 0) lang = 'en';
+    var changed = lang !== LANG;
+    LANG = lang;
+    window.__GDS_LANG__ = LANG;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyStaticI18n();
+    updateLangUi();
+    syncLangUrl();
+    if (!changed) return;
+    if (splashLine) splashLine.textContent = T('Your Seoul glow day starts here.');
+    if (haetaeLog) haetaeLog.innerHTML = '';
+    if (haetaeQuick) haetaeQuick.innerHTML = '';
+    haetae.started = false; haetae.plan = null;
+    refreshAll();
+    if (state.view === 'explore') renderExplore();
+    if (state.view === 'haetae') startChat();
+    refreshPdpIfOpen();
+    track('lang_switch', { lang: lang });
+  }
+
+  function cookieSeen(key) {
+    return ('; ' + document.cookie).indexOf('; ' + key + '=1') > -1;
+  }
+  function showSplashIfNeeded() {
+    if (!splashEl) return;
+    var params = new URLSearchParams(location.search);
+    var force = params.get('splash') === '1';
+    if (!force && cookieSeen('gds_seen_splash')) return;
+    if (splashLine) splashLine.textContent = T('Your Seoul glow day starts here.');
+    splashEl.hidden = false;
+    splashEl.classList.remove('is-out');
+    document.body.classList.add('splash-open');
+    splashState.visible = true;
+    clearTimeout(splashState.timer); clearTimeout(splashState.outTimer);
+    splashState.timer = setTimeout(dismissSplash, 1200);
+  }
+  function dismissSplash() {
+    if (!splashState.visible || !splashEl) return;
+    splashState.visible = false;
+    clearTimeout(splashState.timer);
+    try { document.cookie = 'gds_seen_splash=1; max-age=86400; path=/'; } catch (e) {}
+    splashEl.classList.add('is-out');
+    clearTimeout(splashState.outTimer);
+    splashState.outTimer = setTimeout(function () {
+      splashEl.hidden = true;
+      document.body.classList.remove('splash-open');
+    }, 320);
   }
 
   /* ── initial state ───────────────────────────────────────────────────── */
@@ -1777,7 +1988,12 @@
   }
 
   function boot() {
+    LANG = detectLang();
+    window.__GDS_LANG__ = LANG;
+    applyStaticI18n();
+    updateLangUi();
     bindEvents();
+    showSplashIfNeeded();
     loadCatalog().then(function (cat) {
       setupIndex(cat);
       readInitialState();

@@ -27,16 +27,39 @@
 </head>
 <body data-view="discover">
 
-<a class="skip-link" href="#main">Skip to content</a>
+<!-- ── Splash: first visit of the day (cookie gds_seen_splash) ───────────── -->
+<div class="splash" id="splash" role="dialog" aria-modal="true" aria-label="Glow Day Seoul" hidden>
+  <div class="splash-inner">
+    <img class="splash-art" id="splash-art" src="assets/hero-hanbok-4-splash.webp?v=20261226b" width="960" height="540" alt="" decoding="async" fetchpriority="high">
+    <p class="splash-line" id="splash-line">Your Seoul glow day starts here.</p>
+  </div>
+</div>
+
+<a class="skip-link" href="#main" data-i18n="Skip to content">Skip to content</a>
 
 <header class="site-head" id="site-head">
   <div class="site-head-inner">
     <button class="brand" id="brand-btn" type="button">Glow Day Seoul</button>
-    <a class="head-link" href="https://glowdayseoul.pages.dev/guides/" target="_blank" rel="noopener">Guides</a>
+    <div class="head-right">
+      <a class="head-link" href="https://glowdayseoul.pages.dev/guides/" target="_blank" rel="noopener" data-i18n="Guides">Guides</a>
+      <div class="lang-switch" id="lang-switch">
+        <button class="lang-btn" id="lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="lang-menu" aria-label="Language">
+          <svg class="lang-globe" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span id="lang-current">EN</span>
+          <svg class="lang-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6.5 9.5 12 15l5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="lang-menu" id="lang-menu" role="listbox" aria-label="Language" hidden>
+          <li><button class="lang-opt" type="button" role="option" data-lang="en" aria-selected="true"><span>English</span><span class="lang-check" aria-hidden="true">✓</span></button></li>
+          <li><button class="lang-opt" type="button" role="option" data-lang="ko" aria-selected="false"><span>한국어</span><span class="lang-check" aria-hidden="true">✓</span></button></li>
+          <li><button class="lang-opt" type="button" role="option" data-lang="zh" aria-selected="false"><span>中文</span><span class="lang-check" aria-hidden="true">✓</span></button></li>
+          <li><button class="lang-opt" type="button" role="option" data-lang="ja" aria-selected="false"><span>日本語</span><span class="lang-check" aria-hidden="true">✓</span></button></li>
+        </ul>
+      </div>
+    </div>
   </div>
   <div class="pill-bar" id="pill-bar">
     <div class="pill-wrap">
-      <button class="plan-pill" id="plan-pill" type="button" aria-haspopup="dialog" aria-controls="plan-sheet" aria-label="Edit your plan">
+      <button class="plan-pill" id="plan-pill" type="button" aria-haspopup="dialog" aria-controls="plan-sheet" aria-label="Edit your plan" data-i18n-aria="Edit your plan">
         <span class="pill-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
         <span class="pill-copy">
           <span class="pill-line1" id="pill-line1">Seongsu · Half day</span>
@@ -57,10 +80,10 @@
       <div class="ds-tools">
         <div class="ds-search">
           <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <input id="ds-search" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search salons, treatments, or areas..." aria-label="Search salons, treatments, or areas">
-          <button class="search-clear" id="ds-clear" type="button" aria-label="Clear search" hidden>×</button>
+          <input id="ds-search" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search salons, treatments, or areas..." aria-label="Search salons, treatments, or areas" data-i18n-ph="Search salons, treatments, or areas..." data-i18n-aria="Search salons, treatments, or areas">
+          <button class="search-clear" id="ds-clear" type="button" aria-label="Clear search" data-i18n-aria="Clear search" hidden>×</button>
         </div>
-        <div class="chips" id="ds-chips" role="group" aria-label="Treatment"><!-- chips --></div>
+        <div class="chips" id="ds-chips" role="group" aria-label="Treatment" data-i18n-aria="Treatment"><!-- chips --></div>
       </div>
 
       <!-- Results mode (shown while searching or filtering by a chip) -->
@@ -70,16 +93,16 @@
             <h2 class="ds-res-title" id="ds-res-title">Salons</h2>
             <p class="ds-res-count" id="ds-res-count" aria-live="polite">0 salons</p>
           </div>
-          <div class="ex-tabs ds-scope" id="ds-scope" role="tablist" aria-label="Area">
+          <div class="ex-tabs ds-scope" id="ds-scope" role="tablist" aria-label="Area" data-i18n-aria="Area">
             <button class="ex-tab is-active" type="button" role="tab" aria-selected="true" data-dsscope="hood" id="ds-scope-hood">Seongsu</button>
             <button class="ex-tab" type="button" role="tab" aria-selected="false" data-dsscope="all" id="ds-scope-all">All Seoul</button>
           </div>
         </div>
         <ul class="ds-list" id="ds-list"><!-- rendered --></ul>
         <div class="empty" id="ds-empty" hidden>
-          <p class="empty-title">No salons match.</p>
-          <p class="empty-sub">Try another word, or widen to All Seoul.</p>
-          <button class="btn btn-soft btn-lg" id="ds-reset" type="button">Show all salons</button>
+          <p class="empty-title" data-i18n="No salons match.">No salons match.</p>
+          <p class="empty-sub" data-i18n="Try another word, or widen to All Seoul.">Try another word, or widen to All Seoul.</p>
+          <button class="btn btn-soft btn-lg" id="ds-reset" type="button" data-i18n="Show all salons">Show all salons</button>
         </div>
       </div>
 
@@ -88,7 +111,7 @@
         <article class="hero-card" id="hero-card"><!-- rendered --></article>
 
         <section class="ds-section" aria-labelledby="courses-title">
-          <h2 class="sec-title" id="courses-title">Popular beauty courses</h2>
+          <h2 class="sec-title" id="courses-title" data-i18n="Popular beauty courses">Popular beauty courses</h2>
           <div class="course-row" id="course-row"><!-- rendered --></div>
         </section>
 
@@ -98,7 +121,7 @@
           <button class="btn btn-browse" id="browse-all" type="button">Browse all 107 salons <span aria-hidden="true">→</span></button>
         </section>
 
-        <p class="foot-note">Planner only — nothing is booked or charged here.</p>
+        <p class="foot-note" data-i18n="Planner only — nothing is booked or charged here.">Planner only — nothing is booked or charged here.</p>
       </div>
     </div>
   </section>
@@ -107,7 +130,7 @@
   <section class="view view-day" id="view-day" aria-labelledby="day-title" hidden>
     <div class="wrap">
       <div class="day-banner" id="day-banner">
-        <img id="day-banner-img" src="assets/v4-hood-seongsu.webp" width="560" height="700" alt="" decoding="async">
+        <img id="day-banner-img" src="assets/v4-hood-seongsu.webp?v=20261226b" width="560" height="700" alt="" decoding="async">
         <div class="day-banner-copy">
           <p class="day-banner-kicker" id="day-kicker">Seongsu · Half day</p>
           <h1 class="day-banner-title" id="day-title">Seongsu 1-Day Glow</h1>
@@ -122,13 +145,13 @@
           <span id="copy-all-label">Copy all 3 Korean DMs</span>
         </button>
         <div class="day-links">
-          <button class="text-link" id="open-taxi" type="button">Taxi card (Korean)</button>
+          <button class="text-link" id="open-taxi" type="button" data-i18n="Taxi card (Korean)">Taxi card (Korean)</button>
           <span class="text-link-sep" aria-hidden="true">·</span>
           <button class="text-link" id="see-all" type="button"><span id="see-all-label">Browse all 24 in Seongsu</span></button>
         </div>
       </div>
 
-      <p class="foot-note">Planner only — nothing is booked or charged here.</p>
+      <p class="foot-note" data-i18n="Planner only — nothing is booked or charged here.">Planner only — nothing is booked or charged here.</p>
     </div>
   </section>
 
@@ -137,7 +160,7 @@
     <div class="wrap">
       <button class="back-btn" id="ex-back" type="button">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>Back</span>
+        <span data-i18n="Back">Back</span>
       </button>
       <header class="page-head ex-head">
         <h1 class="page-title" id="ex-title">Seongsu salons</h1>
@@ -146,12 +169,12 @@
 
       <div class="search-pill">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <input id="ex-search" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search salons or treatments" aria-label="Search salons">
-        <button class="search-clear" id="ex-clear" type="button" aria-label="Clear search" hidden>×</button>
+        <input id="ex-search" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search salons or treatments" aria-label="Search salons" data-i18n-ph="Search salons or treatments" data-i18n-aria="Search salons">
+        <button class="search-clear" id="ex-clear" type="button" aria-label="Clear search" data-i18n-aria="Clear search" hidden>×</button>
       </div>
 
       <div class="ex-bar">
-        <div class="ex-tabs" id="ex-scope" role="tablist" aria-label="Area">
+        <div class="ex-tabs" id="ex-scope" role="tablist" aria-label="Area" data-i18n-aria="Area">
           <button class="ex-tab is-active" type="button" role="tab" aria-selected="true" data-scope="hood" id="ex-scope-hood">Seongsu</button>
           <button class="ex-tab" type="button" role="tab" aria-selected="false" data-scope="all" id="ex-scope-all">All Seoul</button>
         </div>
@@ -165,9 +188,9 @@
       <ul class="ex-list" id="ex-list"><!-- rendered --></ul>
 
       <div class="empty" id="ex-empty" hidden>
-        <p class="empty-title">No salons match.</p>
-        <p class="empty-sub">Try a different word or clear the filters.</p>
-        <button class="btn btn-soft btn-lg" id="ex-reset" type="button">Show all salons</button>
+        <p class="empty-title" data-i18n="No salons match.">No salons match.</p>
+        <p class="empty-sub" data-i18n="Try a different word or clear the filters.">Try a different word or clear the filters.</p>
+        <button class="btn btn-soft btn-lg" id="ex-reset" type="button" data-i18n="Show all salons">Show all salons</button>
       </div>
     </div>
   </section>
@@ -176,17 +199,17 @@
   <section class="view view-haetae" id="view-haetae" aria-labelledby="haetae-title" hidden>
     <div class="wrap haetae-wrap">
       <header class="haetae-head">
-        <img class="haetae-avatar" src="assets/haetae-avatar.webp" width="40" height="40" alt="">
-        <h1 class="page-title" id="haetae-title">Haetae</h1>
+        <img class="haetae-avatar" src="assets/haetae-avatar.webp?v=20261226b" width="40" height="40" alt="">
+        <h1 class="page-title" id="haetae-title" data-i18n="Haetae">Haetae</h1>
       </header>
 
       <div class="haetae-log" id="haetae-log" role="log" aria-live="polite" aria-relevant="additions"><!-- messages --></div>
 
-      <div class="haetae-quick" id="haetae-quick" role="group" aria-label="Quick prompts"><!-- chips --></div>
+      <div class="haetae-quick" id="haetae-quick" role="group" aria-label="Quick prompts" data-i18n-aria="Quick prompts"><!-- chips --></div>
 
       <form class="haetae-form" id="haetae-form" autocomplete="off" novalidate>
-        <input class="haetae-input" id="haetae-input" type="text" maxlength="160" placeholder="Neighbourhood and time" aria-label="Ask Haetae" enterkeyhint="send">
-        <button class="haetae-send" id="haetae-send" type="submit" aria-label="Send" disabled>
+        <input class="haetae-input" id="haetae-input" type="text" maxlength="160" placeholder="Neighbourhood and time" aria-label="Ask Haetae" enterkeyhint="send" data-i18n-ph="Neighbourhood and time" data-i18n-aria="Ask Haetae">
+        <button class="haetae-send" id="haetae-send" type="submit" aria-label="Send" data-i18n-aria="Send" disabled>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </form>
@@ -196,19 +219,19 @@
 </main>
 
 <!-- ── Bottom 3-tab bar — always visible ─────────────────────────────────── -->
-<nav class="tabbar" id="tabbar" role="tablist" aria-label="Main">
+<nav class="tabbar" id="tabbar" role="tablist" aria-label="Main" data-i18n-aria="Main">
   <div class="tabbar-inner">
     <button class="tab is-active" id="tab-discover" type="button" role="tab" aria-selected="true" data-tab="discover">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M15.3 8.7l-2 4.6-4.6 2 2-4.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-      <span>Discover</span>
+      <span data-i18n="Discover">Discover</span>
     </button>
     <button class="tab" id="tab-day" type="button" role="tab" aria-selected="false" data-tab="day">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 9.8h17M8 3.2v3.4M16 3.2v3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      <span>My Day</span>
+      <span data-i18n="My Day">My Day</span>
     </button>
     <button class="tab" id="tab-haetae" type="button" role="tab" aria-selected="false" data-tab="haetae">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20 11.5a7.6 7.6 0 0 1-11.1 6.7L4 19.6l1.4-4.7A7.6 7.6 0 1 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-      <span>Haetae</span>
+      <span data-i18n="Haetae">Haetae</span>
     </button>
   </div>
 </nav>
@@ -219,18 +242,18 @@
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <div>
-        <h2 class="sheet-title" id="plan-title">Plan your day</h2>
-        <p class="sheet-sub">Where you’re staying and how long you have — your feed and My Day update right away.</p>
+        <h2 class="sheet-title" id="plan-title" data-i18n="Plan your day">Plan your day</h2>
+        <p class="sheet-sub" data-i18n="Where you’re staying and how long you have — your feed and My Day update right away.">Where you’re staying and how long you have — your feed and My Day update right away.</p>
       </div>
-      <button class="sheet-close inline" id="plan-close" type="button" aria-label="Close plan">
+      <button class="sheet-close inline" id="plan-close" type="button" aria-label="Close plan" data-i18n-aria="Close plan">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </header>
     <div class="plan-body">
-      <p class="plan-label">Neighbourhood</p>
-      <div class="plan-hoods" id="plan-hoods" role="radiogroup" aria-label="Neighbourhood"><!-- rendered --></div>
-      <p class="plan-label">How long you have</p>
-      <div class="plan-durs" id="plan-durs" role="radiogroup" aria-label="How long you have"><!-- rendered --></div>
+      <p class="plan-label" data-i18n="Neighbourhood">Neighbourhood</p>
+      <div class="plan-hoods" id="plan-hoods" role="radiogroup" aria-label="Neighbourhood" data-i18n-aria="Neighbourhood"><!-- rendered --></div>
+      <p class="plan-label" data-i18n="How long you have">How long you have</p>
+      <div class="plan-durs" id="plan-durs" role="radiogroup" aria-label="How long you have" data-i18n-aria="How long you have"><!-- rendered --></div>
     </div>
     <div class="opt-foot">
       <button class="btn btn-primary btn-lg btn-block" id="plan-apply" type="button">See my plan</button>
@@ -242,7 +265,7 @@
 <div class="sheet-backdrop" id="pdp-backdrop" hidden>
   <section class="sheet sheet-pdp" id="pdp-sheet" role="dialog" aria-modal="true" aria-labelledby="pdp-name" tabindex="-1">
     <div class="sheet-grip" aria-hidden="true"></div>
-    <button class="sheet-close" id="pdp-close" type="button" aria-label="Close details">
+    <button class="sheet-close" id="pdp-close" type="button" aria-label="Close details" data-i18n-aria="Close details">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     </button>
     <div class="pdp-scroll" id="pdp-body"><!-- rendered --></div>
@@ -255,15 +278,15 @@
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <div>
-        <h2 class="sheet-title" id="pick-title">Change this slot</h2>
+        <h2 class="sheet-title" id="pick-title" data-i18n="Change this slot">Change this slot</h2>
         <p class="sheet-sub" id="pick-sub">Same treatment, another salon.</p>
       </div>
-      <button class="sheet-close inline" id="pick-close" type="button" aria-label="Close salon picker">
+      <button class="sheet-close inline" id="pick-close" type="button" aria-label="Close salon picker" data-i18n-aria="Close salon picker">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </header>
     <div class="pick-tools">
-      <button class="btn btn-soft btn-sm" id="pick-shuffle" type="button">Shuffle</button>
+      <button class="btn btn-soft btn-sm" id="pick-shuffle" type="button" data-i18n="Shuffle">Shuffle</button>
     </div>
     <div class="pick-list" id="pick-list" role="radiogroup" aria-labelledby="pick-title"><!-- rendered --></div>
   </section>
@@ -275,16 +298,16 @@
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <div>
-        <h2 class="sheet-title" id="taxi-title">Show your taxi driver</h2>
-        <p class="sheet-sub">Hold the screen up from the passenger seat.</p>
+        <h2 class="sheet-title" id="taxi-title" data-i18n="Show your taxi driver">Show your taxi driver</h2>
+        <p class="sheet-sub" data-i18n="Hold the screen up from the passenger seat.">Hold the screen up from the passenger seat.</p>
       </div>
-      <button class="sheet-close inline" id="taxi-close" type="button" aria-label="Close taxi card">
+      <button class="sheet-close inline" id="taxi-close" type="button" aria-label="Close taxi card" data-i18n-aria="Close taxi card">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </header>
-    <div class="stop-switch" id="taxi-stops" role="group" aria-label="Choose the destination"><!-- rendered --></div>
+    <div class="stop-switch" id="taxi-stops" role="group" aria-label="Choose the destination" data-i18n-aria="Choose the destination"><!-- rendered --></div>
     <div class="taxi-card" id="taxi-card"><!-- rendered --></div>
-    <p class="foot-note">Each stop shows the salon’s Korean name and its nearest station.</p>
+    <p class="foot-note" data-i18n="Each stop shows the salon’s Korean name and its nearest station.">Each stop shows the salon’s Korean name and its nearest station.</p>
   </section>
 </div>
 
@@ -294,30 +317,30 @@
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <div>
-        <h2 class="sheet-title" id="opt-title">Filter</h2>
+        <h2 class="sheet-title" id="opt-title" data-i18n="Filter">Filter</h2>
       </div>
-      <button class="sheet-close inline" id="opt-close" type="button" aria-label="Close filters">
+      <button class="sheet-close inline" id="opt-close" type="button" aria-label="Close filters" data-i18n-aria="Close filters">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </header>
     <div class="opt-body">
       <div class="opt-group">
-        <p class="opt-label">Treatment</p>
-        <div class="opt-chips" id="opt-cats" role="group" aria-label="Treatment"><!-- rendered --></div>
+        <p class="opt-label" data-i18n="Treatment">Treatment</p>
+        <div class="opt-chips" id="opt-cats" role="group" aria-label="Treatment" data-i18n-aria="Treatment"><!-- rendered --></div>
       </div>
       <div class="opt-group">
-        <p class="opt-label">Booking</p>
-        <div class="opt-chips" id="opt-flags" role="group" aria-label="Booking">
-          <button class="opt-chip" type="button" data-flag="online" aria-pressed="false">Online booking</button>
-          <button class="opt-chip" type="button" data-flag="en" aria-pressed="false">English OK</button>
+        <p class="opt-label" data-i18n="Booking">Booking</p>
+        <div class="opt-chips" id="opt-flags" role="group" aria-label="Booking" data-i18n-aria="Booking">
+          <button class="opt-chip" type="button" data-flag="online" aria-pressed="false" data-i18n="Online booking">Online booking</button>
+          <button class="opt-chip" type="button" data-flag="en" aria-pressed="false" data-i18n="English OK">English OK</button>
         </div>
       </div>
       <div class="opt-group">
-        <p class="opt-label">Sort by</p>
-        <div class="opt-chips" id="opt-sort" role="group" aria-label="Sort by">
-          <button class="opt-chip" type="button" data-sort="recommended" aria-pressed="false">Recommended</button>
-          <button class="opt-chip" type="button" data-sort="popular" aria-pressed="false">Most popular</button>
-          <button class="opt-chip" type="button" data-sort="az" aria-pressed="false">A–Z</button>
+        <p class="opt-label" data-i18n="Sort by">Sort by</p>
+        <div class="opt-chips" id="opt-sort" role="group" aria-label="Sort by" data-i18n-aria="Sort by">
+          <button class="opt-chip" type="button" data-sort="recommended" aria-pressed="false" data-i18n="Recommended">Recommended</button>
+          <button class="opt-chip" type="button" data-sort="popular" aria-pressed="false" data-i18n="Most popular">Most popular</button>
+          <button class="opt-chip" type="button" data-sort="az" aria-pressed="false" data-i18n="A–Z">A–Z</button>
         </div>
       </div>
     </div>
@@ -330,6 +353,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="data.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

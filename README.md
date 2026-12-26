@@ -52,18 +52,36 @@ This branch is the **preview site only** — it deploys to
 - No external LLM / API key — Haetae is rule-based.
 - `qa: true` (navigator.webdriver) never lands in `/api/stats`.
 
+## Languages (EN · 한국어 · 中文 · 日本語) + splash
+
+- Header right: `Guides` + a compact `🌐 EN ▾` pill (`#lang-btn`) that opens the
+  language list (`English · 한국어 · 中文 · 日本語`). Choice is saved in
+  `localStorage` (`gds.lang`), reflected in the URL as `?lang=ko|zh|ja` (removed for
+  EN), and `?lang=` on load overrides the stored value. `<html lang>` switches too.
+- `i18n.js` holds the language pack: every English UI string as key → `[ko, zh, ja]`,
+  the 107 shop `note` one-liners, and the `station` rewriter (e.g. `Seongsu Exit 3`
+  → `성수역 3번 출구` / `圣水站 3号出口` / `聖水駅 3番出口`). Booking DMs, the taxi
+  card body and shop `ko` names stay Korean — they go to the Korean salon/driver.
+- Splash: on the first visit in 24h (no `gds_seen_splash=1` cookie) a white
+  full-screen overlay shows `assets/hero-hanbok-4-splash.webp` + one localized
+  line, auto-fades after 1.2s (0.3s transition) and sets the cookie
+  (`max-age=86400; path=/`). Tap anywhere skips immediately. `?splash=1` forces it.
+- Assets: hood/avatar images carry `?v=20261226b`; Discover + course card images
+  load eagerly (no `loading="lazy"`).
+
 ## Files
 
 ```
 index.html              Discover + My Day + Explore + Haetae + sheets (plan, PDP, picker, taxi, filter)
 style.css               tokens + components (#FFFFFF · #222222 · #6A6A6A · #EBEBEB · #F7F7F7)
-app.js                  catalog fetch, courses, day builder, discover search, sheets, Haetae, tracking
+app.js                  catalog fetch, courses, day builder, discover search, sheets, Haetae, tracking, language switch, splash
+i18n.js                 language pack EN/KO/ZH/JA (UI strings, 107 shop notes, station rewriter)
 data.js                 40 curated fallback salons + category + Korean DM templates
-assets/                 v4-hood-{seongsu,hongdae,myeongdong,gangnam}.webp · haetae-avatar.{webp,png} · og-image.png
+assets/                 v4-hood-{seongsu,hongdae,myeongdong,gangnam}.webp · hero-hanbok-4-splash.webp · haetae-avatar.{webp,png} · og-image.png
 functions/api/shops.js  GET /api/shops — KV catalog (shops_catalog_v1) with built-in 40 fallback
 functions/api/track.js  POST /api/track — events incl. v5 plan_sheet_open, plan_change, plan_built.course
 functions/api/stats.js  GET /api/stats — daily counters + `v4` funnel ratios and median ttf_ms
-tools/                  build_catalog.py · verify.py · verify_v4.py · verify_v5.py · local_server.py
+tools/                  build_catalog.py · verify.py · verify_v4.py · verify_v5.py · verify_v5_i18n.py · local_server.py
 ```
 
 ## Tracking
@@ -83,6 +101,10 @@ LD_LIBRARY_PATH=/workspace/.libs/root/usr/lib/x86_64-linux-gnu:/workspace/tmp/sy
 ```
 
 (`verify.py` / `verify_v4.py` target the older v3/v4 flows and are kept for history.)
+`verify_v5_i18n.py` walks the splash (auto-fade, cookie, reload, tap-skip, `?splash=1`),
+the EN → 한국어 → 中文 → 日本語 → EN header switch at 390×844 (header fit/no overflow),
+Plan sheet · My Day · PDP · Picker · Taxi · Explore · Haetae in each language, and
+`?lang=` / localStorage persistence. Both scripts set the splash cookie first.
 
 ## Deploy (preview branch only)
 

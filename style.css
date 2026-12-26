@@ -68,6 +68,7 @@ ol, ul { padding: 0; list-style: none; }
   transition: max-height .2s var(--ease), opacity .16s ease;
 }
 .site-head.is-scrolled .site-head-inner { max-height: 0; opacity: 0; }
+.site-head.lang-open .site-head-inner { overflow: visible; }
 body[data-view="explore"] .site-head-inner,
 body[data-view="haetae"] .site-head-inner { max-height: 52px !important; opacity: 1 !important; }
 .brand {
@@ -76,10 +77,62 @@ body[data-view="haetae"] .site-head-inner { max-height: 52px !important; opacity
   color: var(--ink); line-height: 1.2;
 }
 .head-link {
-  padding: 8px 0 8px 12px; font-size: 15px; font-weight: 500; color: var(--ink);
-  text-decoration: none;
+  padding: 8px 0; font-size: 15px; font-weight: 500; color: var(--ink);
+  text-decoration: none; white-space: nowrap;
 }
 .head-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Header right: Guides + compact language pill (English / 한국어 / 中文 / 日本語) */
+.head-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lang-switch { position: relative; }
+.lang-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 32px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid var(--line-2); background: #fff; color: var(--ink);
+  font-size: 13px; font-weight: 600; letter-spacing: -.01em; line-height: 1;
+  cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+}
+.lang-btn:hover { border-color: #C4C4C4; }
+.lang-btn[aria-expanded="true"] { border-color: var(--ink); }
+.lang-globe { flex: none; }
+.lang-chev { flex: none; color: var(--sub); transition: transform .15s ease; }
+.lang-btn[aria-expanded="true"] .lang-chev { transform: rotate(180deg); }
+.lang-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 70;
+  min-width: 132px; padding: 5px; margin: 0; list-style: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .14);
+  animation: lang-in .14s var(--ease) both;
+}
+@keyframes lang-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.lang-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 9px 10px; border: none; border-radius: 9px; background: none;
+  font-size: 14px; font-weight: 500; color: var(--ink); text-align: left; cursor: pointer;
+  white-space: nowrap; -webkit-tap-highlight-color: transparent;
+}
+.lang-opt:hover { background: var(--surface); }
+.lang-opt[aria-selected="true"] { background: var(--surface); font-weight: 700; }
+.lang-check { font-size: 12.5px; color: var(--ink); opacity: 0; }
+.lang-opt[aria-selected="true"] .lang-check { opacity: 1; }
+
+/* ── Splash overlay (first visit of the day, cookie gds_seen_splash) ────── */
+.splash {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: #FFFFFF; padding: 28px 32px calc(28px + env(safe-area-inset-bottom));
+  opacity: 1; transition: opacity .3s ease;
+  -webkit-tap-highlight-color: transparent; cursor: pointer;
+}
+.splash.is-out { opacity: 0; pointer-events: none; }
+@keyframes splash-in { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+.splash-inner { width: 100%; max-width: 340px; text-align: center; animation: splash-in .35s var(--ease) both; }
+.splash-art {
+  width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 22px;
+  box-shadow: 0 18px 44px -22px rgba(0, 0, 0, .35); background: #F2F2F2;
+}
+.splash-line { margin-top: 20px; font-size: 19px; font-weight: 700; letter-spacing: -.025em; line-height: 1.35; color: var(--ink); }
+body.splash-open { overflow: hidden; }
 
 .pill-bar { padding: 2px 16px 10px; }
 body[data-view="explore"] .pill-bar,
@@ -641,4 +694,6 @@ body[data-view="haetae"] .pill-bar { display: none; }
   .hero-media img { object-position: center 60%; }
   .course-card { flex-basis: 232px; }
   .day-banner { height: 220px; }
+  .splash-inner { max-width: 420px; }
+  .splash-line { font-size: 21px; }
 }

@@ -33,6 +33,8 @@ async def main():
                                         is_mobile=True, has_touch=True,
                                         user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
         page = await ctx.new_page()
+        # skip the first-visit splash so the existing v5 walk-through starts on Discover
+        await ctx.add_cookies([{'name': 'gds_seen_splash', 'value': '1', 'url': BASE}])
         page.on('console', lambda m: errors.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
         page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
         page.on('requestfailed', lambda r: requests_failed.append(f'{r.url} {r.failure}'))
@@ -65,7 +67,7 @@ async def main():
             ctaBottom: Math.round(document.getElementById('hero-cta').getBoundingClientRect().bottom),
             scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth,
             hasCoral: /E86F52|F07A5C/i.test(document.documentElement.outerHTML),
-            oldIcons: document.querySelectorAll('img[src*="v4-ico"], img[src*="hero-hanbok"]').length,
+            oldIcons: document.querySelectorAll('img[src*="v4-ico"], img[src*="hero-hanbok"]:not(.splash-art)').length,
             eyebrow: document.querySelectorAll('.eyebrow').length
         })''')
         print(json.dumps(info, ensure_ascii=False, indent=1))
