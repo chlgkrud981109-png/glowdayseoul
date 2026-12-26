@@ -1,65 +1,312 @@
 /* ════════════════════════════════════════════════════════════════════════
-   Glow Day Seoul — app
-   Vanilla JS, no build step, no network dependency.
+   Glow Day Seoul — preview v6.2
+   4 tabs: Home · Search · My Plan · Settings
+
+   Home     Modular route builder — a horizontal region-chip rail (Seoul-wide
+            + four main neighbourhoods + focused areas derived from KV
+            stations + expanding areas), treatment module switches (tap the
+            card to open the salon sheet, tap the round mark to toggle),
+            time-ordered step cards with one-tap shop swaps, sticky save CTA.
+   Search   All 107 salons from GET /api/shops (KV) — search, hood chips,
+            category chips, sort/filter sheet, PDP bottom sheet with
+            "+ Add to My Plan".
+   My Plan  Saved route — remove / swap shops, copy every Korean DM (or one
+            at a time), and open the Korean taxi card for the driver.
+   Settings Language (EN · KO · ZH · JA), Seoul Beauty Guide, replay the
+            intro splash, service info and data sources.
+
+   Catalog comes from GET /api/shops (KV-backed, built-in 40 fallback),
+   with data.js as the last-resort fallback when the API cannot be reached.
    ════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
 
-  var D = window.GDS;
-  var RATE = D.RATE;
+  var D = window.GDS || {};
+  var I18N = window.GDS_I18N || {
+    LANGS: ['en'], SHORT: { en: 'EN' }, HTML_LANG: { en: 'en' }, UI: { en: {} }, IDX: { ko: 0, zh: 1, ja: 2 },
+    ui: function (k) { return k; }, note: function (n) { return n; }, station: function (s) { return s; },
+    HOOD4: {}, CAT4: {}, CHIP4: {}, DUR4: {}, REGION4: {}
+  };
+  var LANG = 'en';
+  var LANG_KEY = 'gds.lang';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var ORDER = ['color', 'headspa', 'nails', 'oliveyoung', 'makeup', 'photo'];
-  var PACES = {
-    slow:     { label: 'Slow & pretty',  start: 10 * 60 + 30, buffer: 30, brk: 60, line: 'Nothing before eleven, long gaps, one long lunch.' },
-    balanced: { label: 'Balanced',       start: 9 * 60 + 30,  buffer: 20, brk: 45, line: 'The classic: a morning start, a real lunch, done before dinner.' },
-    packed:   { label: 'Packed glow-up', start: 9 * 60,       buffer: 10, brk: 30, line: 'Everything in one run, with just enough time to move.' }
+  var MOD_ORDER = ['color', 'headspa', 'nails', 'makeup', 'photo'];
+  var DEFAULT_MODS = ['color', 'headspa', 'nails'];
+  var SOON_MODS = [
+    { id: 'skincare', label: 'Skin Care' },
+    { id: 'lash', label: 'Lash & Brow' },
+    { id: 'kpop-hair', label: 'K-Pop Hair' }
+  ];
+  var START_MIN = 10 * 60;
+  var GAP_WALK = 15;
+  var GAP_BREAK = 60;
+  var KEY = 'gds.v6';
+  var OLD_KEYS = ['gds.v5'];
+  var VIEWS = ['home', 'search', 'plan', 'settings'];
+
+  var MOD_LABEL = {
+    color: 'Personal color', headspa: 'Head spa', nails: 'Nails',
+    makeup: 'Makeup', photo: 'Profile photo'
   };
-  // Levels, not amounts: the caps below only steer which rooms get picked.
-  // No price is ever rendered — each salon quotes its own in the booking DM.
-  var BUDGETS = {
-    u100: { label: 'Casual',   max: 100,  line: 'One or two stops, chosen carefully.' },
-    b200: { label: 'Standard', max: 200,  line: 'Two or three stops, nothing skipped.' },
-    b350: { label: 'Premium',  max: 350,  line: 'Four or five stops, a premium room or two.' },
-    plus: { label: 'Luxury',   max: null, line: 'The full day, premium picks, no compromise.' }
+  var CHIP_LABEL = {
+    all: 'All', color: 'Personal color', headspa: 'Head spa', nails: 'Nails', makeup: 'Makeup', photo: 'Photo'
   };
-  var COMFORT = {
-    none:        { label: 'No Korean at all', pill: 'Zero Korean', phrase: 'Built for zero Korean' },
-    little:      { label: 'A little Korean', pill: 'A little Korean', phrase: 'Built for a little Korean' },
-    comfortable: { label: 'Comfortable in Korean', pill: 'Korean OK', phrase: 'Built for comfortable Korean' }
+  var CAT_FALLBACK_DUR = { color: 75, headspa: 60, nails: 60, oliveyoung: 40, makeup: 60, photo: 45 };
+
+  var CAT_SEARCH = {
+    color: 'personal color colour analysis palette draping 퍼스널컬러 个人色彩 色彩测试 色彩诊断 パーソナルカラー カラー診断',
+    headspa: 'head spa scalp hair spa 두피 헤드스파 头疗 头皮护理 ヘッドスパ 頭皮 スカルプ',
+    nails: 'gel nails manicure nail 네일 美甲 ネイル ジェル',
+    oliveyoung: 'olive young skincare haul sunscreen 올리브영 オリーブヤング',
+    makeup: 'makeup make-up make up glam 메이크업 化妆 彩妆 メイク メイクアップ',
+    photo: 'photo studio portrait profile headshot 사진 촬영 写真 形象照 证件照 摄影 拍照 プロフィール写真 撮影'
   };
-  // mid only: a constant used to weigh combinations, never shown.
-  var LUNCH = { mid: 25000, label: 'Lunch & café break', dur: 'break' };
-  var OY = { mid: 55000 };
+  var HOOD_SEARCH = {
+    seongsu: 'seongsu 성수 圣水洞 聖水 ソンス ttukseom 뚝섬 서울숲 seoul forest',
+    hongdae: 'hongdae yeonnam hongik 홍대 연남 弘大 ホンデ ヨンナム hapjeong 합정 sangsu 상수',
+    myeongdong: 'myeongdong 명동 明洞 ミョンドン euljiro 을지로 종로 jongno 乙支路 钟路 ウルジロ ジョンノ',
+    gangnam: 'gangnam sinsa apgujeong cheongdam dosan garosu 강남 신사 압구정 청담 도산 가로수길 江南 新沙 狎鸥亭 清潭 カンナム シンサ アプグジョン チョンダム hannam itaewon jamsil 한남 이태원 잠실 汉南 梨泰院 蚕室 ハンナム イテウォン チャムシル'
+  };
+
+  /* Focused areas inside the four KV neighbourhoods (matched on the station
+     text of each shop) + areas still being curated, which fall back to the
+     nearest neighbourhood's popular salons so a route is never empty. */
+  var REGION_SUB = [
+    { id: 'apgujeong', kind: 'sub', parent: 'gangnam', label: 'Apgujeong · Cheongdam', rx: /Apgujeong|Cheongdam|Gangnam-gu Office/i },
+    { id: 'sinsa', kind: 'sub', parent: 'gangnam', label: 'Sinsa · Garosu-gil', rx: /Sinsa|Dosan/i },
+    { id: 'yeonnam', kind: 'soon', parent: 'hongdae', label: 'Yeonnam', rx: /Yeonnam/i },
+    { id: 'hannam', kind: 'soon', parent: 'gangnam', label: 'Hannam · Itaewon', rx: /Hannam|Itaewon/i },
+    { id: 'jamsil', kind: 'soon', parent: 'gangnam', label: 'Jamsil', rx: /Jamsil/i },
+    { id: 'euljiro', kind: 'soon', parent: 'myeongdong', label: 'Euljiro · Jongno', rx: /Euljiro|Jongno/i }
+  ];
+
+  /* 1.5px line icons (categories shared by builder, search, picker, PDP) */
+  var CAT_ICON = {
+    color: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3.5c3.2 4 5.5 6.6 5.5 9.9a5.5 5.5 0 0 1-11 0c0-3.3 2.3-5.9 5.5-9.9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    headspa: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0M4 14.5c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    nails: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="8" y="10.5" width="8" height="9.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5V6.5c0-.6.4-1 1-1h1c.6 0 1 .4 1 1v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    oliveyoung: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5.5 8h13l-1 12h-11l-1-12Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 8V6.2a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    makeup: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="8.5" y="11" width="7" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 11V6.2l1.2-1.7h1.6L14 6.2V11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    photo: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="7" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="13.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 7l1.4-2.5h4.2L15.5 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+  };
+  var ICON_CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.6 9.2 16.8 19 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_CHECK_SM = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.6 9.2 16.8 19 7.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_PLUS = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>';
+  var ICON_SWAP = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4.5 8.5h13M14 5l3.5 3.5L14 12M19.5 15.5h-13M10 12l-3.5 3.5L10 19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_INFO = '<svg class="note-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5M12 7.6v.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
   /* ── state ───────────────────────────────────────────────────────────── */
-  var KEY = 'gds.v1';
   var DEFAULTS = {
-    step: 1, hood: null, services: [], budget: null, pace: null, comfort: null,
-    unlocked: false, email: null, checks: {}, dm: null, completed: false
+    view: 'home', hood: 'seongsu', mods: DEFAULT_MODS.slice(), picks: {}, planSaved: false,
+    sxHood: 'all', sxCat: 'all', sxSort: 'recommended', sxOnline: false, sxEn: false
   };
-  var state = Object.assign({}, DEFAULTS, load());
-  state.services = Array.isArray(state.services) ? state.services : [];
-  state.checks = state.checks || {};
+  var state = {
+    view: 'home', hood: 'seongsu', mods: DEFAULT_MODS.slice(), picks: {}, planSaved: false,
+    sxHood: 'all', sxCat: 'all', sxSort: 'recommended', sxOnline: false, sxEn: false
+  };
+  var sxQuery = '';
 
-  function load() {
-    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
-    catch (e) { return {}; }
+  function loadSaved() {
+    var cur = null;
+    try { cur = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { cur = null; }
+    if (cur && typeof cur === 'object') return cur;
+    var out = {};
+    try {
+      var old = JSON.parse(localStorage.getItem(OLD_KEYS[0]) || '{}') || {};
+      if (old.hood) out.hood = old.hood;
+      if (old.picks && typeof old.picks === 'object') out.picks = old.picks;
+    } catch (e) {}
+    return out;
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        hood: state.hood, mods: state.mods, picks: state.picks, planSaved: state.planSaved
+      }));
+    } catch (e) {}
   }
 
-  /* ── tracking (never blocks the UI) ──────────────────────────────────── */
+  /* ── catalog ─────────────────────────────────────────────────────────── */
+  var CATALOG = null;
+  var SHOPS = [];
+  var SHOP = {};
+  var HOOD = {};
+  var CAT = {};
+  var HOOD_ORDER = [];
+  var REGION = {};
+  var REGION_ORDER = [];
+
+  function slug(s) {
+    return String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  function enrichVenue(v, i) {
+    var booking = v.bookingUrl || null;
+    return {
+      id: slug(v.name), name: v.name, ko: v.ko || '', hood: v.hood, cat: v.cat,
+      station: v.station || '', note: v.note || '', ig: v.ig || null, bookingUrl: booking,
+      online_booking: !!booking, dm_only: !booking && !!v.ig,
+      en_ok: !!v.ig || !!booking, popular: false, pop_rank: null,
+      rating: null, review_count: null, photo: null, order: i
+    };
+  }
+  function fallbackCatalog() {
+    return {
+      source: 'data.js',
+      meta: { review_data: false },
+      neighborhoods: (D.neighborhoods || []).map(function (h) {
+        return { id: h.id, name: h.name, short: h.short, ko: h.ko, station: h.station, stationShort: h.station.replace(' Station', ' Stn'), stationKo: h.stationKo, line: h.line, desc: h.desc, long: h.long };
+      }),
+      categories: (D.categories || []).map(function (c) {
+        return { id: c.id, name: c.name, short: c.short, ko: c.ko, duration: c.duration, booking: c.booking !== false, icon: 'sparkle', why: c.why || '', tip: c.tip || '', quizDesc: c.quizDesc || '' };
+      }),
+      shops: (D.venues || []).map(enrichVenue)
+    };
+  }
+  function normaliseCatalog(j) {
+    var shops = j.shops.map(function (s, i) {
+      var booking = typeof s.bookingUrl === 'string' && /^https?:\/\//.test(s.bookingUrl) ? s.bookingUrl : null;
+      return {
+        id: String(s.id || slug(s.name)), name: String(s.name || ''), ko: s.ko || '', hood: s.hood, cat: s.cat,
+        station: s.station || '', note: s.note || '', ig: s.ig || null, bookingUrl: booking,
+        online_booking: s.online_booking === true || !!booking,
+        dm_only: s.dm_only === true || (!booking && !!s.ig),
+        en_ok: s.en_ok === true, popular: s.popular === true, pop_rank: s.pop_rank != null ? s.pop_rank : null,
+        rating: typeof s.rating === 'number' ? s.rating : null,
+        review_count: typeof s.review_count === 'number' ? s.review_count : null,
+        photo: typeof s.photo === 'string' && /^https?:\/\//.test(s.photo) ? s.photo : null,
+        order: i
+      };
+    }).filter(function (s) { return s.id && s.name; });
+    return {
+      source: j.source || 'api',
+      meta: j.meta || {},
+      neighborhoods: (j.neighborhoods || []).map(function (h) {
+        return { id: h.id, name: h.name, short: h.short, ko: h.ko, station: h.station, stationShort: h.stationShort || String(h.station || '').replace(' Station', ' Stn'), stationKo: h.stationKo, line: h.line, desc: h.desc, long: h.long };
+      }),
+      categories: (j.categories || []).map(function (c) {
+        return { id: c.id, name: c.name, short: c.short, ko: c.ko, duration: c.duration, booking: c.booking !== false, icon: c.icon || 'sparkle', why: c.why || '', tip: c.tip || '', quizDesc: c.quizDesc || '' };
+      }),
+      shops: shops
+    };
+  }
+  function loadCatalog() {
+    if (typeof fetch !== 'function') return Promise.resolve(fallbackCatalog());
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, 4500);
+    return fetch('/api/shops', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (j) {
+        clearTimeout(timer);
+        if (!j || j.ok === false || !Array.isArray(j.shops) || !j.shops.length || !Array.isArray(j.neighborhoods) || !Array.isArray(j.categories)) throw new Error('bad catalog');
+        return normaliseCatalog(j);
+      })
+      .catch(function () { clearTimeout(timer); return fallbackCatalog(); });
+  }
+  function setupIndex(cat) {
+    CATALOG = cat;
+    SHOPS = cat.shops.slice();
+    SHOP = {}; HOOD = {}; CAT = {}; HOOD_ORDER = []; REGION = {}; REGION_ORDER = [];
+    SHOPS.forEach(function (s) { SHOP[s.id] = s; });
+    cat.neighborhoods.forEach(function (h) { HOOD[h.id] = h; HOOD_ORDER.push(h.id); });
+    cat.categories.forEach(function (c) { CAT[c.id] = c; });
+    REGION.all = { id: 'all', kind: 'all', label: 'All Seoul' };
+    REGION_ORDER.push('all');
+    HOOD_ORDER.forEach(function (id) {
+      REGION[id] = { id: id, kind: 'hood', label: (HOOD[id] && (HOOD[id].short || HOOD[id].name)) || id };
+      REGION_ORDER.push(id);
+    });
+    REGION_SUB.forEach(function (r) { REGION[r.id] = r; REGION_ORDER.push(r.id); });
+  }
+  function catDur(catId) {
+    var c = CAT[catId];
+    return c && c.duration ? c.duration : (CAT_FALLBACK_DUR[catId] || 60);
+  }
+  function catShort(catId) {
+    return CAT[catId] && CAT[catId].short ? CAT[catId].short : (MOD_LABEL[catId] || catId);
+  }
+  function catName(catId) {
+    return CAT[catId] && CAT[catId].name ? CAT[catId].name : (MOD_LABEL[catId] || catId);
+  }
+  function hoodShops(hoodId) { return SHOPS.filter(function (s) { return s.hood === hoodId; }); }
+  function revVal(s) { return s.review_count == null ? -1 : s.review_count; }
+  function ratVal(s) { return s.rating == null ? -1 : s.rating; }
+  function sortByReviews(list) {
+    return list.slice().sort(function (a, b) { return (revVal(b) - revVal(a)) || (ratVal(b) - ratVal(a)) || (a.order - b.order); });
+  }
+  function sortByRating(list) {
+    return list.slice().sort(function (a, b) { return (ratVal(b) - ratVal(a)) || (revVal(b) - revVal(a)) || (a.order - b.order); });
+  }
+  function sortByName(list) {
+    return list.slice().sort(function (a, b) { return a.name.localeCompare(b.name) || (a.order - b.order); });
+  }
+  function sortCatList(list, sort) {
+    if (sort === 'rating') return sortByRating(list);
+    if (sort === 'name') return sortByName(list);
+    return sortByReviews(list);
+  }
+  function shopInRegion(shop, regionId) {
+    var r = REGION[regionId];
+    if (!r || !shop) return false;
+    if (r.kind === 'all') return true;
+    if (r.kind === 'hood') return shop.hood === r.id;
+    return shop.hood === r.parent && r.rx.test(shop.station || '');
+  }
+  function regionDirectShops(regionId, catId) {
+    var r = REGION[regionId];
+    if (!r) return [];
+    if (r.kind === 'all') return SHOPS.filter(function (s) { return !catId || s.cat === catId; });
+    if (r.kind === 'hood') return SHOPS.filter(function (s) { return s.hood === r.id && (!catId || s.cat === catId); });
+    return SHOPS.filter(function (s) { return s.hood === r.parent && (!catId || s.cat === catId) && r.rx.test(s.station || ''); });
+  }
+  /* Salons for one region + treatment. A focused / expanding area with no
+     salon of its own for that treatment borrows the parent neighbourhood's
+     list (fallback 'nearby') instead of leaving the slot empty. */
+  function regionList(regionId, catId) {
+    var r = REGION[regionId];
+    if (!r) return { list: [], fallback: null };
+    if (r.kind === 'all' || r.kind === 'hood') return { list: regionDirectShops(regionId, catId), fallback: null };
+    var direct = regionDirectShops(regionId, catId);
+    if (direct.length) return { list: direct, fallback: null };
+    if (r.parent) return { list: SHOPS.filter(function (s) { return s.hood === r.parent && s.cat === catId; }), fallback: 'nearby' };
+    return { list: [], fallback: null };
+  }
+  function regionContainsShop(regionId, shop) {
+    if (!shop) return false;
+    if (shopInRegion(shop, regionId)) return true;
+    var r = REGION[regionId];
+    return !!(r && (r.kind === 'sub' || r.kind === 'soon') && r.parent && shop.hood === r.parent && regionDirectShops(regionId, shop.cat).length === 0);
+  }
+  function regionName(id) {
+    var r = REGION[id];
+    if (!r) return id || '';
+    if (id === 'all') return T('All Seoul');
+    if (r.kind === 'hood') return hoodName(HOOD[id]) || r.label;
+    if (LANG !== 'en' && I18N.REGION4 && I18N.REGION4[id]) return I18N.REGION4[id][langIdx()];
+    return r.label;
+  }
+  function listForSlot(regionId, catId) { return regionList(regionId, catId).list; }
+  function slotKey(regionId, catId) { return regionId + ':' + catId; }
+  /* Default pick = the most-reviewed salon (ties → rating, then catalogue order) */
+  function recPick(regionId, catId) {
+    var list = sortByReviews(listForSlot(regionId, catId));
+    return list.length ? list[0] : null;
+  }
+  function slotShopFor(regionId, catId) {
+    var chosenId = state.picks && state.picks[slotKey(regionId, catId)];
+    if (chosenId && SHOP[chosenId] && SHOP[chosenId].cat === catId && regionContainsShop(regionId, SHOP[chosenId])) return SHOP[chosenId];
+    return recPick(regionId, catId);
+  }
+  function activeModIds() {
+    return MOD_ORDER.filter(function (c) { return state.mods.indexOf(c) > -1 && CAT[c]; });
+  }
+
+  /* ── tracking ────────────────────────────────────────────────────────── */
   var utm = (function () {
     var q = new URLSearchParams(location.search);
-    var found = {
-      source: q.get('utm_source') || '',
-      medium: q.get('utm_medium') || '',
-      campaign: q.get('utm_campaign') || '',
-      content: q.get('utm_content') || ''
-    };
+    var found = { source: q.get('utm_source') || '', medium: q.get('utm_medium') || '', campaign: q.get('utm_campaign') || '' };
     try {
       if (found.source || found.medium || found.campaign) sessionStorage.setItem('gds.utm', JSON.stringify(found));
       else found = JSON.parse(sessionStorage.getItem('gds.utm') || 'null') || found;
@@ -67,987 +314,168 @@
     return found;
   })();
 
-  // Funnel events: page_view → quiz_start → plan_built → kit_unlocked →
-  // dm_copied / salon_link_clicked / map_clicked / driver_card_opened / share_link_copied.
-  // They go to window.dataLayer, a local ring buffer, and (on the live site)
-  // to /api/track with sendBeacon. No cookies and no personal data.
   function track(name, data) {
-    var payload = { event: name, ts: new Date().toISOString(), utm: utm };
+    var payload = { event: name, ts: new Date().toISOString() };
     if (utm.source) payload.utm_source = utm.source;
     if (utm.medium) payload.utm_medium = utm.medium;
     if (utm.campaign) payload.utm_campaign = utm.campaign;
     if (data) Object.keys(data).forEach(function (k) { if (data[k] != null) payload[k] = data[k]; });
-    // automated browsers (our own live preflight) are flagged and not counted server-side
     if (navigator.webdriver) payload.qa = true;
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(payload);
-    try {
-      var q = JSON.parse(localStorage.getItem('gds.events') || '[]');
-      q.push(payload);
-      localStorage.setItem('gds.events', JSON.stringify(q.slice(-120)));
-    } catch (e) {}
     var endpoint = document.documentElement.getAttribute('data-analytics-endpoint');
-    // local file previews (file://) have no /api/track to reach
     if (endpoint && /^https?:$/.test(location.protocol)) {
       try {
         var body = JSON.stringify(payload);
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(endpoint, new Blob([body], { type: 'application/json' }));
-        } else if (window.fetch) {
-          window.fetch(endpoint, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
-        }
+        if (navigator.sendBeacon) navigator.sendBeacon(endpoint, new Blob([body], { type: 'application/json' }));
+        else if (window.fetch) window.fetch(endpoint, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
       } catch (e) {}
     }
   }
+  function refHost() {
+    try { return document.referrer ? new URL(document.referrer).hostname.slice(0, 60) : null; } catch (e) { return null; }
+  }
+  var bootAt = (window.performance && performance.now) ? performance.now() : 0;
+  function elapsedMs() {
+    var ms = (window.performance && performance.now) ? performance.now() : Date.now();
+    ms = ms - bootAt;
+    return Math.max(0, Math.min(600000, Math.round(ms)));
+  }
+  function trackHomeView() {
+    try {
+      if (sessionStorage.getItem('gds.hv')) return;
+      sessionStorage.setItem('gds.hv', '1');
+    } catch (e) {}
+    track('home_view', { ref: refHost(), path: location.pathname });
+  }
 
-  // One-line "Open Instagram / Book" actions shown right beside the DM copy button.
-  // "Open Instagram" is Instagram's own click-to-DM link (ig.me/m/<handle>), so the
-  // visitor lands in the chat with the Korean message already copied.
-  function bookActionsHtml(v) {
-    if (!v) return '';
-    var idx = D.venues.indexOf(v);
-    var out = '';
-    if (v.ig) {
-      out += '<a class="stop-book" href="https://ig.me/m/' + encodeURIComponent(v.ig) + '" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="instagram_dm" data-venue="' + idx + '">Open Instagram</a>';
-    }
-    if (v.bookingUrl) {
-      out += '<a class="stop-book stop-book--book" href="' + esc(v.bookingUrl) + '" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="booking" data-venue="' + idx + '">Book</a>';
-    }
+  /* ── language helpers (EN · 한국어 · 中文 · 日本語) ───────────────────── */
+  function langIdx() { return I18N.IDX[LANG]; }
+  function T(s, vars) {
+    var out = I18N.ui(s, LANG);
+    if (vars) out = fill(out, vars);
     return out;
   }
-
-  // Delegated click tracking for map / Instagram / booking links. The venue index on
-  // the link gives the name, hood and category the server counts in its breakdowns.
-  function trackLinkClick(el) {
-    var ev = el.getAttribute('data-track');
-    if (!ev) return;
-    var out = {};
-    var v = D.venues[+el.getAttribute('data-venue')];
-    if (v) { out.name = v.name; out.hood = v.hood; out.cat = v.cat; }
-    var kind = el.getAttribute('data-kind');
-    if (kind) out.kind = kind;
-    track(ev, out);
+  function hoodName(h) {
+    if (!h) return '';
+    if (LANG !== 'en' && I18N.HOOD4 && I18N.HOOD4[h.id]) return I18N.HOOD4[h.id][langIdx()];
+    return h.short || h.name || h.id;
   }
+  function catShortL(catId) {
+    if (LANG !== 'en' && I18N.CAT4 && I18N.CAT4[catId]) return I18N.CAT4[catId].short[langIdx()];
+    return catShort(catId);
+  }
+  function catNameL(catId) {
+    if (LANG !== 'en' && I18N.CAT4 && I18N.CAT4[catId]) return I18N.CAT4[catId].name[langIdx()];
+    return catName(catId);
+  }
+  function modLabel(catId) {
+    if (LANG !== 'en' && I18N.CAT4 && I18N.CAT4[catId]) return I18N.CAT4[catId].short[langIdx()];
+    return MOD_LABEL[catId] || catShort(catId);
+  }
+  function chipLabel(id) {
+    if (LANG !== 'en' && I18N.CHIP4 && I18N.CHIP4[id]) return I18N.CHIP4[id][langIdx()];
+    return CHIP_LABEL[id] || catShort(id);
+  }
+  function shopName(shop) {
+    if (!shop) return '';
+    if (LANG === 'ko' && shop.ko) return shop.ko;
+    return shop.name;
+  }
+  function shopAltName(shop) {
+    if (!shop) return '';
+    if (LANG === 'ko') return shop.ko ? shop.name : '';
+    return shop.ko || '';
+  }
+  function stationL(s) { return s ? I18N.station(s, LANG) : ''; }
+  function noteL(n) { return n ? I18N.note(n, LANG) : ''; }
 
   /* ── format helpers ──────────────────────────────────────────────────── */
   function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function hhmm(min) {
-    var h = Math.floor(min / 60), m = min % 60;
-    return h + ':' + (m < 10 ? '0' + m : m);
-  }
-  function hhmmInput(min) {
-    var h = Math.floor(min / 60), m = min % 60;
-    return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
-  }
-  function priceRange(v) {
-    if (!v || !v.price) return null;
-    return { low: v.price[0], high: v.price[1] == null ? v.price[0] : v.price[1], from: v.price[1] == null };
-  }
-  // Renders nothing on purpose: the app never shows a salon's price.
-  // The only promise on screen is "Price in DM", and the DM asks for it.
-  function catOf(id) { for (var i = 0; i < D.categories.length; i++) if (D.categories[i].id === id) return D.categories[i]; return null; }
-  function hoodOf(id) { for (var i = 0; i < D.neighborhoods.length; i++) if (D.neighborhoods[i].id === id) return D.neighborhoods[i]; return null; }
-  function venuesOf(hood, cat) { return D.venues.filter(function (v) { return v.hood === hood && v.cat === cat; }); }
-  function mapsUrl(v) {
-    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.ko + ' ' + hoodOf(v.hood).short + ' ' + D.mapsSuffix);
-  }
-  // Naver Map is the one that actually walks you there in Seoul; Google Maps
-  // stays for pins and for desktops, so both sit on the card.
-  function naverUrl(v) {
-    var hood = hoodOf(v.hood);
-    return 'https://map.naver.com/p/search/' + encodeURIComponent(v.ko + ' ' + (hood ? hood.ko : ''));
-  }
-
-  /* ── the day as a link ───────────────────────────────────────────────── */
-  // A shared link wins over this device's saved answers: whoever opens it
-  // should see the day that was sent, not the last day this browser built.
-  function planQuery() {
-    var q = new URLSearchParams(location.search);
-    q.set('hood', state.hood || '');
-    q.set('services', state.services.join(','));
-    q.set('budget', state.budget || '');
-    q.set('pace', state.pace || '');
-    q.set('comfort', state.comfort || '');
-    return q;
-  }
-  // commas stay readable in the shared link: ?services=color,nails,makeup
-  function planQueryString() {
-    return planQuery().toString().replace(/%2C/gi, ',');
-  }
-  function planUrl() {
-    var base = location.origin && location.origin !== 'null'
-      ? location.origin + location.pathname
-      : location.href.split('?')[0].split('#')[0];
-    return base + '?' + planQueryString();
-  }
-  function rememberUrl() {
-    if (!state.completed) return;
-    try { history.replaceState(null, '', '?' + planQueryString()); } catch (e) {}
-  }
-  function fromUrl() {
-    var q = new URLSearchParams(location.search);
-    if (!q.has('hood') || !q.has('services')) return false;
-    var hood = q.get('hood') || '';
-    if (!hoodOf(hood)) return false;
-    var picked = (q.get('services') || '').split(',');
-    var svcs = ORDER.filter(function (c) { return picked.indexOf(c) > -1; });
-    if (svcs.length < 2 || svcs.length > 5) return false;
-    state.hood = hood;
-    state.services = svcs;
-    state.budget = BUDGETS[q.get('budget')] ? q.get('budget') : 'b200';
-    state.pace = PACES[q.get('pace')] ? q.get('pace') : 'balanced';
-    state.comfort = COMFORT[q.get('comfort')] ? q.get('comfort') : 'none';
-    state.completed = true;
-    state.step = 4;
-    save();
-    return true;
-  }
-
-  /* ── quiz ────────────────────────────────────────────────────────────── */
-  var quizStage = $('#quiz-stage');
-  var quizStep = $('#quiz-step');
-  var quizDots = $('#quiz-dots');
-  var quizBack = $('#quiz-back');
-  var quizBar = $('#quiz-bar');
-  var quizBarCount = $('#quiz-bar-count');
-  var quizContinue = $('#quiz-continue');
-  var ROMAN = ['i.', 'ii.', 'iii.', 'iv.'];
-
-  var quizInView = true;
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      quizInView = entries[0].isIntersecting;
-      syncBarMode();
-    }, { threshold: 0.04 });
-    io.observe($('#quiz-card'));
-  }
-  function syncBarMode() {
-    document.body.classList.toggle('quiz-bar-fixed', quizInView && state.step === 2);
-  }
-
-  function renderDots() {
-    var html = '';
-    for (var i = 1; i <= 4; i++) {
-      var cls = i < state.step ? 'is-done' : (i === state.step ? 'is-now' : '');
-      html += '<i class="' + cls + '"></i>';
-    }
-    quizDots.innerHTML = html;
-    quizStep.textContent = 'Step ' + state.step + ' of 4';
-    quizBack.hidden = state.step === 1;
-  }
-
-  function renderQuiz() {
-    renderDots();
-    quizBar.hidden = state.step !== 2;
-    syncBarMode();
-    var html = '';
-
-    if (state.step === 1) {
-      html += '<h3 class="quiz-q">Where in Seoul?</h3>';
-      html += '<p class="quiz-sub">Everything in your day stays inside one neighbourhood.</p>';
-      html += '<div class="opt-grid opt-grid--hoods">';
-      D.neighborhoods.forEach(function (h, i) {
-        var sel = state.hood === h.id;
-        html += '<button type="button" class="opt' + (sel ? ' is-selected' : '') + '" data-hood="' + h.id + '" aria-pressed="' + sel + '">' +
-          '<span class="opt-num">' + ROMAN[i] + '</span>' +
-          '<span class="opt-title">' + esc(h.short) + '</span>' +
-          '<span class="opt-desc">' + esc(h.desc) + '</span>' +
-          '</button>';
-      });
-      html += '</div>';
-    }
-
-    if (state.step === 2) {
-      html += '<h3 class="quiz-q">What do you want to do?</h3>';
-      html += '<p class="quiz-sub">Choose two to five. We put them in an order that actually works.</p>';
-      html += '<div class="opt-grid opt-grid--3">';
-      D.categories.forEach(function (c) {
-        var sel = state.services.indexOf(c.id) > -1;
-        html += '<button type="button" class="opt' + (sel ? ' is-selected' : '') + '" data-service="' + c.id + '" aria-pressed="' + sel + '" role="checkbox">' +
-          '<span class="opt-desc">' + esc(c.quizDesc) + '</span>' +
-          '<span class="opt-title">' + esc(c.name) + '</span>' +
-          '<span class="opt-check" aria-hidden="true">✓</span>' +
-          '</button>';
-      });
-      html += '</div>';
-      updateBar();
-    }
-
-    if (state.step === 3) {
-      html += '<h3 class="quiz-q">What kind of day?</h3>';
-      html += '<p class="quiz-sub">The level decides which rooms we pick. Prices come from each salon.</p>';
-      html += '<div class="opt-grid">';
-      var budgets = ['u100', 'b200', 'b350', 'plus'].map(function (k) {
-        return [k, BUDGETS[k].label, BUDGETS[k].line];
-      });
-      budgets.forEach(function (b, i) {
-        var sel = state.budget === b[0];
-        html += '<button type="button" class="opt' + (sel ? ' is-selected' : '') + '" data-budget="' + b[0] + '" aria-pressed="' + sel + '">' +
-          '<span class="opt-num">' + ROMAN[i] + '</span>' +
-          '<span class="opt-title">' + esc(b[1]) + '</span>' +
-          '<span class="opt-desc">' + esc(b[2]) + '</span>' +
-          '</button>';
-      });
-      html += '</div>';
-    }
-
-    if (state.step === 4) {
-      html += '<h3 class="quiz-q">How fast, and how much Korean?</h3>';
-      html += '<p class="quiz-sub">Pace sets the start time. Korean changes how the DMs read.</p>';
-
-      html += '<div class="quiz-group"><span class="quiz-group-label">Pace</span><div class="seg">';
-      [['slow', 'Slow & pretty', 'Late start, long gaps'],
-       ['balanced', 'Balanced', 'Morning start, real lunch'],
-       ['packed', 'Packed glow-up', 'Everything, tight']].forEach(function (p) {
-        var sel = state.pace === p[0];
-        html += '<button type="button" class="opt' + (sel ? ' is-selected' : '') + '" data-pace="' + p[0] + '" aria-pressed="' + sel + '">' +
-          '<span class="opt-title">' + p[1] + '</span><span class="opt-desc">' + p[2] + '</span></button>';
-      });
-      html += '</div></div>';
-
-      html += '<div class="quiz-group"><span class="quiz-group-label">Korean comfort</span><div class="seg">';
-      [['none', 'No Korean at all', 'English replies, please'],
-       ['little', 'A little Korean', 'Slow, simple replies'],
-       ['comfortable', 'Comfortable in Korean', 'No translation needed']].forEach(function (p) {
-        var sel = state.comfort === p[0];
-        html += '<button type="button" class="opt' + (sel ? ' is-selected' : '') + '" data-comfort="' + p[0] + '" aria-pressed="' + sel + '">' +
-          '<span class="opt-title">' + p[1] + '</span><span class="opt-desc">' + p[2] + '</span></button>';
-      });
-      html += '</div></div>';
-
-      var ready = state.pace && state.comfort;
-      html += '<div class="quiz-submit"><button type="button" class="btn btn-dark" id="quiz-build"' + (ready ? '' : ' disabled') + '>Build my Glow Day →</button></div>';
-    }
-
-    quizStage.innerHTML = html;
-  }
-
-  function updateBar() {
-    var n = state.services.length;
-    quizBarCount.textContent = n === 0 ? 'Pick at least two' : n + ' selected · up to 5';
-    quizContinue.disabled = n < 2;
-  }
-
-  function goStep(n) {
-    state.step = n;
-    save();
-    renderQuiz();
-    if (n === 1) $('#quiz').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  quizStage.addEventListener('click', function (e) {
-    var btn = e.target.closest('button');
-    if (!btn) return;
-    var hood = btn.getAttribute('data-hood');
-    var svc = btn.getAttribute('data-service');
-    var bud = btn.getAttribute('data-budget');
-    var pace = btn.getAttribute('data-pace');
-    var comfort = btn.getAttribute('data-comfort');
-
-    if (hood) {
-      state.hood = hood; state.step = 2; save(); track('quiz_start', { hood: hood });
-      renderQuiz();
-      return;
-    }
-    if (svc) {
-      var i = state.services.indexOf(svc);
-      if (i > -1) state.services.splice(i, 1);
-      else if (state.services.length < 5) state.services.push(svc);
-      else { toast('Five is the maximum — remove one to add another.'); return; }
-      save(); renderQuiz();
-      return;
-    }
-    if (bud) {
-      state.budget = bud; state.step = 4; save(); track('quiz_step', { step: 3, budget: bud });
-      renderQuiz();
-      return;
-    }
-    if (pace) {
-      state.pace = pace; save();
-      if (state.comfort) track('quiz_step', { step: 4 });
-      renderQuiz(); return;
-    }
-    if (comfort) {
-      state.comfort = comfort; save();
-      if (state.pace) track('quiz_step', { step: 4 });
-      renderQuiz(); return;
-    }
-    if (btn.id === 'quiz-build') build();
-  });
-
-  quizContinue.addEventListener('click', function () {
-    if (state.services.length < 2) return;
-    track('quiz_step', { step: 2, services: state.services.slice() });
-    state.step = 3; save(); renderQuiz();
-  });
-
-  quizBack.addEventListener('click', function () {
-    if (state.step > 1) goStep(state.step - 1);
-  });
-
-  /* ── plan engine ─────────────────────────────────────────────────────── */
-  function computePlan() {
-    var hood = hoodOf(state.hood);
-    var pace = PACES[state.pace] || PACES.balanced;
-    var budget = BUDGETS[state.budget] || BUDGETS.b200;
-    var cats = ORDER.filter(function (c) { return state.services.indexOf(c) > -1; });
-    var booking = cats.filter(function (c) { return c !== 'oliveyoung'; });
-    var hasLunch = cats.length >= 3;
-
-    // choose one venue per booking category, best fit inside the budget
-    var lists = booking.map(function (cat) {
-      var priced = venuesOf(state.hood, cat).filter(function (v) { return !!v.price; });
-      return priced.length ? priced : venuesOf(state.hood, cat);
-    });
-    var combos = [[]];
-    lists.forEach(function (list) {
-      var next = [];
-      combos.forEach(function (cmb) { list.forEach(function (v) { next.push(cmb.concat([v])); }); });
-      combos = next;
-    });
-
-    var fixedMid = (hasLunch ? LUNCH.mid : 0) + (cats.indexOf('oliveyoung') > -1 ? OY.mid : 0);
-    function midOf(cmb) {
-      return cmb.reduce(function (s, v) { var p = priceRange(v); return s + (p ? (p.low + p.high) / 2 : 0); }, fixedMid);
-    }
-    var chosen;
-    if (budget.max) {
-      var capKrw = budget.max * RATE;
-      var under = combos.filter(function (cmb) { return midOf(cmb) <= capKrw; });
-      if (under.length) {
-        chosen = under.reduce(function (a, b) { return midOf(b) > midOf(a) ? b : a; });
-      } else {
-        chosen = combos.reduce(function (a, b) { return midOf(b) < midOf(a) ? b : a; });
-      }
-    } else {
-      chosen = combos.reduce(function (a, b) { return midOf(b) > midOf(a) ? b : a; });
-    }
-
-    // sequence
-    var seq = [];
-    ['color', 'headspa', 'nails'].forEach(function (c) { if (cats.indexOf(c) > -1) seq.push({ type: 'service', cat: c }); });
-    if (hasLunch) seq.push({ type: 'break' });
-    ['oliveyoung', 'makeup', 'photo'].forEach(function (c) { if (cats.indexOf(c) > -1) seq.push({ type: 'service', cat: c }); });
-
-    var cursor = pace.start;
-    var stops = [];
-    seq.forEach(function (item, idx) {
-      var isBreak = item.type === 'break';
-      var cat = isBreak ? null : catOf(item.cat);
-      var dur = isBreak ? pace.brk : cat.duration;
-      var venue = isBreak ? null : chosen.filter(function (v) { return v.cat === item.cat && v.hood === state.hood; })[0] || null;
-      if (!isBreak && !venue) venue = venuesOf(state.hood, item.cat)[0] || null;
-      var stop = {
-        type: isBreak ? 'break' : 'service',
-        cat: isBreak ? null : cat,
-        title: isBreak ? LUNCH.label : cat.name,
-        why: isBreak ? pace.line : cat.why,
-        tip: isBreak ? 'Sit down properly. The afternoon is the long half.' : cat.tip,
-        dur: dur,
-        start: cursor,
-        end: cursor + dur,
-        venue: venue,
-        venues: isBreak ? [] : venuesOf(state.hood, item.cat)
-      };
-      cursor = stop.end;
-      if (idx < seq.length - 1) cursor += pace.buffer;
-      stops.push(stop);
-    });
-
-    // no totals are shown; the cap only decides how the choice is worded
-    var cap = budget.max;
-    var fits = !cap || midOf(chosen) <= cap * RATE;
-    var check;
-    if (!cap) {
-      check = 'No limit: the top room in each neighbourhood. The quote in your DM is the real number.';
-    } else if (fits) {
-      check = 'Rooms picked for a ' + budget.label + ' day. Course length and add-ons move the price, so the quote in your DM is the real number.';
-    } else {
-      check = 'The closest rooms to a ' + budget.label + ' day — the shorter course keeps it there. The quote in your DM is the real number.';
-    }
-
-    var strip = stops.filter(function (s) { return s.type === 'service'; });
-
-    return {
-      hood: hood, pace: pace, budget: budget, cats: cats, stops: stops,
-      startMin: stops.length ? stops[0].start : pace.start,
-      endMin: stops.length ? stops[stops.length - 1].end : pace.start,
-      fits: fits, check: check,
-      bookingStops: strip.length,
-      serviceStops: strip
-    };
-  }
-
-  /* ── plan render ─────────────────────────────────────────────────────── */
-  var lastPlan = null;
-  var plan = null;
-
-  function build() {
-    if (state.services.length < 2 || !state.hood || !state.budget || !state.pace || !state.comfort) {
-      toast('One answer is still missing.');
-      return;
-    }
-    state.completed = true;
-    save();
-    plan = computePlan();
-    lastPlan = plan;
-    renderPlan();
-    rememberUrl();
-    var sec = $('#plan');
-    sec.hidden = false;
-    track('plan_built', {
-      hood: state.hood, services: state.services.slice(), budget: state.budget,
-      pace: state.pace, comfort: state.comfort, stops: plan.bookingStops
-    });
-    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function venueCardHtml(v, showKorean) {
-    var card = showKorean ? D.cards.filter(function (c) { return c.cat === v.cat; })[0] : null;
-    var idx = D.venues.indexOf(v);
-    var links = '<span class="venue-meta">' + esc(v.station) + '</span>' +
-      '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="map_clicked" data-kind="google" data-venue="' + idx + '">Maps</a>' +
-      '<a class="venue-link" href="' + naverUrl(v) + '" target="_blank" rel="noopener" data-track="map_clicked" data-kind="naver" data-venue="' + idx + '">Naver Map</a>';
-    if (v.ig) {
-      links += '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="instagram" data-venue="' + idx + '">@' + esc(v.ig) + '</a>';
-    } else {
-      links += '<span class="venue-tag">Instagram unconfirmed</span>';
-    }
-    if (v.bookingUrl) {
-      links += '<a class="venue-link" href="' + esc(v.bookingUrl) + '" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="booking" data-venue="' + idx + '">Book</a>';
-    }
-    links += '<button type="button" class="venue-link--btn" data-driver="' + idx + '">Show driver</button>';
-    return '<div class="venue">' +
-      '<div class="venue-top"><p class="venue-name">' + esc(v.name) + '</p>' +
-      (card ? '<button type="button" class="venue-card-btn" data-card="' + card.id + '">Show in Korean</button>' : '') +
-      '</div>' +
-      '<div class="venue-links">' + links + '</div>' +
-      '</div>';
-  }
-
-  function stopHtml(stop, idx, previewCats) {
-    var locked = !state.unlocked && previewCats && previewCats.indexOf(stop.cat && stop.cat.id) === -1 && stop.type === 'service';
-    var priceLabel = stop.type === 'break'
-      ? 'Own expense'
-      : (stop.cat && stop.cat.id === 'oliveyoung' ? 'Own purchase' : 'Price in DM');
-
-    var body = '<p class="stop-why">' + esc(stop.why) + '</p>';
-    if (stop.type !== 'break') body += '<p class="stop-tip"><b>Tip</b>' + esc(stop.tip) + '</p>';
-
-    if (stop.type === 'service' && stop.venues.length) {
-      if (locked) {
-        body += '<div class="stop-locked"><span class="lock-pill">Locked</span>' +
-          '<span><b>' + stop.venues.length + ' salons</b> · in the full kit</span>' +
-          '<a class="lock-cta" href="#unlock-email">Unlock ↑</a></div>';
-      } else {
-        body += '<div class="stop-venues">' + stop.venues.slice(0, 2).map(function (v) { return venueCardHtml(v, true); }).join('') + '</div>';
-        if (state.unlocked) {
-          var pick = stop.venue || stop.venues[0];
-          body += '<div class="stop-actions">' +
-            '<button class="stop-dm" type="button" data-copy-dm="' + stop.cat.id + '">Copy Korean DM</button>' +
-            bookActionsHtml(pick) +
-            '</div>';
-        }
-      }
-    }
-
-    return '<div class="stop' + (stop.type === 'break' ? ' stop--break' : '') + '">' +
-      '<div class="stop-time"><b>' + hhmm(stop.start) + '</b><span>' + stop.dur + ' min</span></div>' +
-      '<div class="stop-main"><div class="stop-head"><h3 class="stop-title">' + esc(stop.title) + '</h3>' +
-      '<span class="stop-price-pill">' + priceLabel + '</span></div>' + body + '</div>' +
-      '</div>';
-  }
-
-  function renderPlan() {
-    if (!plan) return;
-    var hood = plan.hood;
-    var previewCats = plan.serviceStops.slice(0, 2).map(function (s) { return s.cat.id; });
-    var previewCards = D.cards.filter(function (c) { return previewCats.indexOf(c.cat) > -1; }).slice(0, 2);
-
-    var pills = '<span class="pill pill--strong">' + hhmm(plan.startMin) + ' — ' + hhmm(plan.endMin) + '</span>' +
-      '<span class="pill">' + esc(plan.budget.label) + '</span>' +
-      '<span class="pill">' + plan.bookingStops + ' stops</span>' +
-      '<span class="pill pill--rose">' + esc(COMFORT[state.comfort].pill) + '</span>' +
-      '<span class="pill">' + esc(hood.station) + '</span>';
-
-    var html = '<div class="plan-hero">' +
-      '<p class="eyebrow">' + (state.unlocked ? 'Your Glow Day' : 'Free preview') + ' · ' + esc(hood.short) + ' · ' + esc(plan.pace.label) + '</p>' +
-      '<h2 class="plan-title">One day in <em>' + esc(hood.short) + '</em>.</h2>' +
-      '<div class="pills plan-pills">' + pills + '</div>' +
-      '<div class="plan-share">' +
-        '<button class="btn btn-cream btn-sm" type="button" id="share-plan">Share itinerary</button>' +
-        '<span class="plan-share-note">Copies a link to this exact day.</span>' +
-      '</div>';
-
-    if (!state.unlocked) {
-      html += '<form class="unlock-form" id="unlock-form" novalidate>' +
-        '<label class="sr-only" for="unlock-email" hidden>Email</label>' +
-        '<input id="unlock-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>' +
-        '<button class="btn btn-rose" type="submit">Unlock — free</button>' +
-        '</form>' +
-        '<p class="plan-fine">Every salon, the DM builder and 8 cards · free in beta.</p>' +
-        '<button class="link-btn" type="button" id="dm-message-copy">Prefer Instagram? DM @glowdayseoul</button>';
-    } else {
-      html += '<div class="plan-cta">' +
-        '<a class="btn btn-rose" href="#kit-dm">Copy the Korean DMs</a>' +
-        '<button class="btn btn-ghost-cream" type="button" id="copy-plan">Copy the plan</button>' +
-        '</div>' +
-        '<p class="plan-fine">Prices are quoted by each salon in your DM · you pay them directly.</p>';
-    }
-    html += '</div>';
-
-    html += '<div class="timeline">';
-    plan.stops.forEach(function (s, i) { html += stopHtml(s, i, previewCats); });
-    html += '<p class="timeline-hint">Google Maps for pins · Naver Map for walking in Seoul.</p>';
-    html += '</div>';
-
-    // Olive Young notes
-    html += '<div class="oy-block"><h3>Olive Young, the short version</h3><ul class="oy-list">' +
-      D.oliveYoungTips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
-
-    if (!state.unlocked) {
-      html += '<div class="kit">' +
-        '<div class="kit-head"><h3>Two of your show-this cards</h3><p>Tap to enlarge</p></div>' +
-        '<div class="card-grid">' + previewCards.map(kcardHtml).join('') + '</div>' +
-        '</div>';
-    } else {
-      html += '<div class="kit">' +
-        '<div class="kit-head"><h3>Your full Glow Day kit</h3><p>' + plan.bookingStops + ' stops · ' + esc(hood.short) + '</p></div>' +
-        dmSectionHtml() +
-        '<div class="kit-head" style="margin-top:22px"><h3>Show this in the chair</h3><p>8 cards · tap to enlarge</p></div>' +
-        '<div class="card-grid card-grid--4">' + D.cards.map(kcardHtml).join('') + '</div>' +
-        '<div class="kit-cols">' +
-          '<div class="panel"><h4>Booking checklist</h4><div class="check-list">' + checklistHtml() + '</div></div>' +
-          '<div class="panel"><h4>Before the day</h4><ul>' + D.prepTips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' +
-        '</div>' +
-        '<div class="kit-actions">' +
-          '<button class="btn btn-ghost" type="button" id="print-plan">Print / save as PDF</button>' +
-          '<button class="btn btn-ghost" type="button" id="restart">Start over</button>' +
-        '</div>' +
-        '</div>';
-    }
-
-    $('#plan-body').innerHTML = html;
-    bindPlan();
-  }
-
-  function kcardHtml(card) {
-    var cat = catOf(card.cat);
-    return '<button type="button" class="kcard" data-card="' + card.id + '">' +
-      '<span class="kcard-cat">' + esc(cat.short) + '</span>' +
-      '<span class="kcard-ko" data-ko>' + esc(card.ko) + '</span>' +
-      '<span class="kcard-en">' + esc(card.en) + '</span>' +
-      '<span class="kcard-hint">Tap to enlarge</span>' +
-      '</button>';
-  }
-
-  function checklistHtml() {
-    return D.checklist.map(function (item, i) {
-      var done = !!state.checks['c' + i];
-      return '<label class="check-item' + (done ? ' is-done' : '') + '">' +
-        '<input type="checkbox" data-check="c' + i + '"' + (done ? ' checked' : '') + '>' +
-        '<span class="check-box" aria-hidden="true">✓</span><span>' + esc(item) + '</span></label>';
-    }).join('');
-  }
-
-  /* ── DM builder ──────────────────────────────────────────────────────── */
-  function dmDefaults() {
-    var d = state.dm || {};
-    var start = plan ? plan.serviceStops[0] : null;
-    var out = {
-      name: d.name || '',
-      date: d.date || isoDate(new Date(Date.now() + 7 * 864e5)),
-      time: d.time || (start ? hhmmInput(start.start) : '11:00'),
-      party: d.party || '1'
-    };
-    return out;
-  }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtTime(min) { return Math.floor(min / 60) + ':' + pad2(min % 60); }
   function isoDate(d) {
     var off = d.getTimezoneOffset() * 60000;
     return new Date(d.getTime() - off).toISOString().slice(0, 10);
   }
   function koDate(iso) {
-    if (!iso) return D.ko.datePlaceholder;
     var p = iso.split('-');
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    var wd = D.ko.weekdays[d.getDay()];
-    return (+p[1]) + D.ko.month + ' ' + (+p[2]) + D.ko.day + ' (' + wd + ')';
-  }
-  function enDate(iso) {
-    if (!iso) return '[date]';
-    var p = iso.split('-');
-    var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    var m = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()];
-    var wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
-    return m + ' ' + (+p[2]) + ' (' + wd + ')';
+    var wd = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+    return (+p[1]) + '월 ' + (+p[2]) + '일 (' + wd + ')';
   }
   function koTime(t) {
-    if (!t) return D.ko.timePlaceholder;
-    var p = t.split(':'), h = +p[0], min = p[1] || '00';
-    var ap = h < 12 ? D.ko.am : D.ko.pm;
+    var p = String(t || '11:00').split(':'), h = +p[0], min = p[1] || '00';
+    var ap = h < 12 ? '오전' : '오후';
     var h12 = h % 12 === 0 ? 12 : h % 12;
     return ap + ' ' + h12 + ':' + min;
-  }
-  function enTime(t) {
-    if (!t) return '[time]';
-    var p = t.split(':'), h = +p[0], min = p[1] || '00';
-    var ap = h < 12 ? 'am' : 'pm';
-    var h12 = h % 12 === 0 ? 12 : h % 12;
-    return h12 + ':' + min + ' ' + ap;
   }
   function fill(str, map) {
     return String(str).replace(/\{(\w+)\}/g, function (m, k) { return map[k] != null ? map[k] : m; });
   }
-  function dmFor(stop, form) {
-    var tpl = D.dm[stop.cat.id];
-    var tail = D.comfortTail[state.comfort] || D.comfortTail.none;
-    var name = form.name.trim() || '○○○';
-    var party = String(form.party || '1');
-    var koMap = { venue: stop.venue ? stop.venue.ko : '', venueEn: stop.venue ? stop.venue.name : '', name: name, date: koDate(form.date), time: koTime(form.time), party: party };
-    var enMap = { venue: stop.venue ? stop.venue.ko : '', venueEn: stop.venue ? stop.venue.name : '', name: name, date: enDate(form.date), time: enTime(form.time), party: party + (party === '1' ? ' person' : ' people') };
-    return {
-      ko: fill(tpl.ko, koMap) + fill(tail.ko, koMap),
-      en: fill(tpl.en, enMap) + (tail.en ? ' ' + fill(tail.en, enMap) : '')
-    };
+  function naverUrl(shop) {
+    var hood = HOOD[shop.hood];
+    return 'https://map.naver.com/p/search/' + encodeURIComponent(shop.ko + ' ' + (hood ? hood.ko : ''));
+  }
+  function catIconHtml(catId) {
+    return CAT_ICON[catId] || CAT_ICON.color;
+  }
+  function rateHtml(shop, withCount) {
+    if (shop.rating == null) return '';
+    var s = '<span class="rate"><span class="star" aria-hidden="true">★</span> ' + esc(shop.rating.toFixed(1));
+    if (withCount && shop.review_count != null) s += ' <span class="rate-count">(' + esc(fmtNum(shop.review_count)) + ')</span>';
+    return s + '</span>';
+  }
+  function enTagHtml(shop) {
+    return shop.en_ok ? '<span class="en-tag">' + esc(T('EN')) + '</span>' : '';
+  }
+  function tagsHtml(shop, withCount) {
+    var parts = [];
+    var r = rateHtml(shop, withCount);
+    if (r) parts.push(r);
+    var e = enTagHtml(shop);
+    if (e) parts.push(e);
+    return parts.join('<span class="tag-dot">·</span>');
+  }
+  function fmtNum(n) {
+    try { return Number(n).toLocaleString('en-US'); } catch (e) { return String(n); }
+  }
+  function fmtDur(mins) {
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (LANG === 'ko') return h + '시간' + (m ? ' ' + m + '분' : '');
+    if (LANG === 'zh') return h + '小时' + (m ? m + '分钟' : '');
+    if (LANG === 'ja') return h + '時間' + (m ? m + '分' : '');
+    return h + ' h' + (m ? ' ' + m + ' min' : '');
+  }
+  function dmFor(shop, timeStr, party) {
+    var tpl = D.dm && D.dm[shop.cat];
+    if (!tpl) return '';
+    var dateIso = isoDate(new Date(Date.now() + 7 * 864e5));
+    var time = timeStr || stopTimeFor(currentStops(), shop.cat);
+    var koMap = { venue: shop.ko, venueEn: shop.name, name: '[이름]', date: koDate(dateIso), time: koTime(time), party: String(party || 1) };
+    var tail = (D.comfortTail && D.comfortTail.none) ? D.comfortTail.none.ko : '';
+    return fill(tpl.ko, koMap) + fill(tail, koMap);
   }
 
-  function dmSectionHtml() {
-    var form = dmDefaults();
-    var stops = plan.serviceStops.filter(function (s) { return s.cat.id !== 'oliveyoung'; });
-    var html = '<div class="dm" id="kit-dm">' +
-      '<div class="kit-head" style="margin-bottom:12px"><h3>Your booking messages</h3><p>Korean · English below</p></div>' +
-      '<div class="dm-form">' +
-        '<div class="field"><label for="dm-name">Name on the booking</label><input id="dm-name" type="text" placeholder="e.g. Hannah" value="' + esc(form.name) + '"></div>' +
-        '<div class="field"><label for="dm-date">Date</label><input id="dm-date" type="date" value="' + esc(form.date) + '"></div>' +
-        '<div class="field"><label for="dm-time">Time</label><input id="dm-time" type="time" value="' + esc(form.time) + '"></div>' +
-        '<div class="field"><label for="dm-party">Party</label><select id="dm-party">' +
-          [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (String(n) === String(form.party) ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
-        '</select></div>' +
-      '</div>' +
-      '<div class="dm-cards">';
-
-    stops.forEach(function (stop) {
-      var m = dmFor(stop, form);
-      html += '<div class="dm-card">' +
-        '<div class="dm-card-head"><h4>' + esc(stop.cat.short) + ' · ' + esc(stop.venue ? stop.venue.name : '') + '</h4>' +
-        '<div class="dm-card-actions"><button class="dm-copy" type="button" data-copy-dm="' + stop.cat.id + '">Copy</button>' + bookActionsHtml(stop.venue) + '</div></div>' +
-        '<div class="dm-body"><p class="dm-ko" data-ko data-dm-ko="' + stop.cat.id + '">' + esc(m.ko) + '</p>' +
-        '<p class="dm-en" data-dm-en="' + stop.cat.id + '">' + esc(m.en) + '</p></div>' +
-        '</div>';
-    });
-
-    html += '</div></div>';
-    return html;
-  }
-
-  function refreshDm() {
-    if (!plan) return;
-    var form = readDmForm();
-    state.dm = { name: form.name, date: form.date, time: form.time, party: form.party };
-    save();
-    plan.serviceStops.forEach(function (stop) {
-      if (stop.cat.id === 'oliveyoung') return;
-      var m = dmFor(stop, form);
-      var ko = $('[data-dm-ko="' + stop.cat.id + '"]');
-      var en = $('[data-dm-en="' + stop.cat.id + '"]');
-      if (ko) ko.textContent = m.ko;
-      if (en) en.textContent = m.en;
-    });
-  }
-  function readDmForm() {
-    return {
-      name: ($('#dm-name') && $('#dm-name').value) || '',
-      date: ($('#dm-date') && $('#dm-date').value) || '',
-      time: ($('#dm-time') && $('#dm-time').value) || '',
-      party: ($('#dm-party') && $('#dm-party').value) || '1'
-    };
-  }
-
-  /* ── plan bindings ───────────────────────────────────────────────────── */
-  function bindPlan() {
-    var form = $('#unlock-form');
-    if (form) {
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var input = $('#unlock-email');
-        var val = (input.value || '').trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
-          input.focus();
-          toast('That email address looks incomplete.');
-          return;
-        }
-        state.email = val;
-        unlock('email');
-      });
-    }
-    var dmBtn = $('#dm-message-copy');
-    if (dmBtn) {
-      dmBtn.addEventListener('click', function () {
-        var msg = 'Hi! I built a Glow Day in ' + plan.hood.short + ' (' + state.services.length + ' stops). Could you send me the full kit?';
-        copy(msg, 'DM message copied — open Instagram and paste it.');
-        track('dm_clicked');
-      });
-    }
-    var dmInputs = $$('#dm-name, #dm-date, #dm-time, #dm-party');
-    dmInputs.forEach(function (el) { el.addEventListener('input', refreshDm); el.addEventListener('change', refreshDm); });
-
-    var copyPlan = $('#copy-plan');
-    if (copyPlan) copyPlan.addEventListener('click', function () { copy(plainPlan(), 'Plan copied.'); track('plan_copied', { hood: state.hood }); });
-    var shareBtn = $('#share-plan');
-    if (shareBtn) {
-      shareBtn.addEventListener('click', function () {
-        copy(planUrl(), 'Link copied — send it to whoever is coming.');
-        track('share_link_copied', { hood: state.hood, stops: plan.bookingStops });
-      });
-    }
-    var printBtn = $('#print-plan');
-    if (printBtn) printBtn.addEventListener('click', function () { window.print(); track('plan_print'); });
-    var restart = $('#restart');
-    if (restart) {
-      restart.addEventListener('click', function () {
-        state.step = 1; state.hood = null; state.services = []; state.budget = null;
-        state.pace = null; state.comfort = null; state.completed = false; state.checks = {};
-        save(); renderQuiz();
-        try { history.replaceState(null, '', location.pathname); } catch (e) {}
-        $('#plan').hidden = true;
-        goStep(1);
-        track('restart');
-      });
-    }
-
-    // reveal on scroll for the two preview cards
-    $$('.kcard', $('#plan-body')).forEach(function (el, i) {
-      el.style.animationDelay = (i * 40) + 'ms';
-    });
-  }
-
-  // Delegated once: the plan body is re-rendered on every unlock, so its click
-  // handler lives here rather than in bindPlan (which would stack duplicates).
-  function onPlanClick(e) {
-    var copyBtn = e.target.closest('[data-copy-dm]');
-    if (copyBtn) {
-      var id = copyBtn.getAttribute('data-copy-dm');
-      var el = $('[data-dm-ko="' + id + '"]');
-      if (el) {
-        copy(el.textContent, 'Korean message copied.');
-        var dmData = { cat: id };
-        var stop = plan && plan.serviceStops.filter(function (s) { return s.cat.id === id; })[0];
-        if (stop && stop.venue) dmData.name = stop.venue.name;
-        track('dm_copied', dmData);
-      }
-      return;
-    }
-    var tracked = e.target.closest('[data-track]');
-    if (tracked) trackLinkClick(tracked);
-
-    var chk = e.target.closest('input[data-check]');
-    if (chk) {
-      state.checks[chk.getAttribute('data-check')] = chk.checked;
-      save();
-      var label = chk.closest('.check-item');
-      if (label) label.classList.toggle('is-done', chk.checked);
-    }
-  }
-
-  function unlock(via) {
-    state.unlocked = true;
-    save();
-    plan = lastPlan || computePlan();
-    lastPlan = plan;
-    renderPlan();
-    toast(via === 'email' ? 'Unlocked — the full kit is below.' : 'Unlocked.');
-    track('kit_unlocked', { via: via });
-    var kit = $('.kit');
-    if (kit) kit.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function plainPlan() {
-    var L = [];
-    var hood = plan.hood;
-    L.push('GLOW DAY SEOUL — ' + hood.name + ' · ' + plan.pace.label + ' · ' + COMFORT[state.comfort].label);
-    L.push(hhmm(plan.startMin) + ' – ' + hhmm(plan.endMin) + ' · ' + plan.serviceStops.length + ' stops · per person');
-    L.push('');
-    plan.stops.forEach(function (s) {
-      L.push(hhmm(s.start) + '  ' + s.title + (s.venue ? ' — ' + s.venue.name + ' (' + s.venue.station + ')' : ''));
-      if (s.venue && s.venue.ig) L.push('        https://www.instagram.com/' + s.venue.ig + '/');
-      if (s.venue && s.venue.bookingUrl) L.push('        ' + s.venue.bookingUrl);
-      if (s.venue) L.push('        ' + mapsUrl(s.venue));
-      if (s.cat) {
-        var card = D.cards.filter(function (c) { return c.cat === s.cat.id; })[0];
-        if (card) L.push('        Say: ' + card.ko + ' / ' + card.en);
-      }
-    });
-    L.push('');
-    L.push('Prices: ask each salon in your booking DM — they quote before you book.');
-    L.push('Recommended picks, not partners. Checked December 2026.');
-    return L.join('\n');
-  }
-
-  /* ── show-this cards + lightbox ──────────────────────────────────────── */
-  var lightbox = $('#lightbox');
-  var lightboxInner = $('#lightbox-inner');
-
-  function openCard(id) {
-    var card = D.cards.filter(function (c) { return c.id === id; })[0];
-    if (!card) return;
-    var cat = catOf(card.cat);
-    lightboxInner.innerHTML = '<div class="showcard">' +
-      '<div class="showcard-top"><span class="showcard-label">Show this · ' + esc(cat.short) + '</span>' +
-      '<button class="showcard-close" type="button" aria-label="Close">✕</button></div>' +
-      '<div class="showcard-body"><p class="showcard-ko" data-ko>' + esc(card.ko) + '</p>' +
-      '<p class="showcard-en">' + esc(card.en) + '</p></div>' +
-      '<div class="showcard-foot"><span>Glow Day Seoul</span><span>' + esc(card.title) + '</span></div>' +
-      '</div><p class="showcard-hint">Hold the screen up to the artist — the Korean line is what they read.</p>';
-    lightbox.hidden = false;
-    document.body.style.overflow = 'hidden';
-    track('card_opened', { card: id, cat: card.cat });
-    var close = $('.showcard-close', lightboxInner);
-    if (close) close.focus();
-  }
-  function closeCard() {
-    lightbox.hidden = true;
-    lightboxInner.innerHTML = '';
-    document.body.style.overflow = '';
-  }
-  lightbox.addEventListener('click', function (e) {
-    if (e.target === lightbox || e.target.closest('.showcard-close')) closeCard();
-  });
-
-  /* ── taxi card: the one screen you hand to a driver ──────────────────── */
-  var driverEl = $('#driver');
-  var driverInner = $('#driver-inner');
-  var wakeLock = null;
-
-  // long Korean names get a smaller line so nothing ever runs off the screen
-  function driverSize(ko) {
-    var n = String(ko).replace(/\s/g, '').length;
-    return n <= 4 ? 'is-xl' : (n <= 6 ? 'is-lg' : 'is-md');
-  }
-
-  function openDriver(idx) {
-    var v = D.venues[+idx];
-    if (!v) return;
-    var hood = hoodOf(v.hood);
-    driverInner.innerHTML =
-      '<p class="driver-lead" data-ko>' + esc(D.ko.driver.lead) + '</p>' +
-      '<p class="driver-ko ' + driverSize(v.ko) + '" data-ko>' + esc(v.ko) + '</p>' +
-      '<p class="driver-where"><span data-ko>' + esc(hood.stationKo + ' ' + D.ko.driver.near) + '</span></p>' +
-      '<p class="driver-en">' + esc(v.name) + ' · ' + esc(hood.short) + '</p>';
-    driverEl.hidden = false;
-    document.body.style.overflow = 'hidden';
-    track('driver_card_opened', { name: v.name, hood: v.hood });
-    // move focus into the dialog without drawing a ring on a button nobody asked for
-    driverInner.focus();
-    // keep the screen awake while it lies on the passenger seat
-    if (navigator.wakeLock && navigator.wakeLock.request) {
-      navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }, function () {});
-    }
-  }
-  function closeDriver() {
-    if (!driverEl) return;
-    driverEl.hidden = true;
-    driverInner.innerHTML = '';
-    document.body.style.overflow = '';
-    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
-  }
-  if (driverEl) {
-    driverEl.addEventListener('click', function (e) {
-      if (e.target === driverEl || e.target.closest('#driver-close')) closeDriver();
-    });
-  }
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    if (!lightbox.hidden) closeCard();
-    else if (driverEl && !driverEl.hidden) closeDriver();
-  });
-
-  document.addEventListener('click', function (e) {
-    var cardBtn = e.target.closest('[data-card]');
-    if (cardBtn) { e.preventDefault(); openCard(cardBtn.getAttribute('data-card')); return; }
-    var drvBtn = e.target.closest('[data-driver]');
-    if (drvBtn) { e.preventDefault(); openDriver(drvBtn.getAttribute('data-driver')); }
-  });
-
-  /* ── picks ───────────────────────────────────────────────────────────── */
-  var picksHood = 'all', picksCat = 'all';
-  var picksGrid = $('#picks-grid');
-  var picksHoods = $('#picks-hoods');
-  var picksCats = $('#picks-cats');
-
-  function renderFilters() {
-    var h = '<button class="filter' + (picksHood === 'all' ? ' is-active' : '') + '" data-filter-hood="all">All</button>';
-    D.neighborhoods.forEach(function (n) {
-      h += '<button class="filter' + (picksHood === n.id ? ' is-active' : '') + '" data-filter-hood="' + n.id + '">' + esc(n.short) + '</button>';
-    });
-    picksHoods.innerHTML = h;
-
-    var c = '<button class="filter' + (picksCat === 'all' ? ' is-active' : '') + '" data-filter-cat="all">All treatments</button>';
-    D.categories.filter(function (x) { return x.id !== 'oliveyoung'; }).forEach(function (x) {
-      c += '<button class="filter' + (picksCat === x.id ? ' is-active' : '') + '" data-filter-cat="' + x.id + '">' + esc(x.short) + '</button>';
-    });
-    picksCats.innerHTML = c;
-  }
-
-  function renderPicks() {
-    var list = D.venues.filter(function (v) {
-      return (picksHood === 'all' || v.hood === picksHood) && (picksCat === 'all' || v.cat === picksCat);
-    });
-    picksGrid.innerHTML = list.map(function (v) {
-      var cat = catOf(v.cat);
-      var idx = D.venues.indexOf(v);
-      return '<article class="pick">' +
-        '<p class="pick-cat">' + esc(cat.short) + ' · ' + esc(hoodOf(v.hood).short) + '</p>' +
-        '<div class="pick-top"><h3>' + esc(v.name) + '</h3><span class="pick-en">EN OK</span></div>' +
-        '<p class="pick-station">' + esc(v.station) + '</p>' +
-        '<p class="pick-hook">' + esc(v.note) + '</p>' +
-        '<div class="pick-links">' +
-          '<a class="venue-link" href="' + mapsUrl(v) + '" target="_blank" rel="noopener" data-track="map_clicked" data-kind="google" data-venue="' + idx + '">Google Maps</a>' +
-          '<a class="venue-link" href="' + naverUrl(v) + '" target="_blank" rel="noopener" data-track="map_clicked" data-kind="naver" data-venue="' + idx + '">Naver Map</a>' +
-          (v.ig
-            ? '<a class="venue-link" href="https://www.instagram.com/' + encodeURIComponent(v.ig) + '/" target="_blank" rel="noopener" data-track="salon_link_clicked" data-kind="instagram" data-venue="' + idx + '">@' + esc(v.ig) + '</a>'
-            : '<span class="venue-tag">Instagram unconfirmed</span>') +
-          '<span class="venue-tag">Price in DM</span>' +
-          '<button type="button" class="venue-link--btn" data-driver="' + idx + '">Show driver</button>' +
-        '</div>' +
-        '</article>';
-    }).join('');
-  }
-
-  if (picksHoods) {
-    picksHoods.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-filter-hood]');
-      if (!b) return;
-      picksHood = b.getAttribute('data-filter-hood');
-      renderFilters(); renderPicks();
-    });
-    picksCats.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-filter-cat]');
-      if (!b) return;
-      picksCat = b.getAttribute('data-filter-cat');
-      renderFilters(); renderPicks();
-    });
-    picksGrid.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-track]');
-      if (t) trackLinkClick(t);
-    });
-  }
-
-  /* ── copy / toast ────────────────────────────────────────────────────── */
+  /* ── toast + clipboard ───────────────────────────────────────────────── */
   var toastEl = $('#toast');
   var toastTimer = null;
   function toast(msg) {
+    if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.hidden = false;
+    toastEl.style.animation = 'none';
+    void toastEl.offsetWidth;
+    toastEl.style.animation = '';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2600);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3400);
   }
   function copy(text, okMsg) {
-    function done() { toast(okMsg || 'Copied.'); }
+    function done() { toast(okMsg || T('Copied.')); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, fallback);
     } else fallback();
@@ -1055,44 +483,1332 @@
       var ta = document.createElement('textarea');
       ta.value = text;
       ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
+      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { toast('Select the text and copy it manually.'); }
+      try { document.execCommand('copy'); done(); } catch (e) { toast(T('Select the text and copy it manually.')); }
       document.body.removeChild(ta);
     }
   }
 
-  /* ── boot ────────────────────────────────────────────────────────────── */
+  /* ── route builder ───────────────────────────────────────────────────── */
+  /* Walk 15 min between stops; a 60-minute break (lunch / café) slots in
+     before the third stop. Three modules → 10:00, 11:30, 13:30. */
+  function gapsFor(n) {
+    var g = [];
+    for (var i = 0; i < n - 1; i++) g.push(i === 1 ? GAP_BREAK : GAP_WALK);
+    return g;
+  }
+  function currentStops() {
+    var cats = activeModIds();
+    var gaps = gapsFor(cats.length);
+    var t = START_MIN, stops = [];
+    for (var i = 0; i < cats.length; i++) {
+      if (i > 0) t += gaps[i - 1];
+      var catId = cats[i], d = catDur(catId);
+      var shop = slotShopFor(state.hood, catId);
+      if (!shop) continue;
+      stops.push({ catId: catId, shop: shop, start: t, end: t + d, dur: d });
+      t += d;
+    }
+    return stops;
+  }
+  function routeTotals(stops) {
+    if (!stops.length) return { stops: 0, mins: 0, range: '' };
+    var last = stops[stops.length - 1];
+    return {
+      stops: stops.length,
+      mins: last.end - stops[0].start,
+      range: fmtTime(stops[0].start) + ' – ' + fmtTime(last.end)
+    };
+  }
+  function stopTimeFor(stops, catId) {
+    for (var i = 0; i < stops.length; i++) if (stops[i].catId === catId) return fmtTime(stops[i].start);
+    return fmtTime(START_MIN);
+  }
+  function allDmsText(stops) {
+    var parts = [];
+    var n = 0;
+    stops.forEach(function (st) {
+      if (!st.shop) return;
+      n++;
+      parts.push(n + '. ' + st.shop.name + ' · ' + fmtTime(st.start) + '\n' + dmFor(st.shop, fmtTime(st.start), 1));
+    });
+    return parts.join('\n\n');
+  }
+  function inPlan(shop) {
+    if (!shop || !state.planSaved) return false;
+    if (state.mods.indexOf(shop.cat) < 0) return false;
+    var cur = slotShopFor(state.hood, shop.cat);
+    return !!cur && cur.id === shop.id;
+  }
+
+  /* ── splash + language switch DOM ────────────────────────────────────── */
+  var splashEl = $('#splash'), splashLine = $('#splash-line');
+  var langSwitch = $('#lang-switch'), langBtn = $('#lang-btn'), langMenu = $('#lang-menu'), langCurrent = $('#lang-current');
+  var splashState = { visible: false, timer: null, outTimer: null };
+
+  /* ── DOM refs ────────────────────────────────────────────────────────── */
+  var siteHead = $('#site-head');
+  var brandBtn = $('#brand-btn');
+  var views = {
+    home: $('#view-home'), search: $('#view-search'),
+    plan: $('#view-plan'), settings: $('#view-settings')
+  };
+  var tabbar = $('#tabbar');
+  var tabButtons = $$('.tab');
+
+  var homeHoods = $('#home-hoods'), homeMods = $('#home-mods'), homeSoon = $('#home-soon');
+  var hoodNote = $('#hood-note');
+  var routeList = $('#route-list'), routeSummary = $('#route-summary'), routeEmpty = $('#route-empty');
+  var savePlan = $('#save-plan'), savePlanLabel = $('#save-plan-label');
+
+  var searchInput = $('#search-input'), searchClear = $('#search-clear');
+  var searchSub = $('#search-sub'), searchHoods = $('#search-hoods'), searchCats = $('#search-cats');
+  var searchCount = $('#search-count'), searchFilter = $('#search-filter'), searchFilterLabel = $('#search-filter-label');
+  var searchList = $('#search-list'), searchEmpty = $('#search-empty'), searchReset = $('#search-reset');
+
+  var planKicker = $('#plan-kicker'), planRange = $('#plan-range');
+  var planList = $('#plan-list'), planEmpty = $('#plan-empty'), planCta = $('#plan-cta');
+  var planGoHome = $('#plan-go-home');
+  var copyAll = $('#copy-all'), copyAllLabel = $('#copy-all-label'), openTaxiBtn = $('#open-taxi');
+
+  var setLangs = $('#set-langs'), replaySplashBtn = $('#replay-splash');
+
+  var pdpBackdrop = $('#pdp-backdrop'), pdpSheet = $('#pdp-sheet'), pdpBody = $('#pdp-body'), pdpClose = $('#pdp-close');
+  var pickBackdrop = $('#pick-backdrop'), pickSheet = $('#pick-sheet'), pickList = $('#pick-list');
+  var pickTitle = $('#pick-title'), pickSub = $('#pick-sub'), pickClose = $('#pick-close'), pickShuffle = $('#pick-shuffle');
+  var taxiBackdrop = $('#taxi-backdrop'), taxiSheet = $('#taxi-sheet'), taxiStops = $('#taxi-stops'), taxiCard = $('#taxi-card');
+  var taxiClose = $('#taxi-close');
+  var optBackdrop = $('#opt-backdrop'), optSheet = $('#opt-sheet'), optClose = $('#opt-close');
+  var optFlags = $('#opt-flags'), optSort = $('#opt-sort'), optApply = $('#opt-apply');
+  var infoBackdrop = $('#info-backdrop'), infoSheet = $('#info-sheet'), infoBody = $('#info-body'), infoClose = $('#info-close');
+  var catBackdrop = $('#cat-backdrop'), catSheet = $('#cat-sheet'), catList = $('#cat-list');
+  var catKicker = $('#cat-kicker'), catTitle = $('#cat-title'), catSub = $('#cat-sub'), catNote = $('#cat-note');
+  var catSorts = $('#cat-sorts'), catSearch = $('#cat-search'), catSearchClear = $('#cat-search-clear');
+  var catClose = $('#cat-close'), catEmpty = $('#cat-empty');
+
+  var lastFocus = null;
+
+  /* ══ HOME — modular route builder ══════════════════════════════════════ */
+  /* Region rail — one horizontally scrolling row of sky-tinted pills
+     (All Seoul → four KV neighbourhoods → focused areas → expanding areas). */
+  function renderHoods() {
+    if (!homeHoods) return;
+    homeHoods.innerHTML = REGION_ORDER.filter(function (id) { return !!REGION[id]; }).map(function (id) {
+      var r = REGION[id];
+      var on = state.hood === id;
+      var label = regionName(id);
+      var n = regionDirectShops(id).length;
+      var countHtml = (r.kind === 'soon' && n === 0)
+        ? '<span class="hood-chip-n is-soon">' + esc(T('Soon')) + '</span>'
+        : '<span class="hood-chip-n">' + n + '</span>';
+      return '<button class="hood-chip' + (on ? ' is-active' : '') + (r.kind === 'soon' ? ' is-soon' : '') + '" type="button" role="radio" aria-checked="' + on + '" data-home-hood="' + esc(id) + '" aria-label="' + esc(T('{name}, {n} salons', { name: label, n: n })) + '">' +
+        '<span class="hood-chip-t">' + esc(label) + '</span>' + countHtml +
+      '</button>';
+    }).join('');
+    renderHoodNote();
+  }
+
+  function renderHoodNote() {
+    if (!hoodNote) return;
+    var r = REGION[state.hood];
+    if (!r || r.kind !== 'soon') { hoodNote.hidden = true; hoodNote.innerHTML = ''; return; }
+    var n = regionDirectShops(r.id).length;
+    var area = regionName(r.id), parent = regionName(r.parent);
+    var msg = n === 0
+      ? T('{area} is still being curated — nearby {parent} favourites fill your route for now.', { area: area, parent: parent })
+      : T('{area} is still being curated — its {n} own salons plus nearby {parent} favourites fill your route.', { area: area, parent: parent, n: n });
+    hoodNote.innerHTML = ICON_INFO + '<span>' + esc(msg) + '</span>';
+    hoodNote.hidden = false;
+  }
+
+  function renderMods() {
+    if (!homeMods) return;
+    homeMods.innerHTML = MOD_ORDER.filter(function (c) { return !!CAT[c]; }).map(function (catId) {
+      var on = state.mods.indexOf(catId) > -1;
+      var n = listForSlot(state.hood, catId).length;
+      var shop = slotShopFor(state.hood, catId);
+      var subParts = [
+        T('{n} min', { n: catDur(catId) }),
+        T(n === 1 ? '{n} salon' : '{n} salons', { n: n })
+      ];
+      if (shop) subParts.push(shopName(shop));
+      var catLabel = catShortL(catId);
+      return '<div class="mod-block' + (on ? ' is-on' : '') + '" data-mod="' + esc(catId) + '">' +
+        '<button class="mod-block-main" type="button" data-open-cat="' + esc(catId) + '" aria-haspopup="dialog" aria-label="' + esc(T('Choose a {cat} salon — {name}', { cat: catLabel, name: shop ? shopName(shop) : '' })) + '">' +
+          '<span class="mod-block-ico" aria-hidden="true">' + catIconHtml(catId) + '</span>' +
+          '<span class="mod-block-copy">' +
+            '<span class="mod-block-name">' + esc(modLabel(catId)) + '</span>' +
+            '<span class="mod-block-sub">' + esc(subParts.join(' · ')) + '</span>' +
+          '</span>' +
+          '<span class="mod-block-chev" aria-hidden="true">' + ICON_CHEV + '</span>' +
+        '</button>' +
+        '<button class="mod-block-mark" type="button" data-mod-toggle="' + esc(catId) + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(T(on ? 'Switch {cat} off' : 'Switch {cat} on', { cat: catLabel })) + '">' + (on ? ICON_CHECK_SM : ICON_PLUS) + '</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderSoon() {
+    if (!homeSoon) return;
+    homeSoon.innerHTML = SOON_MODS.map(function (m) {
+      return '<button class="mod-soon-chip" type="button" data-soon="' + esc(m.id) + '">' + esc(T(m.label)) + ' <small>' + esc(T('Soon')) + '</small></button>';
+    }).join('');
+  }
+
+  function stepHtml(st, mode) {
+    var shop = st.shop;
+    var thumb = shop.photo
+      ? '<img src="' + esc(shop.photo) + '" alt="" width="46" height="46" loading="lazy">'
+      : catIconHtml(shop.cat);
+    var r = rateHtml(shop, true);
+    var metaBits = [];
+    if (shop.station) metaBits.push(esc(stationL(shop.station)));
+    var meta = metaBits.join('') + (r ? (metaBits.length ? ' · ' : '') + r : '');
+    var actions = '<button class="step-act" type="button" data-change="' + esc(st.catId) + '" aria-label="' + esc(T('Change shop — {cat}', { cat: catShortL(st.catId) })) + '">' + ICON_SWAP + '<span>' + esc(T('Change shop')) + '</span></button>';
+    if (mode === 'plan') {
+      actions += '<button class="step-act is-dm" type="button" data-dm="' + esc(st.catId) + '">' + esc(T('Copy DM')) + '</button>' +
+        '<button class="step-act is-remove" type="button" data-remove="' + esc(st.catId) + '" aria-label="' + esc(T('Remove {name}', { name: shopName(shop) })) + '">' + esc(T('Remove')) + '</button>';
+    }
+    return '<li class="step" data-step="' + esc(st.catId) + '">' +
+      '<span class="step-rail" aria-hidden="true"><span class="step-dot"></span></span>' +
+      '<article class="step-card">' +
+        '<div class="step-top">' +
+          '<span class="step-time">' + fmtTime(st.start) + '</span>' +
+          '<span class="step-dur">' + esc(T('{n} min', { n: st.dur })) + '</span>' +
+          '<span class="step-cat">' + esc(catShortL(st.catId)) + '</span>' +
+        '</div>' +
+        '<button class="step-shop" type="button" data-open="' + esc(shop.id) + '" aria-haspopup="dialog" aria-label="' + esc(T('{name}, {cat} at {time} — open details', { name: shopName(shop), cat: catShortL(shop.cat), time: fmtTime(st.start) })) + '">' +
+          '<span class="step-thumb"' + (shop.photo ? '' : ' aria-hidden="true"') + '>' + thumb + '</span>' +
+          '<span class="step-copy">' +
+            '<span class="step-name">' + esc(shopName(shop)) + '</span>' +
+            '<span class="step-meta">' + meta + '</span>' +
+          '</span>' +
+          '<span class="step-chev" aria-hidden="true">' + ICON_CHEV + '</span>' +
+        '</button>' +
+        '<div class="step-actions">' + actions + '</div>' +
+      '</article>' +
+    '</li>';
+  }
+
+  function renderRoute() {
+    if (!routeList) return;
+    var stops = currentStops();
+    var tot = routeTotals(stops);
+    if (routeSummary) routeSummary.textContent = stops.length
+      ? T(stops.length === 1 ? '{n} stop · {range}' : '{n} stops · {range}', { n: stops.length, range: tot.range }) + ' · ' + fmtDur(tot.mins)
+      : '';
+    routeList.innerHTML = stops.map(function (st) { return stepHtml(st, 'home'); }).join('');
+    if (routeEmpty) routeEmpty.hidden = stops.length > 0;
+  }
+
+  function renderSaveCta() {
+    if (!savePlanLabel) return;
+    var saved = !!state.planSaved;
+    savePlanLabel.textContent = saved ? T('Update My Plan · Copy DMs') : T('Save to My Plan · Copy DMs');
+    if (savePlan) savePlan.classList.toggle('is-saved', saved);
+  }
+
+  function renderHome() {
+    if (!REGION[state.hood]) return;
+    renderHoods();
+    renderMods();
+    renderSoon();
+    renderRoute();
+    renderSaveCta();
+  }
+
+  function setHomeHood(id) {
+    if (!REGION[id] || state.hood === id) return;
+    state.hood = id;
+    save();
+    refreshAll();
+    track('hood_select', { hood: id });
+    var stops = currentStops();
+    if (stops.length) toast(T('{hood} — {n} stops matched', { hood: regionName(id), n: stops.length }));
+  }
+
+  function toggleMod(catId) {
+    if (!CAT[catId] || MOD_ORDER.indexOf(catId) < 0) return;
+    var i = state.mods.indexOf(catId);
+    var on;
+    if (i > -1) { state.mods.splice(i, 1); on = false; }
+    else { state.mods.push(catId); on = true; }
+    state.mods = MOD_ORDER.filter(function (c) { return state.mods.indexOf(c) > -1; });
+    save();
+    refreshAll();
+    track('module_toggle', { hood: state.hood, cat: catId, kind: on ? 'on' : 'off' });
+    if (on) {
+      var stops = currentStops();
+      var shop = slotShopFor(state.hood, catId);
+      toast(T('Added — {cat} · {name} at {time}', { cat: catShortL(catId), name: shop ? shopName(shop) : '', time: stopTimeFor(stops, catId) }));
+    } else {
+      toast(T('Removed — {cat}', { cat: catShortL(catId) }));
+    }
+  }
+
+  function savePlanAndGo() {
+    var stops = currentStops();
+    if (!stops.length) { toast(T('Switch on at least one treatment first.')); return; }
+    var was = !!state.planSaved;
+    state.planSaved = true;
+    save();
+    track('plan_saved', {
+      hood: state.hood, stops: stops.length,
+      services: stops.map(function (s) { return s.catId; }),
+      kind: was ? 'update' : 'save'
+    });
+    showView('plan');
+    toast(was
+      ? T('My Plan updated — {n} stops', { n: stops.length })
+      : T('Saved to My Plan — {n} stops', { n: stops.length }));
+  }
+
+  /* ══ SEARCH — all 107 salons ═══════════════════════════════════════════ */
+  function searchHay(s) {
+    return [s.name, s.ko, s.station, stationL(s.station), I18N.station(s.station, 'ko'), I18N.station(s.station, 'zh'), I18N.station(s.station, 'ja'),
+      s.note, noteL(s.note), s.ig || '', CAT_SEARCH[s.cat] || '', HOOD_SEARCH[s.hood] || '',
+      s.en_ok ? 'en ok english 영어 가능 英语服务 英語対応' : '', s.online_booking ? 'online booking book' : '', s.dm_only ? 'ig dm only dm' : ''].join(' ').toLowerCase();
+  }
+  function popScore(s) {
+    if (s.rating != null && s.review_count != null) return 100000 + s.rating * Math.log(1 + s.review_count) * 1000;
+    if (s.popular) return 1000 - (s.pop_rank || 99);
+    return 0;
+  }
+  function recScore(s) { return (s.popular ? 3 : 0) + (s.en_ok ? 2 : 0) + (s.online_booking ? 1 : 0) + (s.ig ? 1 : 0); }
+  function sortShops(list, sort) {
+    var arr = list.slice();
+    if (sort === 'az') arr.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    else if (sort === 'popular') arr.sort(function (a, b) { return (popScore(b) - popScore(a)) || (recScore(b) - recScore(a)) || (a.order - b.order); });
+    else arr.sort(function (a, b) { return (recScore(b) - recScore(a)) || (popScore(b) - popScore(a)) || (a.order - b.order); });
+    return arr;
+  }
+  function searchResults() {
+    var q = (sxQuery || '').trim().toLowerCase();
+    var tokens = q ? q.split(/\s+/) : [];
+    var list = SHOPS.filter(function (s) {
+      if (state.sxHood !== 'all' && !shopInRegion(s, state.sxHood)) return false;
+      if (state.sxCat !== 'all' && s.cat !== state.sxCat) return false;
+      if (state.sxOnline && !s.online_booking) return false;
+      if (state.sxEn && !s.en_ok) return false;
+      if (tokens.length) {
+        var hay = searchHay(s);
+        for (var i = 0; i < tokens.length; i++) if (hay.indexOf(tokens[i]) < 0) return false;
+      }
+      return true;
+    });
+    return sortShops(list, state.sxSort);
+  }
+  function renderSearchChips() {
+    if (!searchHoods || !searchCats) return;
+    var hoods = REGION_ORDER.filter(function (id) { return REGION[id] && REGION[id].kind !== 'soon'; }).map(function (id) { return { id: id, label: regionName(id) }; });
+    searchHoods.innerHTML = hoods.map(function (c) {
+      var on = state.sxHood === c.id;
+      return '<button class="cat-chip' + (on ? ' is-active' : '') + '" type="button" data-sxhood="' + esc(c.id) + '" aria-pressed="' + on + '">' + esc(c.label) + '</button>';
+    }).join('');
+    var cats = [{ id: 'all', label: T('All') }].concat(MOD_ORDER.filter(function (c) { return !!CAT[c]; }).map(function (c) { return { id: c, label: chipLabel(c) }; }));
+    searchCats.innerHTML = cats.map(function (c) {
+      var on = state.sxCat === c.id;
+      return '<button class="cat-chip' + (on ? ' is-active' : '') + '" type="button" data-sxcat="' + esc(c.id) + '" aria-pressed="' + on + '">' + esc(c.label) + '</button>';
+    }).join('');
+  }
+  function sxRowHtml(s) {
+    var hood = HOOD[s.hood] || { short: s.hood };
+    var meta = (state.sxHood === 'all' ? hoodName(hood) + ' · ' : '') + catShortL(s.cat) + (s.station ? ' · ' + stationL(s.station) : '');
+    var r = rateHtml(s, true);
+    var e = enTagHtml(s);
+    var metaHtml = esc(meta);
+    if (!r && e) metaHtml += '<span class="tag-dot">·</span>' + e;
+    var tags = r ? (r + (e ? '<span class="tag-dot">·</span>' + e : '')) : '';
+    var ico = s.photo
+      ? '<img src="' + esc(s.photo) + '" alt="" width="46" height="46" loading="lazy">'
+      : catIconHtml(s.cat);
+    var added = inPlan(s);
+    return '<li class="sx-row">' +
+      '<button class="sx-row-main" type="button" data-open="' + esc(s.id) + '" aria-haspopup="dialog" aria-label="' + esc(T('{name}, {cat} in {hood} — open details', { name: shopName(s), cat: catShortL(s.cat), hood: hoodName(hood) })) + '">' +
+        '<span class="sx-thumb"' + (s.photo ? '' : ' aria-hidden="true"') + '>' + ico + '</span>' +
+        '<span class="sx-body">' +
+          '<span class="sx-name">' + esc(shopName(s)) + '</span>' +
+          '<span class="sx-meta">' + metaHtml + '</span>' +
+          (tags ? '<span class="sx-tags">' + tags + '</span>' : '') +
+        '</span>' +
+      '</button>' +
+      '<button class="sx-add' + (added ? ' is-in' : '') + '" type="button" data-add="' + esc(s.id) + '" aria-pressed="' + (added ? 'true' : 'false') + '" aria-label="' + esc(added ? T('In My Plan — {name}', { name: shopName(s) }) : T('Add {name} to My Plan', { name: shopName(s) })) + '">' + esc(added ? T('✓ In plan') : T('+ Add')) + '</button>' +
+    '</li>';
+  }
+  function renderSearch() {
+    if (!searchList) return;
+    renderSearchChips();
+    var list = searchResults();
+    if (searchSub) searchSub.textContent = T('{n} salons across Seoul', { n: SHOPS.length });
+    if (searchCount) searchCount.textContent = T(list.length === 1 ? '{n} salon' : '{n} salons', { n: list.length });
+    var fc = (state.sxOnline ? 1 : 0) + (state.sxEn ? 1 : 0) + (state.sxSort !== 'recommended' ? 1 : 0);
+    if (searchFilter) searchFilter.classList.toggle('is-on', fc > 0);
+    if (searchFilterLabel) searchFilterLabel.textContent = fc ? T('Filter · {n}', { n: fc }) : T('Filter');
+    if (searchClear) searchClear.hidden = !sxQuery;
+    if (!list.length) {
+      searchList.innerHTML = '';
+      if (searchEmpty) searchEmpty.hidden = false;
+    } else {
+      if (searchEmpty) searchEmpty.hidden = true;
+      searchList.innerHTML = list.map(sxRowHtml).join('');
+    }
+  }
+  function resetSearch() {
+    sxQuery = '';
+    if (searchInput) searchInput.value = '';
+    if (searchClear) searchClear.hidden = true;
+    state.sxHood = 'all'; state.sxCat = 'all'; state.sxOnline = false; state.sxEn = false; state.sxSort = 'recommended';
+    renderSearch();
+  }
+
+  function addToPlan(shop, src) {
+    if (!shop) return;
+    var hadPlan = !!state.planSaved && currentStops().length > 0;
+    var fits = regionContainsShop(state.hood, shop);
+    var moved = !fits && hadPlan;
+    var wasIn = inPlan(shop);
+    if (!fits) state.hood = shop.hood;
+    if (state.mods.indexOf(shop.cat) < 0) state.mods.push(shop.cat);
+    state.mods = MOD_ORDER.filter(function (c) { return state.mods.indexOf(c) > -1; });
+    state.picks[slotKey(state.hood, shop.cat)] = shop.id;
+    state.planSaved = true;
+    save();
+    refreshAll();
+    var stops = currentStops();
+    var time = stopTimeFor(stops, shop.cat);
+    var msg;
+    if (wasIn) msg = T('Already in My Plan — {name} at {time}', { name: shopName(shop), time: time });
+    else if (moved) msg = T('Added to My Plan — {name} at {time} · plan moved to {hood}', { name: shopName(shop), time: time, hood: regionName(state.hood) });
+    else msg = T('Added to My Plan — {name} at {time}', { name: shopName(shop), time: time });
+    toast(msg);
+    track('plan_add', { hood: shop.hood, cat: shop.cat, name: shop.name, kind: src || 'search' });
+    refreshPdpIfOpen();
+  }
+
+  function removeFromPlan(catId) {
+    var shop = slotShopFor(state.hood, catId);
+    var name = shop ? shopName(shop) : catShortL(catId);
+    state.mods = state.mods.filter(function (c) { return c !== catId; });
+    save();
+    refreshAll();
+    toast(T('Removed {name} from My Plan', { name: name }));
+    track('plan_remove', { hood: state.hood, cat: catId, name: shop ? shop.name : catId, kind: 'plan' });
+    refreshPdpIfOpen();
+  }
+
+  /* ══ MY PLAN ═══════════════════════════════════════════════════════════ */
+  function renderPlan() {
+    if (!planList) return;
+    var stops = state.planSaved ? currentStops() : [];
+    var tot = routeTotals(stops);
+    if (planKicker) planKicker.textContent = stops.length
+      ? regionName(state.hood) + ' · ' + T(stops.length === 1 ? '{n} stop' : '{n} stops', { n: stops.length })
+      : '';
+    if (planRange) {
+      planRange.hidden = !stops.length;
+      planRange.textContent = stops.length
+        ? T(stops.length === 1 ? '{n} stop · {range}' : '{n} stops · {range}', { n: stops.length, range: tot.range }) + ' · ' + fmtDur(tot.mins)
+        : '';
+    }
+    planList.innerHTML = stops.map(function (st) { return stepHtml(st, 'plan'); }).join('');
+    if (planEmpty) planEmpty.hidden = stops.length > 0;
+    if (planCta) planCta.hidden = stops.length === 0;
+    if (stops.length) {
+      copyAllLabel.textContent = T('Copy all {n} Korean DMs', { n: stops.length });
+      copyAll.setAttribute('data-count', String(stops.length));
+    }
+  }
+  function copyAllDms() {
+    var stops = currentStops();
+    var text = allDmsText(stops);
+    if (!text) return;
+    copy(text, T('All {n} Korean DMs copied — swap [이름] for your name', { n: stops.length }));
+    track('dm_copied', { hood: state.hood, kind: 'plan_all' });
+  }
+  function copyStopDm(catId) {
+    var stops = currentStops();
+    var st = null;
+    for (var i = 0; i < stops.length; i++) if (stops[i].catId === catId) st = stops[i];
+    if (!st) return;
+    copy(dmFor(st.shop, fmtTime(st.start), 1), T('Korean DM copied — swap [이름] for your name'));
+    track('dm_copied', { name: st.shop.name, hood: st.shop.hood, cat: st.shop.cat, kind: 'plan_one' });
+  }
+
+  /* ══ CATEGORY SHOP SHEET — pick a salon for one treatment ══════════════
+     Opens from a Home treatment card body. Search + sort (Most reviewed by
+     default · Top rated · Name A–Z) + rows with station, ★ rating, review
+     count, one-line note and a Selected badge. Tapping a row turns the
+     module on (if it was off), writes the pick and closes the sheet. */
+  var catSheetState = { open: false, catId: null, regionId: null, sort: 'reviews', query: '' };
+
+  function catRowHtml(shop, current) {
+    var active = !!current && current.id === shop.id;
+    var ico = shop.photo
+      ? '<img src="' + esc(shop.photo) + '" alt="" width="44" height="44" loading="lazy">'
+      : catIconHtml(shop.cat);
+    var meta = [];
+    if (shop.rating != null) meta.push('<span class="rate"><span class="star" aria-hidden="true">★</span> ' + esc(shop.rating.toFixed(1)) + '</span>');
+    if (shop.review_count != null) meta.push('<span class="cat-reviews">' + esc(T('{n} reviews', { n: fmtNum(shop.review_count) })) + '</span>');
+    if (shop.station) meta.push('<span class="cat-station">' + esc(stationL(shop.station)) + '</span>');
+    var note = noteL(shop.note);
+    return '<button class="cat-row' + (active ? ' is-active' : '') + '" type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-catpick="' + esc(shop.id) + '">' +
+      '<span class="cat-ico"' + (shop.photo ? '' : ' aria-hidden="true"') + '>' + ico + '</span>' +
+      '<span class="cat-copy">' +
+        '<span class="cat-name-line"><span class="cat-name">' + esc(shopName(shop)) + '</span>' + (active ? '<span class="cat-badge">' + esc(T('Selected')) + '</span>' : '') + '</span>' +
+        '<span class="cat-meta">' + meta.join('<span class="tag-dot">·</span>') + '</span>' +
+        (note ? '<span class="cat-note-line">' + esc(note) + '</span>' : '') +
+      '</span>' +
+      '<span class="cat-check" aria-hidden="true">' + (active ? ICON_CHECK : '') + '</span>' +
+    '</button>';
+  }
+  function catSheetResults() {
+    var info = regionList(catSheetState.regionId, catSheetState.catId);
+    var rows = info.list.slice();
+    var q = (catSheetState.query || '').trim().toLowerCase();
+    if (q) {
+      var tokens = q.split(/\s+/);
+      rows = rows.filter(function (s) {
+        var hay = searchHay(s);
+        for (var i = 0; i < tokens.length; i++) if (hay.indexOf(tokens[i]) < 0) return false;
+        return true;
+      });
+    }
+    return { rows: sortCatList(rows, catSheetState.sort), fallback: info.fallback };
+  }
+  function renderCatSheet() {
+    if (!catList) return;
+    var r = REGION[catSheetState.regionId];
+    var catId = catSheetState.catId;
+    if (!r || !CAT[catId]) return;
+    var res = catSheetResults();
+    var current = slotShopFor(catSheetState.regionId, catId);
+    if (catKicker) catKicker.textContent = catShortL(catId) + ' · ' + regionName(catSheetState.regionId);
+    if (catTitle) catTitle.textContent = T('Pick a salon');
+    if (catSub) catSub.textContent = T(res.rows.length === 1 ? '{n} salon' : '{n} salons', { n: res.rows.length });
+    if (catNote) {
+      if (res.fallback === 'nearby' && r.parent) {
+        catNote.textContent = T('No {cat} salons in {area} yet — showing popular {parent} salons nearby.', { cat: catShortL(catId), area: regionName(r.id), parent: regionName(r.parent) });
+        catNote.hidden = false;
+      } else { catNote.hidden = true; catNote.textContent = ''; }
+    }
+    $$('.sort-chip', catSorts).forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-catsort') === catSheetState.sort ? 'true' : 'false');
+    });
+    if (catSearchClear) catSearchClear.hidden = !catSheetState.query;
+    if (!res.rows.length) {
+      catList.innerHTML = '';
+      if (catEmpty) catEmpty.hidden = false;
+    } else {
+      if (catEmpty) catEmpty.hidden = true;
+      catList.innerHTML = res.rows.map(function (s) { return catRowHtml(s, current); }).join('');
+    }
+  }
+  function openCatSheet(catId) {
+    if (!CAT[catId] || !REGION[state.hood]) return;
+    catSheetState.open = true;
+    catSheetState.catId = catId;
+    catSheetState.regionId = state.hood;
+    catSheetState.sort = 'reviews';
+    catSheetState.query = '';
+    if (catSearch) catSearch.value = '';
+    renderCatSheet();
+    lastFocus = document.activeElement;
+    catBackdrop.hidden = false;
+    syncSheetScroll();
+    if (catList) catList.scrollTop = 0;
+    try { catSheet.focus({ preventScroll: true }); } catch (e) {}
+    track('timeline_picker_open', { hood: state.hood, cat: catId, kind: 'cat_sheet' });
+  }
+  function closeCatSheet() {
+    if (!catBackdrop || catBackdrop.hidden) return;
+    catBackdrop.hidden = true;
+    catSheetState.open = false;
+    syncSheetScroll();
+    restoreFocus();
+  }
+  function pickCatShop(shopId) {
+    var shop = SHOP[shopId];
+    if (!shop || !catSheetState.open) return;
+    var catId = catSheetState.catId, regionId = catSheetState.regionId;
+    var turnedOn = state.mods.indexOf(catId) < 0;
+    if (turnedOn) {
+      state.mods.push(catId);
+      state.mods = MOD_ORDER.filter(function (c) { return state.mods.indexOf(c) > -1; });
+    }
+    state.picks[slotKey(regionId, catId)] = shop.id;
+    save();
+    refreshAll();
+    closeCatSheet();
+    var stops = currentStops();
+    var time = stopTimeFor(stops, catId);
+    toast(turnedOn
+      ? T('{cat} on — {name} added at {time}', { cat: catShortL(catId), name: shopName(shop), time: time })
+      : T('Route updated — {name} at {time}', { name: shopName(shop), time: time }));
+    track('timeline_pick', { hood: regionId, cat: catId, name: shop.name, kind: 'cat_sheet' });
+    if (turnedOn) track('module_toggle', { hood: regionId, cat: catId, kind: 'on' });
+  }
+
+  /* ══ PDP bottom sheet ══════════════════════════════════════════════════ */
+  var pdpShopId = null;
+  var pdpFrom = 'search';
+
+  function bookingMethodL(shop) {
+    if (shop.bookingUrl && shop.ig) return T('Online booking · Instagram DM');
+    if (shop.bookingUrl) return T('Online booking');
+    if (shop.ig) return T('Instagram DM');
+    return T('Via Naver Map');
+  }
+  function pdpHtml(shop) {
+    var hood = HOOD[shop.hood] || { short: shop.hood, stationKo: '', station: shop.station };
+    var dm = dmFor(shop, null, 1);
+    var links = [];
+    if (shop.bookingUrl) links.push('<a href="' + esc(shop.bookingUrl) + '" target="_blank" rel="noopener" data-action="book" data-shop="' + esc(shop.id) + '">' + esc(T('Book')) + '</a>');
+    if (shop.ig) links.push('<a href="https://ig.me/m/' + encodeURIComponent(shop.ig) + '" target="_blank" rel="noopener" data-action="ig" data-shop="' + esc(shop.id) + '">' + esc(T('Instagram')) + '</a>');
+    links.push('<a href="' + esc(naverUrl(shop)) + '" target="_blank" rel="noopener" data-action="map" data-shop="' + esc(shop.id) + '">' + esc(T('Map')) + '</a>');
+    var pdpTags = tagsHtml(shop, true);
+    var altName = shopAltName(shop);
+    var added = inPlan(shop);
+    var loc = hoodName(hood) + (shop.station ? ' · ' + stationL(shop.station) : '');
+    var ctaHtml;
+    if (added) {
+      ctaHtml = '<div class="pdp-cta-row">' +
+          '<button class="btn btn-primary btn-lg btn-block pdp-cta" type="button" data-action="dm" data-shop="' + esc(shop.id) + '" data-src="pdp">' + esc(T('Copy Korean DM')) + '</button>' +
+        '</div>' +
+        '<p class="pdp-inplan"><span aria-hidden="true">✓</span> ' + esc(T('In My Plan')) + '</p>' +
+        '<button class="pdp-change" type="button" data-action="change-slot" data-shop="' + esc(shop.id) + '" data-cat="' + esc(shop.cat) + '" data-hood="' + esc(shop.hood) + '">' + esc(T('Change this slot')) + ' →</button>';
+    } else {
+      ctaHtml = '<div class="pdp-cta-row">' +
+          '<button class="btn btn-primary btn-lg btn-block pdp-cta" type="button" data-action="add-plan" data-shop="' + esc(shop.id) + '">' + esc(T('+ Add to My Plan')) + '</button>' +
+          '<button class="btn btn-soft btn-lg btn-block" type="button" data-action="dm" data-shop="' + esc(shop.id) + '" data-src="pdp">' + esc(T('Copy Korean DM')) + '</button>' +
+        '</div>';
+    }
+    return '<p class="pdp-kicker">' + esc(T('{cat} · {min} min', { cat: catNameL(shop.cat), min: catDur(shop.cat) })) + '</p>' +
+      '<h2 class="pdp-name" id="pdp-name">' + esc(shopName(shop)) + '</h2>' +
+      (altName ? '<p class="pdp-ko">' + esc(altName) + '</p>' : '') +
+      '<p class="pdp-meta">' + esc(loc) + '</p>' +
+      (pdpTags ? '<p class="pdp-tags">' + pdpTags + '</p>' : '') +
+      '<div class="pdp-facts">' +
+        '<div class="pdp-fact"><span class="pdp-fact-k">' + esc(T('Price')) + '</span><span class="pdp-fact-v">' + esc(T('Quoted in DM')) + '</span></div>' +
+        '<div class="pdp-fact"><span class="pdp-fact-k">' + esc(T('Booking')) + '</span><span class="pdp-fact-v">' + esc(bookingMethodL(shop)) + '</span></div>' +
+        '<div class="pdp-fact"><span class="pdp-fact-k">' + esc(T('Location')) + '</span><span class="pdp-fact-v">' + esc(loc) + '</span></div>' +
+      '</div>' +
+      '<p class="pdp-note">' + esc(noteL(shop.note)) + '</p>' +
+      '<div class="dm-box">' +
+        '<p class="dm-head">' + esc(T('Korean DM')) + '</p>' +
+        '<p class="dm-text">' + esc(dm) + '</p>' +
+        '<p class="dm-note">' + esc(T('Replace [이름] with your name. The date is set for next week.')) + '</p>' +
+      '</div>' +
+      ctaHtml +
+      '<div class="pdp-links">' + links.join('<span class="sep" aria-hidden="true">·</span>') + '</div>' +
+      '<p class="pdp-foot">' + esc(T('Planner only — the salon quotes its own price in the DM.')) + '</p>';
+  }
+  function openPdp(id, from) {
+    var shop = SHOP[id];
+    if (!shop) return;
+    pdpShopId = id;
+    pdpFrom = from || state.view;
+    pdpBody.innerHTML = pdpHtml(shop);
+    lastFocus = document.activeElement;
+    pdpBackdrop.hidden = false;
+    syncSheetScroll();
+    try { pdpSheet.focus({ preventScroll: true }); } catch (e) {}
+    pdpBody.scrollTop = 0;
+    track('shop_click', { name: shop.name, hood: shop.hood, cat: shop.cat, kind: 'card' });
+    track('shop_view', { name: shop.name, hood: shop.hood, cat: shop.cat });
+  }
+  function closePdp() {
+    if (!pdpBackdrop || pdpBackdrop.hidden) return;
+    pdpBackdrop.hidden = true;
+    pdpShopId = null;
+    syncSheetScroll();
+    restoreFocus();
+  }
+  function refreshPdpIfOpen() {
+    if (!pdpBackdrop || pdpBackdrop.hidden || !pdpShopId || !SHOP[pdpShopId]) return;
+    pdpBody.innerHTML = pdpHtml(SHOP[pdpShopId]);
+  }
+
+  /* ── Change-shop picker (same neighbourhood, same treatment) ─────────── */
+  var picker = { hoodId: null, catId: null };
+
+  function pickRowHtml(shop, current) {
+    var active = !!current && current.id === shop.id;
+    var tags = tagsHtml(shop, true);
+    var st = stationL(shop.station || '');
+    var ico = shop.photo
+      ? '<img src="' + esc(shop.photo) + '" alt="" width="40" height="40" loading="lazy">'
+      : catIconHtml(shop.cat);
+    return '<button class="pick-row' + (active ? ' is-active' : '') + '" type="button" role="radio" aria-checked="' + active + '" data-pick="' + esc(shop.id) + '">' +
+      '<span class="pick-ico"' + (shop.photo ? '' : ' aria-hidden="true"') + '>' + ico + '</span>' +
+      '<span class="pick-copy">' +
+        '<span class="pick-name">' + esc(shopName(shop)) + '</span>' +
+        '<span class="pick-meta">' + esc(st) + (tags ? ' · ' + tags : '') + '</span>' +
+      '</span>' +
+      '<span class="pick-check" aria-hidden="true">' + (active ? ICON_CHECK : '') + '</span>' +
+    '</button>';
+  }
+  function renderPicker() {
+    var hoodId = picker.hoodId, catId = picker.catId;
+    if (!REGION[hoodId] || !CAT[catId]) return;
+    var current = slotShopFor(hoodId, catId);
+    var here = listForSlot(hoodId, catId);
+    var stops = currentStops();
+    var time = stopTimeFor(stops, catId);
+    var catLabel = catShortL(catId);
+    if (LANG === 'en') catLabel = catLabel.toLowerCase();
+    pickTitle.textContent = T('Change {cat}', { cat: catLabel });
+    pickSub.textContent = T('Your {time} slot — pick another salon, the rest of your day stays.', { time: time });
+    pickList.innerHTML =
+      '<p class="pick-group"><span>' + esc(T('In {hood}', { hood: regionName(hoodId) })) + '</span><span>' + here.length + '</span></p>' +
+      here.map(function (s) { return pickRowHtml(s, current); }).join('');
+  }
+  function openPicker(hoodId, catId) {
+    if (!REGION[hoodId] || !CAT[catId]) return;
+    picker.hoodId = hoodId; picker.catId = catId;
+    renderPicker();
+    lastFocus = document.activeElement;
+    pickBackdrop.hidden = false;
+    syncSheetScroll();
+    try { pickSheet.focus({ preventScroll: true }); } catch (e) {}
+    track('timeline_picker_open', { hood: hoodId, cat: catId });
+  }
+  function closePicker() {
+    if (!pickBackdrop || pickBackdrop.hidden) return;
+    pickBackdrop.hidden = true;
+    syncSheetScroll();
+    restoreFocus();
+  }
+  function pickSalon(shopId) {
+    var shop = SHOP[shopId];
+    if (!shop || !picker.hoodId || !picker.catId) return;
+    var hoodId = picker.hoodId, catId = picker.catId;
+    state.picks[slotKey(hoodId, catId)] = shop.id;
+    save();
+    refreshAll();
+    closePicker();
+    var stops = currentStops();
+    var time = stopTimeFor(stops, catId);
+    toast(T('Route updated — {name} at {time}', { name: shopName(shop), time: time }));
+    track('timeline_pick', { hood: hoodId, cat: catId, name: shop.name, kind: 'picker' });
+    refreshPdpIfOpen();
+  }
+  function shuffleSlot() {
+    var hoodId = picker.hoodId, catId = picker.catId;
+    if (!hoodId || !catId) return;
+    var all = listForSlot(hoodId, catId);
+    if (all.length < 2) { toast(T('No other salon to shuffle to yet.')); return; }
+    var cur = slotShopFor(hoodId, catId);
+    var others = all.filter(function (s) { return !cur || s.id !== cur.id; });
+    var pick = others[Math.floor(Math.random() * others.length)];
+    state.picks[slotKey(hoodId, catId)] = pick.id;
+    save();
+    refreshAll();
+    renderPicker();
+    toast(T('Shuffled — {name}', { name: shopName(pick) }));
+    track('timeline_pick', { hood: hoodId, cat: catId, name: pick.name, kind: 'picker' });
+  }
+
+  /* ── Taxi sheet ──────────────────────────────────────────────────────── */
+  var taxiKey = null;
+  function koNameSize(ko) {
+    var n = String(ko || '').replace(/\s/g, '').length;
+    return n <= 4 ? 'is-xl' : (n <= 6 ? 'is-lg' : 'is-md');
+  }
+  function renderTaxi() {
+    if (!taxiCard) return;
+    var curRegion = REGION[state.hood];
+    var hood = HOOD[state.hood] || (curRegion && HOOD[curRegion.parent]) || HOOD.seongsu;
+    var stops = currentStops().filter(function (s) { return !!s.shop; });
+    var shop = taxiKey && SHOP[taxiKey] ? SHOP[taxiKey] : null;
+    if (shop && !stops.some(function (st) { return st.shop.id === shop.id; })) shop = null;
+    if (!shop && stops.length) shop = stops[0].shop;
+    if (!stops.length || !shop) { taxiCard.innerHTML = ''; taxiStops.innerHTML = ''; return; }
+    taxiStops.innerHTML = stops.map(function (st) {
+      var active = st.shop.id === shop.id;
+      return '<button class="stop-chip' + (active ? ' is-active' : '') + '" type="button" data-tshop="' + esc(st.shop.id) + '" aria-pressed="' + active + '">' +
+        '<span>' + fmtTime(st.start) + '</span> ' + esc(catShortL(st.catId)) +
+      '</button>';
+    }).join('');
+    var shopHood = HOOD[shop.hood] || hood;
+    taxiCard.innerHTML =
+      '<p class="taxi-lead">' + esc((D.ko && D.ko.driver && D.ko.driver.lead) || '기사님, 여기로 가주세요.') + '</p>' +
+      '<p class="taxi-name ' + koNameSize(shop.ko) + '">' + esc(shop.ko) + '</p>' +
+      '<p class="taxi-station">' + esc(shopHood.stationKo + ' ' + ((D.ko && D.ko.driver && D.ko.driver.near) || '근처')) + '</p>' +
+      '<p class="taxi-en">' + esc(shopName(shop)) + ' · ' + esc(hoodName(shopHood)) + ' · ' + esc(catShortL(shop.cat)) + '</p>';
+  }
+  function openTaxi() {
+    taxiKey = null;
+    renderTaxi();
+    lastFocus = document.activeElement;
+    taxiBackdrop.hidden = false;
+    syncSheetScroll();
+    try { taxiSheet.focus({ preventScroll: true }); } catch (e) {}
+    var stops = currentStops().filter(function (s) { return !!s.shop; });
+    if (stops.length) track('driver_card_opened', { name: stops[0].shop.name, hood: state.hood });
+  }
+  function closeTaxi() {
+    if (!taxiBackdrop || taxiBackdrop.hidden) return;
+    taxiBackdrop.hidden = true;
+    syncSheetScroll();
+    restoreFocus();
+  }
+
+  /* ── Filter sheet (sort + booking flags) ─────────────────────────────── */
+  function renderOptions() {
+    if (!optFlags) return;
+    $$('.opt-chip', optFlags).forEach(function (b) {
+      var f = b.getAttribute('data-flag');
+      var on = (f === 'online' && state.sxOnline) || (f === 'en' && state.sxEn);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('.opt-chip', optSort).forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-sort') === state.sxSort ? 'true' : 'false');
+    });
+    optApply.textContent = T('Show {n} salons', { n: searchResults().length });
+  }
+  function openOptions() {
+    renderOptions();
+    lastFocus = document.activeElement;
+    optBackdrop.hidden = false;
+    syncSheetScroll();
+    try { optSheet.focus({ preventScroll: true }); } catch (e) {}
+    track('more_options_open', { filter: 'open' });
+  }
+  function closeOptions() {
+    if (!optBackdrop || optBackdrop.hidden) return;
+    optBackdrop.hidden = true;
+    syncSheetScroll();
+    restoreFocus();
+  }
+
+  /* ── Info sheet (Service info · Data & sources) ──────────────────────── */
+  var INFO = {
+    about: {
+      title: 'Service info',
+      paras: [
+        'Glow Day Seoul is a free planner for a K-beauty day in Seoul. Choose a neighbourhood, switch treatment modules on, swap any salon, and copy Korean booking messages written for each salon.',
+        'Nothing is booked or paid here. Send each Korean DM to the salon on Instagram or its booking page — the salon confirms price and availability itself.',
+        'The date in every DM is set to one week from today, and [이름] is where your name goes.'
+      ]
+    },
+    data: {
+      title: 'Data & sources',
+      paras: [
+        '107 salons across four main neighbourhoods — Seongsu, Hongdae, Myeongdong and Gangnam — plus focused areas inside them (Apgujeong · Cheongdam, Sinsa · Garosu-gil) matched by station (catalogue updated December 2026).',
+        'Ratings appear only where a listing has them (sourced from Creatrip). No rating, review count or photo is made up.',
+        'Links go to each salon’s own Instagram or booking page. Treatment durations are typical values by treatment type, and walking gaps are 15 minutes with a 60-minute break before the third stop.',
+        'Your language, plan and choices stay in this browser; the only cookie remembers the intro splash for 24 hours.'
+      ]
+    }
+  };
+  function renderInfo(kind) {
+    var inf = INFO[kind] || INFO.about;
+    var html = '<h2 class="info-title" id="info-title">' + esc(T(inf.title)) + '</h2>' +
+      inf.paras.map(function (p) { return '<p class="info-p">' + esc(T(p)) + '</p>'; }).join('');
+    if (kind === 'data') {
+      html += '<div class="info-list">' +
+        HOOD_ORDER.map(function (id) {
+          return '<div class="info-li"><span>' + esc(hoodName(HOOD[id])) + '</span><span>' + hoodShops(id).length + '</span></div>';
+        }).join('') +
+        REGION_SUB.filter(function (r) { return r.kind === 'sub' || regionDirectShops(r.id).length > 0; }).map(function (r) {
+          return '<div class="info-li"><span>' + esc(regionName(r.id)) + '</span><span>' + regionDirectShops(r.id).length + '</span></div>';
+        }).join('') +
+        '<div class="info-li"><span>' + esc(T('Rated on listing')) + '</span><span>' + SHOPS.filter(function (s) { return s.rating != null; }).length + ' / ' + SHOPS.length + '</span></div>' +
+        '</div>';
+    }
+    infoBody.innerHTML = html;
+  }
+  function openInfo(kind) {
+    renderInfo(kind);
+    lastFocus = document.activeElement;
+    infoBackdrop.hidden = false;
+    syncSheetScroll();
+    try { infoSheet.focus({ preventScroll: true }); } catch (e) {}
+    infoBody.scrollTop = 0;
+    track('info_open', { kind: kind });
+  }
+  function closeInfo() {
+    if (!infoBackdrop || infoBackdrop.hidden) return;
+    infoBackdrop.hidden = true;
+    syncSheetScroll();
+    restoreFocus();
+  }
+
+  /* ── sheets: shared scroll lock / focus ──────────────────────────────── */
+  function anySheetOpen() {
+    return [pdpBackdrop, pickBackdrop, taxiBackdrop, optBackdrop, infoBackdrop, catBackdrop].some(function (b) { return b && !b.hidden; });
+  }
+  function syncSheetScroll() {
+    var anyOpen = anySheetOpen();
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+    document.body.classList.toggle('sheet-open', anyOpen);
+  }
+  function restoreFocus() {
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  /* ── view switching ──────────────────────────────────────────────────── */
+  function applyView() {
+    var v = state.view;
+    VIEWS.forEach(function (name) {
+      if (views[name]) views[name].hidden = name !== v;
+    });
+    document.body.setAttribute('data-view', v);
+    if (tabbar) tabbar.hidden = false;
+    tabButtons.forEach(function (b) {
+      var on = b.getAttribute('data-tab') === v;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (v === 'home') { renderHome(); trackHomeView(); }
+    else if (v === 'search') renderSearch();
+    else if (v === 'plan') renderPlan();
+    else if (v === 'settings') updateLangUi();
+  }
+  function showView(v, opts) {
+    if (VIEWS.indexOf(v) < 0) v = 'home';
+    var prev = state.view;
+    state.view = v;
+    syncUrl();
+    applyView();
+    if (!opts || !opts.noScroll) { try { window.scrollTo(0, 0); } catch (e) {} }
+    if (prev !== v) {
+      track('view_switch', { kind: v });
+      if (v === 'search') track('explore_open', { hood: state.hood });
+    }
+  }
+  function syncUrl() {
+    try {
+      var u = new URL(location.href);
+      if (state.view === 'home') u.searchParams.delete('view'); else u.searchParams.set('view', state.view);
+      u.searchParams.set('hood', state.hood);
+      u.searchParams.delete('dur');
+      u.searchParams.delete('course');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+  function refreshAll() {
+    renderHome();
+    renderSearch();
+    renderPlan();
+    updateLangUi();
+    refreshPdpIfOpen();
+  }
+
+  /* ── events ──────────────────────────────────────────────────────────── */
+  function handleAction(t, e) {
+    var action = t.getAttribute('data-action');
+    var shopId = t.getAttribute('data-shop');
+    var shop = shopId ? SHOP[shopId] : null;
+    if (action === 'dm' && shop) {
+      e.preventDefault();
+      copy(dmFor(shop, null, 1), T('Korean DM copied — swap [이름] for your name'));
+      track('dm_copied', { name: shop.name, hood: shop.hood, cat: shop.cat, kind: 'pdp' });
+      return;
+    }
+    if (action === 'add-plan' && shop) {
+      e.preventDefault();
+      addToPlan(shop, 'pdp');
+      return;
+    }
+    if (action === 'change-slot') {
+      e.preventDefault();
+      var catId = t.getAttribute('data-cat');
+      var hoodId = (REGION[state.hood] && regionContainsShop(state.hood, shop)) ? state.hood : (t.getAttribute('data-hood') || state.hood);
+      closePdp();
+      openPicker(hoodId, catId);
+      return;
+    }
+    if (shop && (action === 'book' || action === 'ig' || action === 'map')) {
+      track('shop_click', { name: shop.name, hood: shop.hood, cat: shop.cat, kind: action });
+      return;
+    }
+  }
+
+  function bindEvents() {
+    brandBtn.addEventListener('click', function () { showView('home'); });
+    window.addEventListener('scroll', function () {
+      if (siteHead) siteHead.classList.toggle('is-scrolled', (window.scrollY || 0) > 4);
+    }, { passive: true });
+
+    // bottom tabs — always visible
+    tabButtons.forEach(function (b) {
+      b.addEventListener('click', function () { showView(b.getAttribute('data-tab')); });
+    });
+    tabbar.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var i = tabButtons.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      var next = tabButtons[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabButtons.length) % tabButtons.length];
+      next.focus();
+      next.click();
+    });
+
+    // Home builder
+    homeHoods.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-home-hood]');
+      if (b) setHomeHood(b.getAttribute('data-home-hood'));
+    });
+    homeMods.addEventListener('click', function (e) {
+      var tgl = e.target.closest('[data-mod-toggle]');
+      if (tgl) { toggleMod(tgl.getAttribute('data-mod-toggle')); return; }
+      var body = e.target.closest('[data-open-cat]');
+      if (body) { openCatSheet(body.getAttribute('data-open-cat')); return; }
+      var block = e.target.closest('.mod-block[data-mod]');
+      if (block) openCatSheet(block.getAttribute('data-mod'));
+    });
+    homeSoon.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-soon]');
+      if (b) toast(T('Coming soon — no salons listed for this yet.'));
+    });
+    savePlan.addEventListener('click', savePlanAndGo);
+
+    // Search
+    var searchTimer = null, lastTracked = '';
+    searchInput.addEventListener('input', function () {
+      sxQuery = searchInput.value;
+      if (searchClear) searchClear.hidden = !sxQuery;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        renderSearch();
+        var q = sxQuery.trim().toLowerCase();
+        if (q.length >= 2 && q !== lastTracked) { lastTracked = q; track('search_used', { kind: 'search' }); }
+      }, 140);
+    });
+    searchInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); searchInput.blur(); } });
+    searchClear.addEventListener('click', function () {
+      sxQuery = ''; searchInput.value = ''; searchClear.hidden = true;
+      renderSearch(); searchInput.focus();
+    });
+    searchHoods.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-sxhood]');
+      if (!c) return;
+      state.sxHood = c.getAttribute('data-sxhood');
+      renderSearch();
+      track('search_used', { kind: 'hood:' + state.sxHood });
+    });
+    searchCats.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-sxcat]');
+      if (!c) return;
+      state.sxCat = c.getAttribute('data-sxcat');
+      renderSearch();
+      track('search_used', { kind: 'cat:' + state.sxCat });
+    });
+    searchFilter.addEventListener('click', openOptions);
+    searchReset.addEventListener('click', resetSearch);
+
+    // Filter sheet
+    optClose.addEventListener('click', closeOptions);
+    optBackdrop.addEventListener('click', function (e) { if (e.target === optBackdrop) closeOptions(); });
+    optFlags.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-flag]');
+      if (!c) return;
+      var f = c.getAttribute('data-flag');
+      if (f === 'online') state.sxOnline = !state.sxOnline;
+      if (f === 'en') state.sxEn = !state.sxEn;
+      renderOptions(); renderSearch();
+      track('more_options_open', { filter: f + ':' + (f === 'online' ? state.sxOnline : state.sxEn) });
+    });
+    optSort.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-sort]');
+      if (!c) return;
+      state.sxSort = c.getAttribute('data-sort');
+      renderOptions(); renderSearch();
+    });
+    optApply.addEventListener('click', closeOptions);
+
+    // My Plan
+    planGoHome.addEventListener('click', function () { showView('home'); });
+    copyAll.addEventListener('click', copyAllDms);
+    openTaxiBtn.addEventListener('click', openTaxi);
+
+    // Settings
+    setLangs.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lang]');
+      if (b) setLang(b.getAttribute('data-lang'));
+    });
+    replaySplashBtn.addEventListener('click', replaySplash);
+
+    // delegated taps
+    document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
+      if (!e.target.closest('#lang-switch')) closeLangMenu();
+      var open = e.target.closest('[data-open]');
+      if (open) { openPdp(open.getAttribute('data-open'), state.view); return; }
+      var chg = e.target.closest('[data-change]');
+      if (chg) { openPicker(state.hood, chg.getAttribute('data-change')); return; }
+      var dm = e.target.closest('[data-dm]');
+      if (dm) { copyStopDm(dm.getAttribute('data-dm')); return; }
+      var rem = e.target.closest('[data-remove]');
+      if (rem) { removeFromPlan(rem.getAttribute('data-remove')); return; }
+      var add = e.target.closest('[data-add]');
+      if (add) { addToPlan(SHOP[add.getAttribute('data-add')], state.view === 'search' ? 'search' : state.view); return; }
+      var info = e.target.closest('[data-info]');
+      if (info) { openInfo(info.getAttribute('data-info')); return; }
+      var t = e.target.closest('[data-action]');
+      if (t) { handleAction(t, e); return; }
+    });
+
+    // category shop sheet
+    catClose.addEventListener('click', closeCatSheet);
+    catBackdrop.addEventListener('click', function (e) { if (e.target === catBackdrop) closeCatSheet(); });
+    catSorts.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-catsort]');
+      if (!chip) return;
+      catSheetState.sort = chip.getAttribute('data-catsort');
+      renderCatSheet();
+      track('search_used', { kind: 'catsort:' + catSheetState.sort });
+    });
+    catSearch.addEventListener('input', function () {
+      catSheetState.query = catSearch.value;
+      renderCatSheet();
+    });
+    catSearch.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); catSearch.blur(); } });
+    catSearchClear.addEventListener('click', function () {
+      catSheetState.query = '';
+      catSearch.value = '';
+      renderCatSheet();
+      catSearch.focus();
+    });
+    catList.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-catpick]');
+      if (row) pickCatShop(row.getAttribute('data-catpick'));
+    });
+
+    // PDP
+    pdpClose.addEventListener('click', closePdp);
+    pdpBackdrop.addEventListener('click', function (e) { if (e.target === pdpBackdrop) closePdp(); });
+
+    // picker
+    pickClose.addEventListener('click', closePicker);
+    pickShuffle.addEventListener('click', shuffleSlot);
+    pickBackdrop.addEventListener('click', function (e) { if (e.target === pickBackdrop) closePicker(); });
+    pickList.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-pick]');
+      if (row) pickSalon(row.getAttribute('data-pick'));
+    });
+
+    // taxi
+    taxiClose.addEventListener('click', closeTaxi);
+    taxiBackdrop.addEventListener('click', function (e) { if (e.target === taxiBackdrop) closeTaxi(); });
+    taxiStops.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-tshop]');
+      if (!chip) return;
+      taxiKey = chip.getAttribute('data-tshop');
+      renderTaxi();
+      var shop = SHOP[taxiKey];
+      if (shop) track('driver_card_opened', { name: shop.name, hood: shop.hood });
+    });
+
+    // info sheet
+    infoClose.addEventListener('click', closeInfo);
+    infoBackdrop.addEventListener('click', function (e) { if (e.target === infoBackdrop) closeInfo(); });
+
+    // language switch (header pill → listbox)
+    if (langBtn && langMenu) {
+      langBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (langMenu.hidden) openLangMenu(); else closeLangMenu();
+      });
+      langMenu.addEventListener('click', function (e) {
+        var o = e.target.closest('[data-lang]');
+        if (!o) return;
+        closeLangMenu();
+        setLang(o.getAttribute('data-lang'));
+        try { langBtn.focus({ preventScroll: true }); } catch (err) {}
+      });
+      langMenu.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        var opts = $$('.lang-opt', langMenu);
+        var i = opts.indexOf(document.activeElement);
+        if (i < 0) return;
+        e.preventDefault();
+        var n = (i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
+        opts[n].focus();
+      });
+    }
+    if (splashEl) splashEl.addEventListener('click', dismissSplash);
+
+    // keyboard
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (splashState.visible) dismissSplash();
+        closeLangMenu();
+        closeOptions(); closeTaxi(); closePicker(); closePdp(); closeInfo(); closeCatSheet();
+      }
+    });
+  }
+
+  /* ── language switch + splash ────────────────────────────────────────── */
+  function normLang(value) {
+    var v = String(value || '').toLowerCase();
+    if (v === 'zh-cn' || v === 'zh-hans' || v === 'zh-tw' || v === 'zh-hant' || v === 'cn') return 'zh';
+    if (v === 'ja-jp') return 'ja';
+    if (v === 'ko-kr') return 'ko';
+    return I18N.LANGS.indexOf(v) > -1 ? v : '';
+  }
+  function detectLang() {
+    // 1) explicit ?lang= link
+    var params = new URLSearchParams(location.search);
+    var q = normLang(params.get('lang'));
+    if (q) {
+      try { localStorage.setItem(LANG_KEY, q); } catch (e) {}
+      window.__GDS_LANG_SOURCE__ = 'url';
+      return q;
+    }
+    // 2) the visitor's own pick in the language switcher (localStorage gds.lang)
+    try {
+      var s = normLang(localStorage.getItem(LANG_KEY));
+      if (s) { window.__GDS_LANG_SOURCE__ = 'stored'; return s; }
+    } catch (e) {}
+    // 3) first visit: IP-country default stamped on <html> by functions/_middleware.js
+    var init = normLang(window.__GDS_INITIAL_LANG__);
+    if (init) { window.__GDS_LANG_SOURCE__ = window.__GDS_INITIAL_LANG_SOURCE__ || 'geo'; return init; }
+    var g = normLang(document.documentElement.getAttribute('data-geo-lang'));
+    if (g) { window.__GDS_LANG_SOURCE__ = 'geo'; return g; }
+    // 4) everything else
+    window.__GDS_LANG_SOURCE__ = 'default';
+    return 'en';
+  }
+  function applyStaticI18n() {
+    $$('[data-i18n]').forEach(function (el) { el.textContent = T(el.getAttribute('data-i18n')); });
+    $$('[data-i18n-ph]').forEach(function (el) { el.setAttribute('placeholder', T(el.getAttribute('data-i18n-ph'))); });
+    $$('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', T(el.getAttribute('data-i18n-aria'))); });
+    document.documentElement.setAttribute('lang', (I18N.HTML_LANG && I18N.HTML_LANG[LANG]) || 'en');
+    document.title = T('Glow Day Seoul — Seoul K-beauty day planner');
+  }
+  function updateLangUi() {
+    var short = (I18N.SHORT && I18N.SHORT[LANG]) || 'EN';
+    if (langCurrent) langCurrent.textContent = short;
+    if (langBtn) langBtn.setAttribute('aria-label', T('Language') + ' · ' + short);
+    $$('.lang-opt').forEach(function (b) {
+      var on = b.getAttribute('data-lang') === LANG;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('.set-lang').forEach(function (b) {
+      b.setAttribute('aria-checked', b.getAttribute('data-lang') === LANG ? 'true' : 'false');
+    });
+  }
+  function openLangMenu() {
+    if (!langMenu) return;
+    langMenu.hidden = false;
+    langBtn.setAttribute('aria-expanded', 'true');
+    if (siteHead) siteHead.classList.add('lang-open');
+    var cur = langMenu.querySelector('.lang-opt[aria-selected="true"]') || langMenu.querySelector('.lang-opt');
+    if (cur) { try { cur.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeLangMenu() {
+    if (!langMenu || langMenu.hidden) return;
+    langMenu.hidden = true;
+    if (langBtn) langBtn.setAttribute('aria-expanded', 'false');
+    if (siteHead) siteHead.classList.remove('lang-open');
+  }
+  function syncLangUrl() {
+    try {
+      var u = new URL(location.href);
+      if (LANG === 'en') u.searchParams.delete('lang'); else u.searchParams.set('lang', LANG);
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+  function setLang(lang) {
+    if (I18N.LANGS.indexOf(lang) < 0) lang = 'en';
+    var changed = lang !== LANG;
+    LANG = lang;
+    window.__GDS_LANG__ = LANG;
+    window.__GDS_LANG_SOURCE__ = 'manual';
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyStaticI18n();
+    updateLangUi();
+    syncLangUrl();
+    if (!changed) return;
+    if (splashLine) splashLine.textContent = T('Your Seoul glow day starts here.');
+    refreshAll();
+    track('lang_switch', { lang: lang });
+  }
+
+  function cookieSeen(key) {
+    return ('; ' + document.cookie).indexOf('; ' + key + '=1') > -1;
+  }
+  function showSplashNow() {
+    if (!splashEl) return;
+    if (splashLine) splashLine.textContent = T('Your Seoul glow day starts here.');
+    splashEl.hidden = false;
+    splashEl.classList.remove('is-out');
+    document.body.classList.add('splash-open');
+    splashState.visible = true;
+    clearTimeout(splashState.timer); clearTimeout(splashState.outTimer);
+    splashState.timer = setTimeout(dismissSplash, 1200);
+  }
+  function showSplashIfNeeded() {
+    if (!splashEl) return;
+    var params = new URLSearchParams(location.search);
+    var force = params.get('splash') === '1';
+    if (!force && cookieSeen('gds_seen_splash')) return;
+    showSplashNow();
+  }
+  function replaySplash() {
+    if (!splashEl) return;
+    showSplashNow();
+    track('info_open', { kind: 'splash_replay' });
+  }
+  function dismissSplash() {
+    if (!splashState.visible || !splashEl) return;
+    splashState.visible = false;
+    clearTimeout(splashState.timer);
+    try { document.cookie = 'gds_seen_splash=1; max-age=86400; path=/'; } catch (e) {}
+    splashEl.classList.add('is-out');
+    clearTimeout(splashState.outTimer);
+    splashState.outTimer = setTimeout(function () {
+      splashEl.hidden = true;
+      document.body.classList.remove('splash-open');
+    }, 320);
+  }
+
+  /* ── initial state ───────────────────────────────────────────────────── */
+  function readInitialState() {
+    var saved = loadSaved();
+    if (saved && typeof saved.hood === 'string' && REGION[saved.hood]) state.hood = saved.hood;
+    if (saved && Array.isArray(saved.mods)) {
+      state.mods = MOD_ORDER.filter(function (c) { return saved.mods.indexOf(c) > -1 && CAT[c]; });
+    }
+    if (saved && saved.picks && typeof saved.picks === 'object') state.picks = saved.picks;
+    if (saved && typeof saved.planSaved === 'boolean') state.planSaved = saved.planSaved;
+    if (!state.picks || typeof state.picks !== 'object') state.picks = {};
+    state.view = 'home';
+    state.sxHood = 'all'; state.sxCat = 'all'; state.sxSort = 'recommended'; state.sxOnline = false; state.sxEn = false;
+
+    if (!REGION[state.hood]) state.hood = 'seongsu';
+    if (!state.mods.length && !(saved && Array.isArray(saved.mods))) state.mods = DEFAULT_MODS.slice();
+
+    var params = new URLSearchParams(location.search);
+    var h = params.get('hood');
+    if (h && REGION[h]) state.hood = h;
+    var v = params.get('view');
+    if (v === 'discover') v = 'home';
+    if (v === 'explore') v = 'search';
+    if (v === 'day') v = 'plan';
+    if (v && VIEWS.indexOf(v) > -1) state.view = v;
+  }
+
   function boot() {
-    var planBody = $('#plan-body');
-    if (planBody) planBody.addEventListener('click', onPlanClick);
-    renderFilters();
-    renderPicks();
-
-    var shared = fromUrl();
-    if (shared) track('plan_from_url', { hood: state.hood, stops: state.services.length });
-    var refHost = null;
-    try { if (document.referrer) refHost = new URL(document.referrer).hostname; } catch (e) {}
-
-    if (state.completed && state.hood && state.budget && state.pace && state.comfort && state.services.length >= 2) {
-      plan = computePlan(); lastPlan = plan;
-      renderPlan();
-      $('#plan').hidden = false;
-      state.step = 4;
-    }
-    renderQuiz();
-    track('page_view', { ref: refHost, path: location.pathname });
-
-    // a shared link should land on the day itself, not on the quiz
-    if (shared && !$('#plan').hidden) {
-      var root = document.documentElement;
-      var prev = root.style.scrollBehavior;
-      root.style.scrollBehavior = 'auto';
-      window.scrollTo(0, $('#plan').getBoundingClientRect().top + window.pageYOffset - 72);
-      root.style.scrollBehavior = prev;
-    }
+    LANG = detectLang();
+    window.__GDS_LANG__ = LANG;
+    applyStaticI18n();
+    updateLangUi();
+    // translations are in place — lift the pre-paint mask (see index.html bootstrap)
+    document.documentElement.classList.remove('gds-i18n-pending');
+    bindEvents();
+    showSplashIfNeeded();
+    loadCatalog().then(function (cat) {
+      setupIndex(cat);
+      readInitialState();
+      applyView();
+      window.__GDS_READY__ = true;
+      window.__GDS_CATALOG_SOURCE__ = cat.source;
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

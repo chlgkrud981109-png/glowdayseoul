@@ -17,22 +17,34 @@ const EVENTS = new Set([
   'dm_copied', 'dm_clicked', 'salon_link_clicked', 'map_clicked',
   'driver_card_opened', 'share_link_copied', 'plan_copied', 'card_opened',
   'plan_from_url', 'restart',
+  // Karrot preview build: catalog, Haetae chat, neighbourhood / view switches
+  'shop_click', 'dm_copy', 'hood_select', 'view_switch', 'search_used',
+  'haetae_open', 'haetae_prompt', 'shop_view',
+  'timeline_pick', 'timeline_picker_open',
+  // v4 preview build: 3-tap funnel + Explore
+  'home_view', 'first_cta_click', 'explore_open', 'more_options_open',
+  // v5 preview build: Discover-first plan sheet
+  'plan_sheet_open', 'plan_change',
+  // v6 preview build: 4-tab modular route builder
+  'module_toggle', 'plan_saved', 'plan_add', 'plan_remove', 'info_open',
   // smoke-test probe: stored, but /api/stats ignores any event starting "qa_"
   'qa_check'
 ]);
 
 const ENUMS = {
-  hood: ['seongsu', 'hongdae', 'myeongdong', 'gangnam'],
+  hood: ['seongsu', 'hongdae', 'myeongdong', 'gangnam', 'all', 'apgujeong', 'sinsa', 'yeonnam', 'hannam', 'jamsil', 'euljiro'],
   cat: ['color', 'headspa', 'nails', 'makeup', 'photo', 'oliveyoung'],
   budget: ['u100', 'b200', 'b350', 'plus'],
   pace: ['slow', 'balanced', 'packed'],
   comfort: ['none', 'little', 'comfortable'],
+  duration: ['2-3h', 'half', 'full'],
   via: ['email', 'other']
 };
 
 const TEXT_MAX = {
   name: 48,
   kind: 24,
+  course: 40,
   utm_source: 48,
   utm_medium: 48,
   utm_campaign: 48,
@@ -67,6 +79,8 @@ function sanitise(payload) {
   if (Number.isFinite(step) && step >= 1 && step <= 4) out.step = Math.floor(step);
   var stops = Number(payload.stops);
   if (Number.isFinite(stops) && stops >= 0 && stops <= 6) out.stops = Math.floor(stops);
+  var ttf = Number(payload.ttf_ms);
+  if (Number.isFinite(ttf) && ttf >= 0 && ttf <= 600000) out.ttf_ms = Math.floor(ttf);
   if (Array.isArray(payload.services)) {
     var svcs = payload.services.filter(function (c) { return ENUMS.cat.indexOf(c) > -1; }).slice(0, 5);
     if (svcs.length) out.services = svcs;

@@ -8,3 +8,7 @@ dist/
 
 # wrangler scratch (pages deploy)
 .wrangler/
+
+# local verification scratch
+local-api-*.json
+local-api-*.jsonl

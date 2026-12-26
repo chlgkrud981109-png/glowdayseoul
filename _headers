@@ -5,18 +5,27 @@
   Permissions-Policy: geolocation=(), microphone=(), camera=()
 
 /app.js
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=300
 
 /data.js
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=300
+
+/i18n.js
+  Cache-Control: public, max-age=300
 
 /style.css
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=300
+
+/assets/*
+  Cache-Control: public, max-age=86400
 
 /og-image.png
   Cache-Control: public, max-age=604800
 
 /guides/guide.css
+  Cache-Control: public, max-age=600
+
+/guides/guide-base.css
   Cache-Control: public, max-age=600
 
 /guides/guide-track.js

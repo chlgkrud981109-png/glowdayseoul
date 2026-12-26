@@ -46,10 +46,12 @@ jobs:
         if: steps.token.outputs.skip == 'false'
         run: |
           mkdir -p dist
-          cp index.html style.css app.js data.js og-image.png robots.txt sitemap.xml _headers dist/
-          cp -r guides dist/
-          ls -la dist dist/guides
-          test -f functions/api/track.js && test -f functions/api/stats.js
+          cp index.html style.css app.js data.js i18n.js og-image.png robots.txt sitemap.xml _headers dist/
+          cp -r assets functions guides dist/
+          ls -la dist dist/guides dist/functions dist/functions/api
+          test -f functions/_middleware.js
+          test -f functions/api/shops.js && test -f functions/api/track.js && test -f functions/api/stats.js
+          test -f dist/guides/guide-base.css
           test -f dist/guides/seoul-kbeauty-day-itinerary.html && test -f dist/guides/how-to-book-seoul-salons.html
 
       - name: Deploy to Cloudflare Pages
@@ -66,8 +68,11 @@ jobs:
           sleep 5
           curl -fsS https://glowdayseoul.pages.dev/ -o /tmp/home.html
           grep -q "Glow Day Seoul" /tmp/home.html
+          grep -q "data-geo-lang" /tmp/home.html
+          curl -fsS "https://glowdayseoul.pages.dev/?geo=KR" | grep -q 'data-geo-lang="ko"'
           curl -fsS https://glowdayseoul.pages.dev/data.js -o /tmp/data.js
           test "$(grep -c 'hood:' /tmp/data.js)" = "40"
+          curl -fsS https://glowdayseoul.pages.dev/api/shops | grep -q '"ok":true'
           curl -fsS "https://glowdayseoul.pages.dev/api/stats?days=1" | grep -q '"ok":true'
           curl -fsS https://glowdayseoul.pages.dev/guides/seoul-kbeauty-day-itinerary -o /tmp/g1.html
           curl -fsS https://glowdayseoul.pages.dev/guides/how-to-book-seoul-salons -o /tmp/g2.html
