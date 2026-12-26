@@ -234,6 +234,10 @@ async def main():
             if lang in ('ko', 'zh', 'ja'):
                 await page.evaluate("window.scrollTo(0, 0)")
                 await page.wait_for_timeout(250)
+                fit0 = await header_fit(page)
+                print('  header@top', json.dumps(fit0, ensure_ascii=False))
+                check(fit0['langRight'] <= 390 and fit0['rowRight'] <= 390 and fit0['scrollW'] <= fit0['innerW'] and fit0['rowH'] > 20, f'{lang}: header visible + fits at top of page', str(fit0))
+                check(abs(fit0['brandTop'] - fit0['langTop']) <= 14 and abs(fit0['guidesTop'] - fit0['langTop']) <= 10 and fit0['langLeft'] - fit0['guidesRight'] >= 6, f'{lang}: brand / Guides / lang pill on one row at top', str(fit0))
                 await page.screenshot(path=f'{OUT}/v5-discover-{lang}-390.png')
                 await page.screenshot(path=f'{OUT}/v5-discover-{lang}-390-full.png', full_page=True)
                 await page.evaluate("window.scrollTo(0, 0)")
