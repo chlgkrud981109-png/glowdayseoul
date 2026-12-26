@@ -25,6 +25,8 @@ const EVENTS = new Set([
   'home_view', 'first_cta_click', 'explore_open', 'more_options_open',
   // v5 preview build: Discover-first plan sheet
   'plan_sheet_open', 'plan_change',
+  // v6 preview build: 4-tab modular route builder
+  'module_toggle', 'plan_saved', 'plan_add', 'plan_remove', 'info_open',
   // smoke-test probe: stored, but /api/stats ignores any event starting "qa_"
   'qa_check'
 ]);

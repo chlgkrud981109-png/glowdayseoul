@@ -29,7 +29,9 @@ const KNOWN_EVENTS = new Set([
   // v4 preview build
   'home_view', 'first_cta_click', 'explore_open', 'more_options_open',
   // v5 preview build
-  'plan_sheet_open', 'plan_change'
+  'plan_sheet_open', 'plan_change',
+  // v6 preview build
+  'module_toggle', 'plan_saved', 'plan_add', 'plan_remove', 'info_open'
 ]);
 
 // event -> which of its dimensions get a breakdown counter
@@ -48,6 +50,11 @@ const BREAKDOWN_DIMS = {
   more_options_open: ['filter'],
   timeline_pick: ['hood', 'cat', 'name', 'kind'],
   timeline_picker_open: ['hood', 'cat'],
+  module_toggle: ['hood', 'cat', 'kind'],
+  plan_saved: ['hood', 'kind', 'services'],
+  plan_add: ['hood', 'cat', 'name', 'kind'],
+  plan_remove: ['hood', 'cat', 'name'],
+  info_open: ['kind'],
   salon_link_clicked: ['kind', 'name'],
   map_clicked: ['kind', 'name'],
   driver_card_opened: ['name', 'hood'],
