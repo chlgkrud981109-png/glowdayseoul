@@ -190,9 +190,9 @@ python3 tools/check_content.py
   real IP country, `?lang=` > saved `gds.lang` > geo > en, manual switch sticks across
   reloads and countries, body hidden until translated (no English flash), API/guides not
   rewritten, console errors 0.
-- `tools/verify_v6_2.py` — 170 checks on 390×844: splash, region rail, salon sheet,
+- `tools/verify_v6_2.py` — 172 checks on 390×844: splash, region rail, salon sheet,
   module toggle, Change shop, save → My Plan, search 107 + PDP + Add, Settings × 4
-  languages, persistence, overflow, console errors.
+  languages, no splash-replay row, persistence, overflow, console errors.
 - `tools/local_server.py` — static server with `/api/shops` from `local-api-shops.json`
   (107) and a stub `/api/track` for the UI suite without Functions.
 - Legacy from the retired v4 page (kept for reference, no longer pass against v6):
