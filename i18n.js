@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════════
-   Glow Day Seoul — preview v5 language pack (EN · 한국어 · 中文 · 日本語)
+   Glow Day Seoul — preview v6.2 language pack (EN · 한국어 · 中文 · 日本語)
 
    UI4 maps every English UI string (the key) to [ko, zh, ja].
    English itself is the key, so EN needs no table.
@@ -20,6 +20,16 @@ window.GDS_I18N = (function () {
     hongdae: ['홍대', '弘大', 'ホンデ'],
     myeongdong: ['명동', '明洞', '明洞'],
     gangnam: ['강남', '江南', '江南']
+  };
+
+  /* Focused + expanding areas shown as region pills on Home */
+  var REGION4 = {
+    apgujeong: ['압구정·청담', '狎鸥亭·清潭', 'アプグジョン・チョンダム'],
+    sinsa: ['신사·가로수길', '新沙·林荫路', 'シンサ・カロスギル'],
+    yeonnam: ['연남', '延南洞', 'ヨンナム'],
+    hannam: ['한남·이태원', '汉南·梨泰院', 'ハンナム・イテウォン'],
+    jamsil: ['잠실', '蚕室', 'チャムシル'],
+    euljiro: ['을지로·종로', '乙支路·钟路', 'ウルジロ・ジョンノ']
   };
 
   var CAT4 = {
@@ -250,6 +260,26 @@ window.GDS_I18N = (function () {
     'Removed — {cat}': ['{cat} 끔', '已关闭 {cat}', '{cat} をオフにしました'],
     '{hood} — {n} stops matched': ['{hood} — {n}곳 매칭', '{hood} — 已匹配 {n} 站', '{hood} — {n}か所がマッチ'],
     'Soon': ['준비 중', '即将上线', '準備中'],
+
+    /* ── v6.2 region rail + category shop sheet ────────────────────────── */
+    'Tap a treatment to pick a salon · use the circle to switch it on or off': ['시술을 누르면 샵을 고르고, 오른쪽 동그라미로 켜고 꺼요', '点项目选沙龙，点右侧圆圈开关', 'メニューをタップしてサロン選択、右の丸でオン・オフ'],
+    'Pick a salon': ['샵 고르기', '选一家沙龙', 'サロンを選ぶ'],
+    'Close salon list': ['샵 목록 닫기', '关闭沙龙列表', 'サロン一覧を閉じる'],
+    'Search salons, stations, keywords...': ['샵 이름, 역, 키워드 검색...', '搜索沙龙、车站、关键词...', 'サロン名・駅・キーワードで検索...'],
+    'Search salons, stations, keywords': ['샵 이름, 역, 키워드 검색', '搜索沙龙、车站、关键词', 'サロン名・駅・キーワードで検索'],
+    'Most reviewed': ['리뷰 많은 순', '评价最多', 'レビューが多い順'],
+    'Top rated': ['평점 순', '评分最高', '評価が高い順'],
+    'Name A–Z': ['이름 순', '名称排序', '名前順'],
+    'Selected': ['선택됨', '已选', '選択中'],
+    '{n} reviews': ['리뷰 {n}', '评价 {n}', 'レビュー {n}'],
+    'No salons match your search.': ['검색 결과가 없어요.', '没有符合的沙龙。', '該当するサロンがありません。'],
+    'Choose a {cat} salon — {name}': ['{cat} 샵 고르기 — {name}', '选择{cat}沙龙 — {name}', '{cat} のサロンを選ぶ — {name}'],
+    'Switch {cat} on': ['{cat} 켜기', '开启{cat}', '{cat} をオン'],
+    'Switch {cat} off': ['{cat} 끄기', '关闭{cat}', '{cat} をオフ'],
+    '{cat} on — {name} added at {time}': ['{cat} 켜짐 — {name}, {time}에 추가했어요', '已开启{cat} — {name} 加入 {time} 行程', '{cat} をオン — {name} を {time} に追加しました'],
+    '{area} is still being curated — nearby {parent} favourites fill your route for now.': ['{area} — 아직 큐레이션 중이에요. 가까운 {parent} 인기 샵으로 루트를 채워 드려요.', '{area} 还在整理中 — 先用附近的 {parent} 人气沙龙填满行程。', '{area} はキュレーション中 — 近くの {parent} の人気サロンでルートを補います。'],
+    '{area} is still being curated — its {n} own salons plus nearby {parent} favourites fill your route.': ['{area} — 아직 큐레이션 중이에요. 전용 샵 {n}곳과 가까운 {parent} 인기 샵을 함께 보여드려요.', '{area} 还在整理中 — 用 {n} 家专属沙龙加上附近 {parent} 的人气沙龙填满行程。', '{area} はキュレーション中 — 専用サロン{n}店と近くの{parent}の人気サロンでルートを補います。'],
+    'No {cat} salons in {area} yet — showing popular {parent} salons nearby.': ['{area}에는 아직 {cat} 샵이 없어요 — 가까운 {parent} 인기 샵을 함께 보여드려요.', '{area} 还没有{cat}沙龙 — 为你展示附近的 {parent} 人气沙龙。', '{area} にはまだ{cat}のサロンがないため、近くの{parent}の人気サロンを表示しています。'],
     'Coming soon': ['준비 중', '即将上线', '準備中'],
     'Coming soon — no salons listed for this yet.': ['아직 준비 중인 시술이에요. 이 시술의 살롱은 곧 추가될게요.', '这个项目还在准备中，相关沙龙即将上线。', 'このメニューは準備中です。サロンは近日追加予定です。'],
     'Skin Care': ['스킨케어', '护肤', 'スキンケア'],
@@ -297,6 +327,7 @@ window.GDS_I18N = (function () {
     'Nothing is booked or paid here. Send each Korean DM to the salon on Instagram or its booking page — the salon confirms price and availability itself.': ['여기서 예약하거나 결제하는 건 없어요. 복사한 한국어 DM을 인스타그램이나 예약 페이지로 살롱에 보내면, 가격과 가능 시간은 살롱이 직접 확인해 줘요.', '这里不预约也不收款。把复制好的韩语私信通过 Instagram 或预约页面发给沙龙，价格和时段由沙龙直接确认。', 'ここでの予約・決済はありません。コピーした韓国語DMをInstagramか予約ページでサロンに送ると、料金と空き時間はサロンが確認してくれます。'],
     'The date in every DM is set to one week from today, and [이름] is where your name goes.': ['모든 DM의 날짜는 오늘부터 일주일 뒤로 되어 있고, [이름] 자리에 본인 이름을 넣으면 돼요.', '每条私信的日期默认是一周后，[이름] 处填上你的名字即可。', 'DMの日付は今日から1週間後に設定されていて、[이름] に自分の名前を入れてください。'],
     '107 salons across four neighbourhoods: Seongsu, Hongdae, Myeongdong and Gangnam (catalogue updated December 2026).': ['성수·홍대·명동·강남 4개 동네 살롱 107곳 (2026년 12월 카탈로그 기준).', '圣水、弘大、明洞、江南四个商圈共 107 家沙龙（目录更新于 2026 年 12 月）。', '聖水・ホンデ・明洞・江南の4エリア、サロン107店（2026年12月時点のカタログ）。'],
+    '107 salons across four main neighbourhoods — Seongsu, Hongdae, Myeongdong and Gangnam — plus focused areas inside them (Apgujeong · Cheongdam, Sinsa · Garosu-gil) matched by station (catalogue updated December 2026).': ['성수·홍대·명동·강남 4개 큰 동네의 살롱 107곳과, 역 기준으로 나눈 세부 권역(압구정·청담, 신사·가로수길)을 함께 담았어요 (2026년 12월 카탈로그 기준).', '圣水、弘大、明洞、江南四大商圈共 107 家沙龙，并按车站细分为狎鸥亭·清潭、新沙·林荫路等区域（目录更新于 2026 年 12 月）。', '聖水・ホンデ・明洞・江南の4エリアのサロン107店に加え、駅をもとに細分化したエリア（アプグジョン・チョンダム、シンサ・カロスギル）を収録（2026年12月時点のカタログ）。'],
     'Ratings appear only where a listing has them (sourced from Creatrip). No rating, review count or photo is made up.': ['평점은 목록에 있는 살롱만 표시해요(출처: 크리에이트립). 평점, 리뷰 수, 사진을 지어내는 일은 없어요.', '只有列表里带评分的沙龙才显示评分（来源：Creatrip）。不会编造评分、评论数或照片。', '評価は掲載があるサロンのみ表示します（出典：Creatrip）。評価・レビュー数・写真をでっち上げることはありません。'],
     'Links go to each salon’s own Instagram or booking page. Treatment durations are typical values by treatment type, and walking gaps are 15 minutes with a 60-minute break before the third stop.': ['링크는 각 살롱의 인스타그램이나 예약 페이지로 연결돼요. 시술 시간은 시술 종류별 일반적인 값이고, 이동 시간은 15분, 세 번째 스텝 전에는 60분 휴식이 들어가요.', '链接会前往各家沙龙自己的 Instagram 或预约页面。项目时长按项目类型取常见值，步行间隔 15 分钟，第三站前留 60 分钟休息。', 'リンクは各サロンのInstagramまたは予約ページにつながります。施術時間はメニュー別の目安で、移動は15分、3つ目の前には60分の休憩が入ります。'],
     'Your language, plan and choices stay in this browser; the only cookie remembers the intro splash for 24 hours.': ['언어, 일정, 선택은 이 브라우저에만 저장돼요. 쿠키는 스플래시를 24시간 기억하는 용도 하나뿐이에요.', '语言、行程和选择只保存在这个浏览器里；唯一的 Cookie 只用来记住开场画面 24 小时。', '言語・プラン・選択はこのブラウザにのみ保存されます。Cookie はスプラッシュを24時間記憶するためだけのものです。']
@@ -521,7 +552,7 @@ window.GDS_I18N = (function () {
     LANGS: ['en', 'ko', 'zh', 'ja'],
     IDX: IDX, SHORT: SHORT, HTML_LANG: HTML_LANG,
     UI4: UI4, NOTE4: NOTE4, UI: UI,
-    HOOD4: HOOD4, CAT4: CAT4, CHIP4: CHIP4, DUR4: DUR4,
+    HOOD4: HOOD4, CAT4: CAT4, CHIP4: CHIP4, DUR4: DUR4, REGION4: REGION4,
     ui: ui, note: note, station: station
   };
 })();

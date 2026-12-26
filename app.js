@@ -1,10 +1,12 @@
 /* ════════════════════════════════════════════════════════════════════════
-   Glow Day Seoul — preview v6
+   Glow Day Seoul — preview v6.2
    4 tabs: Home · Search · My Plan · Settings
 
-   Home     Modular route builder — neighbourhood tiles, treatment module
-            switches (popular three on by default), time-ordered step cards
-            with one-tap shop swaps, and a sticky save CTA.
+   Home     Modular route builder — a horizontal region-chip rail (Seoul-wide
+            + four main neighbourhoods + focused areas derived from KV
+            stations + expanding areas), treatment module switches (tap the
+            card to open the salon sheet, tap the round mark to toggle),
+            time-ordered step cards with one-tap shop swaps, sticky save CTA.
    Search   All 107 salons from GET /api/shops (KV) — search, hood chips,
             category chips, sort/filter sheet, PDP bottom sheet with
             "+ Add to My Plan".
@@ -23,11 +25,10 @@
   var I18N = window.GDS_I18N || {
     LANGS: ['en'], SHORT: { en: 'EN' }, HTML_LANG: { en: 'en' }, UI: { en: {} }, IDX: { ko: 0, zh: 1, ja: 2 },
     ui: function (k) { return k; }, note: function (n) { return n; }, station: function (s) { return s; },
-    HOOD4: {}, CAT4: {}, CHIP4: {}, DUR4: {}
+    HOOD4: {}, CAT4: {}, CHIP4: {}, DUR4: {}, REGION4: {}
   };
   var LANG = 'en';
   var LANG_KEY = 'gds.lang';
-  var ASSET_V = '?v=20261226b';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -63,11 +64,23 @@
     photo: 'photo studio portrait profile headshot 사진 촬영 写真 形象照 证件照 摄影 拍照 プロフィール写真 撮影'
   };
   var HOOD_SEARCH = {
-    seongsu: 'seongsu 성수 圣水洞 聖水 ソンス',
-    hongdae: 'hongdae yeonnam hongik 홍대 연남 弘大 ホンデ ヨンナム',
-    myeongdong: 'myeongdong 명동 明洞 ミョンドン',
-    gangnam: 'gangnam sinsa apgujeong cheongdam 강남 신사 압구정 청담 江南 新沙 狎鸥亭 清潭 カンナム シンサ アプグジョン チョンダム'
+    seongsu: 'seongsu 성수 圣水洞 聖水 ソンス ttukseom 뚝섬 서울숲 seoul forest',
+    hongdae: 'hongdae yeonnam hongik 홍대 연남 弘大 ホンデ ヨンナム hapjeong 합정 sangsu 상수',
+    myeongdong: 'myeongdong 명동 明洞 ミョンドン euljiro 을지로 종로 jongno 乙支路 钟路 ウルジロ ジョンノ',
+    gangnam: 'gangnam sinsa apgujeong cheongdam dosan garosu 강남 신사 압구정 청담 도산 가로수길 江南 新沙 狎鸥亭 清潭 カンナム シンサ アプグジョン チョンダム hannam itaewon jamsil 한남 이태원 잠실 汉南 梨泰院 蚕室 ハンナム イテウォン チャムシル'
   };
+
+  /* Focused areas inside the four KV neighbourhoods (matched on the station
+     text of each shop) + areas still being curated, which fall back to the
+     nearest neighbourhood's popular salons so a route is never empty. */
+  var REGION_SUB = [
+    { id: 'apgujeong', kind: 'sub', parent: 'gangnam', label: 'Apgujeong · Cheongdam', rx: /Apgujeong|Cheongdam|Gangnam-gu Office/i },
+    { id: 'sinsa', kind: 'sub', parent: 'gangnam', label: 'Sinsa · Garosu-gil', rx: /Sinsa|Dosan/i },
+    { id: 'yeonnam', kind: 'soon', parent: 'hongdae', label: 'Yeonnam', rx: /Yeonnam/i },
+    { id: 'hannam', kind: 'soon', parent: 'gangnam', label: 'Hannam · Itaewon', rx: /Hannam|Itaewon/i },
+    { id: 'jamsil', kind: 'soon', parent: 'gangnam', label: 'Jamsil', rx: /Jamsil/i },
+    { id: 'euljiro', kind: 'soon', parent: 'myeongdong', label: 'Euljiro · Jongno', rx: /Euljiro|Jongno/i }
+  ];
 
   /* 1.5px line icons (categories shared by builder, search, picker, PDP) */
   var CAT_ICON = {
@@ -83,6 +96,7 @@
   var ICON_CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ICON_PLUS = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>';
   var ICON_SWAP = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4.5 8.5h13M14 5l3.5 3.5L14 12M19.5 15.5h-13M10 12l-3.5 3.5L10 19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_INFO = '<svg class="note-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5M12 7.6v.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
   /* ── state ───────────────────────────────────────────────────────────── */
   var DEFAULTS = {
@@ -122,6 +136,8 @@
   var HOOD = {};
   var CAT = {};
   var HOOD_ORDER = [];
+  var REGION = {};
+  var REGION_ORDER = [];
 
   function slug(s) {
     return String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -192,10 +208,17 @@
   function setupIndex(cat) {
     CATALOG = cat;
     SHOPS = cat.shops.slice();
-    SHOP = {}; HOOD = {}; CAT = {}; HOOD_ORDER = [];
+    SHOP = {}; HOOD = {}; CAT = {}; HOOD_ORDER = []; REGION = {}; REGION_ORDER = [];
     SHOPS.forEach(function (s) { SHOP[s.id] = s; });
     cat.neighborhoods.forEach(function (h) { HOOD[h.id] = h; HOOD_ORDER.push(h.id); });
     cat.categories.forEach(function (c) { CAT[c.id] = c; });
+    REGION.all = { id: 'all', kind: 'all', label: 'All Seoul' };
+    REGION_ORDER.push('all');
+    HOOD_ORDER.forEach(function (id) {
+      REGION[id] = { id: id, kind: 'hood', label: (HOOD[id] && (HOOD[id].short || HOOD[id].name)) || id };
+      REGION_ORDER.push(id);
+    });
+    REGION_SUB.forEach(function (r) { REGION[r.id] = r; REGION_ORDER.push(r.id); });
   }
   function catDur(catId) {
     var c = CAT[catId];
@@ -208,27 +231,73 @@
     return CAT[catId] && CAT[catId].name ? CAT[catId].name : (MOD_LABEL[catId] || catId);
   }
   function hoodShops(hoodId) { return SHOPS.filter(function (s) { return s.hood === hoodId; }); }
-  function listForSlot(hoodId, catId) {
-    return SHOPS.filter(function (s) { return s.hood === hoodId && s.cat === catId; }).sort(function (a, b) { return a.order - b.order; });
+  function revVal(s) { return s.review_count == null ? -1 : s.review_count; }
+  function ratVal(s) { return s.rating == null ? -1 : s.rating; }
+  function sortByReviews(list) {
+    return list.slice().sort(function (a, b) { return (revVal(b) - revVal(a)) || (ratVal(b) - ratVal(a)) || (a.order - b.order); });
   }
-  function slotKey(hoodId, catId) { return hoodId + ':' + catId; }
-  function defaultPick(hoodId, catId) {
-    var list = listForSlot(hoodId, catId);
+  function sortByRating(list) {
+    return list.slice().sort(function (a, b) { return (ratVal(b) - ratVal(a)) || (revVal(b) - revVal(a)) || (a.order - b.order); });
+  }
+  function sortByName(list) {
+    return list.slice().sort(function (a, b) { return a.name.localeCompare(b.name) || (a.order - b.order); });
+  }
+  function sortCatList(list, sort) {
+    if (sort === 'rating') return sortByRating(list);
+    if (sort === 'name') return sortByName(list);
+    return sortByReviews(list);
+  }
+  function shopInRegion(shop, regionId) {
+    var r = REGION[regionId];
+    if (!r || !shop) return false;
+    if (r.kind === 'all') return true;
+    if (r.kind === 'hood') return shop.hood === r.id;
+    return shop.hood === r.parent && r.rx.test(shop.station || '');
+  }
+  function regionDirectShops(regionId, catId) {
+    var r = REGION[regionId];
+    if (!r) return [];
+    if (r.kind === 'all') return SHOPS.filter(function (s) { return !catId || s.cat === catId; });
+    if (r.kind === 'hood') return SHOPS.filter(function (s) { return s.hood === r.id && (!catId || s.cat === catId); });
+    return SHOPS.filter(function (s) { return s.hood === r.parent && (!catId || s.cat === catId) && r.rx.test(s.station || ''); });
+  }
+  /* Salons for one region + treatment. A focused / expanding area with no
+     salon of its own for that treatment borrows the parent neighbourhood's
+     list (fallback 'nearby') instead of leaving the slot empty. */
+  function regionList(regionId, catId) {
+    var r = REGION[regionId];
+    if (!r) return { list: [], fallback: null };
+    if (r.kind === 'all' || r.kind === 'hood') return { list: regionDirectShops(regionId, catId), fallback: null };
+    var direct = regionDirectShops(regionId, catId);
+    if (direct.length) return { list: direct, fallback: null };
+    if (r.parent) return { list: SHOPS.filter(function (s) { return s.hood === r.parent && s.cat === catId; }), fallback: 'nearby' };
+    return { list: [], fallback: null };
+  }
+  function regionContainsShop(regionId, shop) {
+    if (!shop) return false;
+    if (shopInRegion(shop, regionId)) return true;
+    var r = REGION[regionId];
+    return !!(r && (r.kind === 'sub' || r.kind === 'soon') && r.parent && shop.hood === r.parent && regionDirectShops(regionId, shop.cat).length === 0);
+  }
+  function regionName(id) {
+    var r = REGION[id];
+    if (!r) return id || '';
+    if (id === 'all') return T('All Seoul');
+    if (r.kind === 'hood') return hoodName(HOOD[id]) || r.label;
+    if (LANG !== 'en' && I18N.REGION4 && I18N.REGION4[id]) return I18N.REGION4[id][langIdx()];
+    return r.label;
+  }
+  function listForSlot(regionId, catId) { return regionList(regionId, catId).list; }
+  function slotKey(regionId, catId) { return regionId + ':' + catId; }
+  /* Default pick = the most-reviewed salon (ties → rating, then catalogue order) */
+  function recPick(regionId, catId) {
+    var list = sortByReviews(listForSlot(regionId, catId));
     return list.length ? list[0] : null;
   }
-  function bestRated(hoodId, catId) {
-    var list = SHOPS.filter(function (s) { return s.hood === hoodId && s.cat === catId && s.rating != null; });
-    if (!list.length) return null;
-    list.sort(function (a, b) {
-      return (b.rating - a.rating) || ((b.review_count || 0) - (a.review_count || 0)) || (a.order - b.order);
-    });
-    return list[0];
-  }
-  function recPick(hoodId, catId) { return bestRated(hoodId, catId) || defaultPick(hoodId, catId); }
-  function slotShopFor(hoodId, catId) {
-    var chosenId = state.picks && state.picks[slotKey(hoodId, catId)];
-    if (chosenId && SHOP[chosenId] && SHOP[chosenId].cat === catId && SHOP[chosenId].hood === hoodId) return SHOP[chosenId];
-    return recPick(hoodId, catId);
+  function slotShopFor(regionId, catId) {
+    var chosenId = state.picks && state.picks[slotKey(regionId, catId)];
+    if (chosenId && SHOP[chosenId] && SHOP[chosenId].cat === catId && regionContainsShop(regionId, SHOP[chosenId])) return SHOP[chosenId];
+    return recPick(regionId, catId);
   }
   function activeModIds() {
     return MOD_ORDER.filter(function (c) { return state.mods.indexOf(c) > -1 && CAT[c]; });
@@ -468,7 +537,7 @@
     return parts.join('\n\n');
   }
   function inPlan(shop) {
-    if (!shop || !state.planSaved || shop.hood !== state.hood) return false;
+    if (!shop || !state.planSaved) return false;
     if (state.mods.indexOf(shop.cat) < 0) return false;
     var cur = slotShopFor(state.hood, shop.cat);
     return !!cur && cur.id === shop.id;
@@ -490,6 +559,7 @@
   var tabButtons = $$('.tab');
 
   var homeHoods = $('#home-hoods'), homeMods = $('#home-mods'), homeSoon = $('#home-soon');
+  var hoodNote = $('#hood-note');
   var routeList = $('#route-list'), routeSummary = $('#route-summary'), routeEmpty = $('#route-empty');
   var savePlan = $('#save-plan'), savePlanLabel = $('#save-plan-label');
 
@@ -513,23 +583,44 @@
   var optBackdrop = $('#opt-backdrop'), optSheet = $('#opt-sheet'), optClose = $('#opt-close');
   var optFlags = $('#opt-flags'), optSort = $('#opt-sort'), optApply = $('#opt-apply');
   var infoBackdrop = $('#info-backdrop'), infoSheet = $('#info-sheet'), infoBody = $('#info-body'), infoClose = $('#info-close');
+  var catBackdrop = $('#cat-backdrop'), catSheet = $('#cat-sheet'), catList = $('#cat-list');
+  var catKicker = $('#cat-kicker'), catTitle = $('#cat-title'), catSub = $('#cat-sub'), catNote = $('#cat-note');
+  var catSorts = $('#cat-sorts'), catSearch = $('#cat-search'), catSearchClear = $('#cat-search-clear');
+  var catClose = $('#cat-close'), catEmpty = $('#cat-empty');
 
   var lastFocus = null;
 
   /* ══ HOME — modular route builder ══════════════════════════════════════ */
+  /* Region rail — one horizontally scrolling row of sky-tinted pills
+     (All Seoul → four KV neighbourhoods → focused areas → expanding areas). */
   function renderHoods() {
     if (!homeHoods) return;
-    homeHoods.innerHTML = HOOD_ORDER.map(function (id) {
-      var h = HOOD[id];
+    homeHoods.innerHTML = REGION_ORDER.filter(function (id) { return !!REGION[id]; }).map(function (id) {
+      var r = REGION[id];
       var on = state.hood === id;
-      return '<button class="hood-tile" type="button" role="radio" aria-checked="' + on + '" data-home-hood="' + esc(id) + '" aria-label="' + esc(T('{name}, {n} salons', { name: hoodName(h), n: hoodShops(id).length })) + '">' +
-        '<span class="hood-tile-img">' +
-          '<img src="assets/v4-hood-' + esc(id) + '.webp' + ASSET_V + '" width="560" height="700" alt="" decoding="async" loading="eager">' +
-          '<span class="hood-tile-check" aria-hidden="true">' + ICON_CHECK_SM + '</span>' +
-        '</span>' +
-        '<span class="hood-tile-name">' + esc(hoodName(h)) + '</span>' +
+      var label = regionName(id);
+      var n = regionDirectShops(id).length;
+      var countHtml = (r.kind === 'soon' && n === 0)
+        ? '<span class="hood-chip-n is-soon">' + esc(T('Soon')) + '</span>'
+        : '<span class="hood-chip-n">' + n + '</span>';
+      return '<button class="hood-chip' + (on ? ' is-active' : '') + (r.kind === 'soon' ? ' is-soon' : '') + '" type="button" role="radio" aria-checked="' + on + '" data-home-hood="' + esc(id) + '" aria-label="' + esc(T('{name}, {n} salons', { name: label, n: n })) + '">' +
+        '<span class="hood-chip-t">' + esc(label) + '</span>' + countHtml +
       '</button>';
     }).join('');
+    renderHoodNote();
+  }
+
+  function renderHoodNote() {
+    if (!hoodNote) return;
+    var r = REGION[state.hood];
+    if (!r || r.kind !== 'soon') { hoodNote.hidden = true; hoodNote.innerHTML = ''; return; }
+    var n = regionDirectShops(r.id).length;
+    var area = regionName(r.id), parent = regionName(r.parent);
+    var msg = n === 0
+      ? T('{area} is still being curated — nearby {parent} favourites fill your route for now.', { area: area, parent: parent })
+      : T('{area} is still being curated — its {n} own salons plus nearby {parent} favourites fill your route.', { area: area, parent: parent, n: n });
+    hoodNote.innerHTML = ICON_INFO + '<span>' + esc(msg) + '</span>';
+    hoodNote.hidden = false;
   }
 
   function renderMods() {
@@ -537,14 +628,24 @@
     homeMods.innerHTML = MOD_ORDER.filter(function (c) { return !!CAT[c]; }).map(function (catId) {
       var on = state.mods.indexOf(catId) > -1;
       var n = listForSlot(state.hood, catId).length;
-      return '<button class="mod-block' + (on ? ' is-on' : '') + '" type="button" data-mod="' + esc(catId) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-        '<span class="mod-block-ico" aria-hidden="true">' + catIconHtml(catId) + '</span>' +
-        '<span class="mod-block-copy">' +
-          '<span class="mod-block-name">' + esc(modLabel(catId)) + '</span>' +
-          '<span class="mod-block-sub">' + esc(T(n === 1 ? '{n} min · {c} salon' : '{n} min · {c} salons', { n: catDur(catId), c: n })) + '</span>' +
-        '</span>' +
-        '<span class="mod-block-mark" aria-hidden="true">' + (on ? ICON_CHECK_SM : ICON_PLUS) + '</span>' +
-      '</button>';
+      var shop = slotShopFor(state.hood, catId);
+      var subParts = [
+        T('{n} min', { n: catDur(catId) }),
+        T(n === 1 ? '{n} salon' : '{n} salons', { n: n })
+      ];
+      if (shop) subParts.push(shopName(shop));
+      var catLabel = catShortL(catId);
+      return '<div class="mod-block' + (on ? ' is-on' : '') + '" data-mod="' + esc(catId) + '">' +
+        '<button class="mod-block-main" type="button" data-open-cat="' + esc(catId) + '" aria-haspopup="dialog" aria-label="' + esc(T('Choose a {cat} salon — {name}', { cat: catLabel, name: shop ? shopName(shop) : '' })) + '">' +
+          '<span class="mod-block-ico" aria-hidden="true">' + catIconHtml(catId) + '</span>' +
+          '<span class="mod-block-copy">' +
+            '<span class="mod-block-name">' + esc(modLabel(catId)) + '</span>' +
+            '<span class="mod-block-sub">' + esc(subParts.join(' · ')) + '</span>' +
+          '</span>' +
+          '<span class="mod-block-chev" aria-hidden="true">' + ICON_CHEV + '</span>' +
+        '</button>' +
+        '<button class="mod-block-mark" type="button" data-mod-toggle="' + esc(catId) + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(T(on ? 'Switch {cat} off' : 'Switch {cat} on', { cat: catLabel })) + '">' + (on ? ICON_CHECK_SM : ICON_PLUS) + '</button>' +
+      '</div>';
     }).join('');
   }
 
@@ -609,7 +710,7 @@
   }
 
   function renderHome() {
-    if (!HOOD[state.hood]) return;
+    if (!REGION[state.hood]) return;
     renderHoods();
     renderMods();
     renderSoon();
@@ -618,13 +719,13 @@
   }
 
   function setHomeHood(id) {
-    if (!HOOD[id] || state.hood === id) return;
+    if (!REGION[id] || state.hood === id) return;
     state.hood = id;
     save();
     refreshAll();
     track('hood_select', { hood: id });
     var stops = currentStops();
-    if (stops.length) toast(T('{hood} — {n} stops matched', { hood: hoodName(HOOD[id]), n: stops.length }));
+    if (stops.length) toast(T('{hood} — {n} stops matched', { hood: regionName(id), n: stops.length }));
   }
 
   function toggleMod(catId) {
@@ -686,7 +787,7 @@
     var q = (sxQuery || '').trim().toLowerCase();
     var tokens = q ? q.split(/\s+/) : [];
     var list = SHOPS.filter(function (s) {
-      if (state.sxHood !== 'all' && s.hood !== state.sxHood) return false;
+      if (state.sxHood !== 'all' && !shopInRegion(s, state.sxHood)) return false;
       if (state.sxCat !== 'all' && s.cat !== state.sxCat) return false;
       if (state.sxOnline && !s.online_booking) return false;
       if (state.sxEn && !s.en_ok) return false;
@@ -700,7 +801,7 @@
   }
   function renderSearchChips() {
     if (!searchHoods || !searchCats) return;
-    var hoods = [{ id: 'all', label: T('All Seoul') }].concat(HOOD_ORDER.map(function (id) { return { id: id, label: hoodName(HOOD[id]) }; }));
+    var hoods = REGION_ORDER.filter(function (id) { return REGION[id] && REGION[id].kind !== 'soon'; }).map(function (id) { return { id: id, label: regionName(id) }; });
     searchHoods.innerHTML = hoods.map(function (c) {
       var on = state.sxHood === c.id;
       return '<button class="cat-chip' + (on ? ' is-active' : '') + '" type="button" data-sxhood="' + esc(c.id) + '" aria-pressed="' + on + '">' + esc(c.label) + '</button>';
@@ -764,12 +865,13 @@
   function addToPlan(shop, src) {
     if (!shop) return;
     var hadPlan = !!state.planSaved && currentStops().length > 0;
-    var moved = shop.hood !== state.hood && hadPlan;
+    var fits = regionContainsShop(state.hood, shop);
+    var moved = !fits && hadPlan;
     var wasIn = inPlan(shop);
-    state.hood = shop.hood;
+    if (!fits) state.hood = shop.hood;
     if (state.mods.indexOf(shop.cat) < 0) state.mods.push(shop.cat);
     state.mods = MOD_ORDER.filter(function (c) { return state.mods.indexOf(c) > -1; });
-    state.picks[slotKey(shop.hood, shop.cat)] = shop.id;
+    state.picks[slotKey(state.hood, shop.cat)] = shop.id;
     state.planSaved = true;
     save();
     refreshAll();
@@ -777,7 +879,7 @@
     var time = stopTimeFor(stops, shop.cat);
     var msg;
     if (wasIn) msg = T('Already in My Plan — {name} at {time}', { name: shopName(shop), time: time });
-    else if (moved) msg = T('Added to My Plan — {name} at {time} · plan moved to {hood}', { name: shopName(shop), time: time, hood: hoodName(HOOD[shop.hood]) });
+    else if (moved) msg = T('Added to My Plan — {name} at {time} · plan moved to {hood}', { name: shopName(shop), time: time, hood: regionName(state.hood) });
     else msg = T('Added to My Plan — {name} at {time}', { name: shopName(shop), time: time });
     toast(msg);
     track('plan_add', { hood: shop.hood, cat: shop.cat, name: shop.name, kind: src || 'search' });
@@ -799,10 +901,9 @@
   function renderPlan() {
     if (!planList) return;
     var stops = state.planSaved ? currentStops() : [];
-    var hood = HOOD[state.hood];
     var tot = routeTotals(stops);
     if (planKicker) planKicker.textContent = stops.length
-      ? hoodName(hood) + ' · ' + T(stops.length === 1 ? '{n} stop' : '{n} stops', { n: stops.length })
+      ? regionName(state.hood) + ' · ' + T(stops.length === 1 ? '{n} stop' : '{n} stops', { n: stops.length })
       : '';
     if (planRange) {
       planRange.hidden = !stops.length;
@@ -832,6 +933,120 @@
     if (!st) return;
     copy(dmFor(st.shop, fmtTime(st.start), 1), T('Korean DM copied — swap [이름] for your name'));
     track('dm_copied', { name: st.shop.name, hood: st.shop.hood, cat: st.shop.cat, kind: 'plan_one' });
+  }
+
+  /* ══ CATEGORY SHOP SHEET — pick a salon for one treatment ══════════════
+     Opens from a Home treatment card body. Search + sort (Most reviewed by
+     default · Top rated · Name A–Z) + rows with station, ★ rating, review
+     count, one-line note and a Selected badge. Tapping a row turns the
+     module on (if it was off), writes the pick and closes the sheet. */
+  var catSheetState = { open: false, catId: null, regionId: null, sort: 'reviews', query: '' };
+
+  function catRowHtml(shop, current) {
+    var active = !!current && current.id === shop.id;
+    var ico = shop.photo
+      ? '<img src="' + esc(shop.photo) + '" alt="" width="44" height="44" loading="lazy">'
+      : catIconHtml(shop.cat);
+    var meta = [];
+    if (shop.rating != null) meta.push('<span class="rate"><span class="star" aria-hidden="true">★</span> ' + esc(shop.rating.toFixed(1)) + '</span>');
+    if (shop.review_count != null) meta.push('<span class="cat-reviews">' + esc(T('{n} reviews', { n: fmtNum(shop.review_count) })) + '</span>');
+    if (shop.station) meta.push('<span class="cat-station">' + esc(stationL(shop.station)) + '</span>');
+    var note = noteL(shop.note);
+    return '<button class="cat-row' + (active ? ' is-active' : '') + '" type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-catpick="' + esc(shop.id) + '">' +
+      '<span class="cat-ico"' + (shop.photo ? '' : ' aria-hidden="true"') + '>' + ico + '</span>' +
+      '<span class="cat-copy">' +
+        '<span class="cat-name-line"><span class="cat-name">' + esc(shopName(shop)) + '</span>' + (active ? '<span class="cat-badge">' + esc(T('Selected')) + '</span>' : '') + '</span>' +
+        '<span class="cat-meta">' + meta.join('<span class="tag-dot">·</span>') + '</span>' +
+        (note ? '<span class="cat-note-line">' + esc(note) + '</span>' : '') +
+      '</span>' +
+      '<span class="cat-check" aria-hidden="true">' + (active ? ICON_CHECK : '') + '</span>' +
+    '</button>';
+  }
+  function catSheetResults() {
+    var info = regionList(catSheetState.regionId, catSheetState.catId);
+    var rows = info.list.slice();
+    var q = (catSheetState.query || '').trim().toLowerCase();
+    if (q) {
+      var tokens = q.split(/\s+/);
+      rows = rows.filter(function (s) {
+        var hay = searchHay(s);
+        for (var i = 0; i < tokens.length; i++) if (hay.indexOf(tokens[i]) < 0) return false;
+        return true;
+      });
+    }
+    return { rows: sortCatList(rows, catSheetState.sort), fallback: info.fallback };
+  }
+  function renderCatSheet() {
+    if (!catList) return;
+    var r = REGION[catSheetState.regionId];
+    var catId = catSheetState.catId;
+    if (!r || !CAT[catId]) return;
+    var res = catSheetResults();
+    var current = slotShopFor(catSheetState.regionId, catId);
+    if (catKicker) catKicker.textContent = catShortL(catId) + ' · ' + regionName(catSheetState.regionId);
+    if (catTitle) catTitle.textContent = T('Pick a salon');
+    if (catSub) catSub.textContent = T(res.rows.length === 1 ? '{n} salon' : '{n} salons', { n: res.rows.length });
+    if (catNote) {
+      if (res.fallback === 'nearby' && r.parent) {
+        catNote.textContent = T('No {cat} salons in {area} yet — showing popular {parent} salons nearby.', { cat: catShortL(catId), area: regionName(r.id), parent: regionName(r.parent) });
+        catNote.hidden = false;
+      } else { catNote.hidden = true; catNote.textContent = ''; }
+    }
+    $$('.sort-chip', catSorts).forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-catsort') === catSheetState.sort ? 'true' : 'false');
+    });
+    if (catSearchClear) catSearchClear.hidden = !catSheetState.query;
+    if (!res.rows.length) {
+      catList.innerHTML = '';
+      if (catEmpty) catEmpty.hidden = false;
+    } else {
+      if (catEmpty) catEmpty.hidden = true;
+      catList.innerHTML = res.rows.map(function (s) { return catRowHtml(s, current); }).join('');
+    }
+  }
+  function openCatSheet(catId) {
+    if (!CAT[catId] || !REGION[state.hood]) return;
+    catSheetState.open = true;
+    catSheetState.catId = catId;
+    catSheetState.regionId = state.hood;
+    catSheetState.sort = 'reviews';
+    catSheetState.query = '';
+    if (catSearch) catSearch.value = '';
+    renderCatSheet();
+    lastFocus = document.activeElement;
+    catBackdrop.hidden = false;
+    syncSheetScroll();
+    if (catList) catList.scrollTop = 0;
+    try { catSheet.focus({ preventScroll: true }); } catch (e) {}
+    track('timeline_picker_open', { hood: state.hood, cat: catId, kind: 'cat_sheet' });
+  }
+  function closeCatSheet() {
+    if (!catBackdrop || catBackdrop.hidden) return;
+    catBackdrop.hidden = true;
+    catSheetState.open = false;
+    syncSheetScroll();
+    restoreFocus();
+  }
+  function pickCatShop(shopId) {
+    var shop = SHOP[shopId];
+    if (!shop || !catSheetState.open) return;
+    var catId = catSheetState.catId, regionId = catSheetState.regionId;
+    var turnedOn = state.mods.indexOf(catId) < 0;
+    if (turnedOn) {
+      state.mods.push(catId);
+      state.mods = MOD_ORDER.filter(function (c) { return state.mods.indexOf(c) > -1; });
+    }
+    state.picks[slotKey(regionId, catId)] = shop.id;
+    save();
+    refreshAll();
+    closeCatSheet();
+    var stops = currentStops();
+    var time = stopTimeFor(stops, catId);
+    toast(turnedOn
+      ? T('{cat} on — {name} added at {time}', { cat: catShortL(catId), name: shopName(shop), time: time })
+      : T('Route updated — {name} at {time}', { name: shopName(shop), time: time }));
+    track('timeline_pick', { hood: regionId, cat: catId, name: shop.name, kind: 'cat_sheet' });
+    if (turnedOn) track('module_toggle', { hood: regionId, cat: catId, kind: 'on' });
   }
 
   /* ══ PDP bottom sheet ══════════════════════════════════════════════════ */
@@ -935,8 +1150,7 @@
   }
   function renderPicker() {
     var hoodId = picker.hoodId, catId = picker.catId;
-    var hood = HOOD[hoodId];
-    if (!hood || !CAT[catId]) return;
+    if (!REGION[hoodId] || !CAT[catId]) return;
     var current = slotShopFor(hoodId, catId);
     var here = listForSlot(hoodId, catId);
     var stops = currentStops();
@@ -946,11 +1160,11 @@
     pickTitle.textContent = T('Change {cat}', { cat: catLabel });
     pickSub.textContent = T('Your {time} slot — pick another salon, the rest of your day stays.', { time: time });
     pickList.innerHTML =
-      '<p class="pick-group"><span>' + esc(T('In {hood}', { hood: hoodName(hood) })) + '</span><span>' + here.length + '</span></p>' +
+      '<p class="pick-group"><span>' + esc(T('In {hood}', { hood: regionName(hoodId) })) + '</span><span>' + here.length + '</span></p>' +
       here.map(function (s) { return pickRowHtml(s, current); }).join('');
   }
   function openPicker(hoodId, catId) {
-    if (!HOOD[hoodId] || !CAT[catId]) return;
+    if (!REGION[hoodId] || !CAT[catId]) return;
     picker.hoodId = hoodId; picker.catId = catId;
     renderPicker();
     lastFocus = document.activeElement;
@@ -1003,7 +1217,8 @@
   }
   function renderTaxi() {
     if (!taxiCard) return;
-    var hood = HOOD[state.hood] || HOOD.seongsu;
+    var curRegion = REGION[state.hood];
+    var hood = HOOD[state.hood] || (curRegion && HOOD[curRegion.parent]) || HOOD.seongsu;
     var stops = currentStops().filter(function (s) { return !!s.shop; });
     var shop = taxiKey && SHOP[taxiKey] ? SHOP[taxiKey] : null;
     if (shop && !stops.some(function (st) { return st.shop.id === shop.id; })) shop = null;
@@ -1080,7 +1295,7 @@
     data: {
       title: 'Data & sources',
       paras: [
-        '107 salons across four neighbourhoods: Seongsu, Hongdae, Myeongdong and Gangnam (catalogue updated December 2026).',
+        '107 salons across four main neighbourhoods — Seongsu, Hongdae, Myeongdong and Gangnam — plus focused areas inside them (Apgujeong · Cheongdam, Sinsa · Garosu-gil) matched by station (catalogue updated December 2026).',
         'Ratings appear only where a listing has them (sourced from Creatrip). No rating, review count or photo is made up.',
         'Links go to each salon’s own Instagram or booking page. Treatment durations are typical values by treatment type, and walking gaps are 15 minutes with a 60-minute break before the third stop.',
         'Your language, plan and choices stay in this browser; the only cookie remembers the intro splash for 24 hours.'
@@ -1095,6 +1310,9 @@
       html += '<div class="info-list">' +
         HOOD_ORDER.map(function (id) {
           return '<div class="info-li"><span>' + esc(hoodName(HOOD[id])) + '</span><span>' + hoodShops(id).length + '</span></div>';
+        }).join('') +
+        REGION_SUB.filter(function (r) { return r.kind === 'sub' || regionDirectShops(r.id).length > 0; }).map(function (r) {
+          return '<div class="info-li"><span>' + esc(regionName(r.id)) + '</span><span>' + regionDirectShops(r.id).length + '</span></div>';
         }).join('') +
         '<div class="info-li"><span>' + esc(T('Rated on listing')) + '</span><span>' + SHOPS.filter(function (s) { return s.rating != null; }).length + ' / ' + SHOPS.length + '</span></div>' +
         '</div>';
@@ -1119,7 +1337,7 @@
 
   /* ── sheets: shared scroll lock / focus ──────────────────────────────── */
   function anySheetOpen() {
-    return [pdpBackdrop, pickBackdrop, taxiBackdrop, optBackdrop, infoBackdrop].some(function (b) { return b && !b.hidden; });
+    return [pdpBackdrop, pickBackdrop, taxiBackdrop, optBackdrop, infoBackdrop, catBackdrop].some(function (b) { return b && !b.hidden; });
   }
   function syncSheetScroll() {
     var anyOpen = anySheetOpen();
@@ -1198,7 +1416,7 @@
     if (action === 'change-slot') {
       e.preventDefault();
       var catId = t.getAttribute('data-cat');
-      var hoodId = t.getAttribute('data-hood') || state.hood;
+      var hoodId = (REGION[state.hood] && regionContainsShop(state.hood, shop)) ? state.hood : (t.getAttribute('data-hood') || state.hood);
       closePdp();
       openPicker(hoodId, catId);
       return;
@@ -1235,8 +1453,12 @@
       if (b) setHomeHood(b.getAttribute('data-home-hood'));
     });
     homeMods.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-mod]');
-      if (b) toggleMod(b.getAttribute('data-mod'));
+      var tgl = e.target.closest('[data-mod-toggle]');
+      if (tgl) { toggleMod(tgl.getAttribute('data-mod-toggle')); return; }
+      var body = e.target.closest('[data-open-cat]');
+      if (body) { openCatSheet(body.getAttribute('data-open-cat')); return; }
+      var block = e.target.closest('.mod-block[data-mod]');
+      if (block) openCatSheet(block.getAttribute('data-mod'));
     });
     homeSoon.addEventListener('click', function (e) {
       var b = e.target.closest('[data-soon]');
@@ -1330,6 +1552,32 @@
       if (t) { handleAction(t, e); return; }
     });
 
+    // category shop sheet
+    catClose.addEventListener('click', closeCatSheet);
+    catBackdrop.addEventListener('click', function (e) { if (e.target === catBackdrop) closeCatSheet(); });
+    catSorts.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-catsort]');
+      if (!chip) return;
+      catSheetState.sort = chip.getAttribute('data-catsort');
+      renderCatSheet();
+      track('search_used', { kind: 'catsort:' + catSheetState.sort });
+    });
+    catSearch.addEventListener('input', function () {
+      catSheetState.query = catSearch.value;
+      renderCatSheet();
+    });
+    catSearch.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); catSearch.blur(); } });
+    catSearchClear.addEventListener('click', function () {
+      catSheetState.query = '';
+      catSearch.value = '';
+      renderCatSheet();
+      catSearch.focus();
+    });
+    catList.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-catpick]');
+      if (row) pickCatShop(row.getAttribute('data-catpick'));
+    });
+
     // PDP
     pdpClose.addEventListener('click', closePdp);
     pdpBackdrop.addEventListener('click', function (e) { if (e.target === pdpBackdrop) closePdp(); });
@@ -1389,7 +1637,7 @@
       if (e.key === 'Escape') {
         if (splashState.visible) dismissSplash();
         closeLangMenu();
-        closeOptions(); closeTaxi(); closePicker(); closePdp(); closeInfo();
+        closeOptions(); closeTaxi(); closePicker(); closePdp(); closeInfo(); closeCatSheet();
       }
     });
   }
@@ -1507,7 +1755,7 @@
   /* ── initial state ───────────────────────────────────────────────────── */
   function readInitialState() {
     var saved = loadSaved();
-    if (saved && typeof saved.hood === 'string' && HOOD[saved.hood]) state.hood = saved.hood;
+    if (saved && typeof saved.hood === 'string' && REGION[saved.hood]) state.hood = saved.hood;
     if (saved && Array.isArray(saved.mods)) {
       state.mods = MOD_ORDER.filter(function (c) { return saved.mods.indexOf(c) > -1 && CAT[c]; });
     }
@@ -1517,12 +1765,12 @@
     state.view = 'home';
     state.sxHood = 'all'; state.sxCat = 'all'; state.sxSort = 'recommended'; state.sxOnline = false; state.sxEn = false;
 
-    if (!HOOD[state.hood]) state.hood = 'seongsu';
+    if (!REGION[state.hood]) state.hood = 'seongsu';
     if (!state.mods.length && !(saved && Array.isArray(saved.mods))) state.mods = DEFAULT_MODS.slice();
 
     var params = new URLSearchParams(location.search);
     var h = params.get('hood');
-    if (h && HOOD[h]) state.hood = h;
+    if (h && REGION[h]) state.hood = h;
     var v = params.get('view');
     if (v === 'discover') v = 'home';
     if (v === 'explore') v = 'search';

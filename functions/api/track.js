@@ -32,7 +32,7 @@ const EVENTS = new Set([
 ]);
 
 const ENUMS = {
-  hood: ['seongsu', 'hongdae', 'myeongdong', 'gangnam'],
+  hood: ['seongsu', 'hongdae', 'myeongdong', 'gangnam', 'all', 'apgujeong', 'sinsa', 'yeonnam', 'hannam', 'jamsil', 'euljiro'],
   cat: ['color', 'headspa', 'nails', 'makeup', 'photo', 'oliveyoung'],
   budget: ['u100', 'b200', 'b350', 'plus'],
   pace: ['slow', 'balanced', 'packed'],
