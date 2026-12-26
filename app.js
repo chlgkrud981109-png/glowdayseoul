@@ -735,6 +735,7 @@
   function englishLine(stops) {
     var k = stops.filter(function (st) { return st.shop.en_ok; }).length;
     if (!k) return '';
+    if (k === 1 && stops.length === 1) return ' · ' + T('Books in English');
     return ' · ' + (k === stops.length ? T('all {n} book in English', { n: k }) : T('{k} of {n} book in English', { k: k, n: stops.length }));
   }
   function renderRoute() {
