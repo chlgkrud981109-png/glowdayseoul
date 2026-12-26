@@ -117,9 +117,11 @@ Plan sheet · My Day · PDP · Picker · Taxi · Explore · Haetae in each langu
 export PATH=/workspace/.local/node/node-v22.20.0-linux-x64/bin:$PATH
 cd /workspace/tmp/wr
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PAGES_TOKEN" \
-  ./node_modules/.bin/wrangler pages deploy <dist> \
+  ./node_modules/.bin/wrangler pages deploy . --cwd=<dist> \
   --project-name=glowdayseoul --branch=preview --commit-dirty=true
 ```
 
-`<dist>` must be the deploy root that contains `functions/` (run wrangler with that cwd so
-Functions are bundled): this tree minus `tools/`, `README.md`, `.gitignore`, `local-api*`.
+`<dist>` is the deploy root that contains `functions/` (this tree minus `tools/`,
+`README.md`, `.gitignore`, `local-api*`). Pass `. --cwd=<dist>` so wrangler bundles
+`functions/` from the deploy root; otherwise a static-only deploy goes out and
+`/api/*` returns HTML. Look for `Uploading Functions bundle` in the output.
