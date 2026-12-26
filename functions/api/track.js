@@ -21,6 +21,8 @@ const EVENTS = new Set([
   'shop_click', 'dm_copy', 'hood_select', 'view_switch', 'search_used',
   'haetae_open', 'haetae_prompt', 'shop_view',
   'timeline_pick', 'timeline_picker_open',
+  // v4 preview build: 3-tap funnel + Explore
+  'home_view', 'first_cta_click', 'explore_open', 'more_options_open',
   // smoke-test probe: stored, but /api/stats ignores any event starting "qa_"
   'qa_check'
 ]);
@@ -31,6 +33,7 @@ const ENUMS = {
   budget: ['u100', 'b200', 'b350', 'plus'],
   pace: ['slow', 'balanced', 'packed'],
   comfort: ['none', 'little', 'comfortable'],
+  duration: ['2-3h', 'half', 'full'],
   via: ['email', 'other']
 };
 
@@ -71,6 +74,8 @@ function sanitise(payload) {
   if (Number.isFinite(step) && step >= 1 && step <= 4) out.step = Math.floor(step);
   var stops = Number(payload.stops);
   if (Number.isFinite(stops) && stops >= 0 && stops <= 6) out.stops = Math.floor(stops);
+  var ttf = Number(payload.ttf_ms);
+  if (Number.isFinite(ttf) && ttf >= 0 && ttf <= 600000) out.ttf_ms = Math.floor(ttf);
   if (Array.isArray(payload.services)) {
     var svcs = payload.services.filter(function (c) { return ENUMS.cat.indexOf(c) > -1; }).slice(0, 5);
     if (svcs.length) out.services = svcs;

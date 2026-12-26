@@ -1,92 +1,76 @@
-# Glow Day Seoul — preview v3 (`preview` branch)
+# Glow Day Seoul — preview v4 (`preview` branch)
 
-Karrot-clean mobile structure with Glow Day Seoul's own warm editorial identity.
+Airbnb 2025 Services/Experiences tone — pure white canvas, wide air, rounded photo
+cards, soft 3D icons, one coral action per screen — on top of the v4 3-tap flow.
+
 This branch is the **preview site only** — it deploys to
 `https://preview.glowdayseoul.pages.dev` (`--branch=preview`). The live site
 (`main` branch → `https://glowdayseoul.pages.dev`) is untouched.
 
-## Design language
+## Flow (see `products/glowdayseoul/PRD-v4-Flowchart.md`)
 
-- **Surface** — pure white `#FFFFFF` full-bleed, `1px solid #F2F3F6` hairline dividers,
-  ink `#212124`, secondary `#868B94`, muted `#ADB5BD`.
-- **Glow palette** (not a Karrot clone) — coral-rose `#E86F52` (deep `#D95F43`), warm tint
-  `#FDF3F0` (`#BF5440` ink), sage `#F4F7F5`, soft green `#EAF4EE` / `#2F7D5B` for `EN OK`.
-  Category thumbnails use soft pastel gradients (peach / powder blue / blush / lilac / mint / leaf).
-- **Type** — `Inter` UI + `Instrument Serif` for the `GLOW DAY SEOUL` banner title + `Noto Sans KR`.
-- Active chip `#212124` with white text; inactive chip `#F2F3F6` with `#212124` text.
-  Every chip, pill, tab and button is `white-space: nowrap`.
+- **S1 Home** — brand-only header · Hanbok 4 + Haetae hero card · `Your Seoul glow day, in 3 taps.`
+  · Q1 `Where are you staying?` · 4 photo neighbourhood cards (`Seongsu · Hongdae · Myeongdong · Gangnam`,
+  each with a real-photo card and salon count) · one coral CTA `Plan my day with Haetae →`
+  (fixed dock; the bottom tab bar is hidden during onboarding).
+- **S2 Duration** — `How long do you have?` · `2–3 hours` / `Half day` (default, Most popular) / `Full day`
+  with 3D icons · one tap builds the day.
+- **S3 My Day** — `Your Seongsu day · 10:00 – 14:30 · 3 stops` · stop cards
+  (time · 3D category icon · category · salon · station · ★ rating (reviews) · `EN OK`)
+  · coral `Copy all 3 Korean DMs` · `Show Taxi Driver (Korean)` sheet · `See all 24 in Seongsu ↓`
+  · `More options` · guides links · bottom 3 tabs `Home · My Day · Haetae`.
+- **Branch A · PDP bottom sheet** — category · name · Korean name · hood · station · rating · `EN OK`
+  · `Price: Quoted in DM` · note · Korean DM preview · coral `Copy Korean DM` · small grey
+  `Book · Instagram · Map` · underlined `Change this slot →` (or `Put this in My Day` from Explore).
+- **Branch A2 · Change-slot picker** — same category in this neighbourhood + other neighbourhoods,
+  `Shuffle`, picking keeps the 3 stops.
+- **Branch B · Explore** — `GET /api/shops` 107 salons (Seongsu 24 · Hongdae 29 · Myeongdong 23 · Gangnam 31)
+  · pill search · `Seongsu / All Seoul` toggle · `More options` sheet (Treatment · Online booking ·
+  English OK · Sort) · editorial rows (3D category icon, name, station, ★ rating (reviews), `EN OK`;
+  a row uses `shop.photo` when the KV record has one).
+- **Branch C · Haetae tab** — greeting bubble · 3 quick chips (`Seongsu · 4 hours`, `Hongdae · half day`,
+  `Skincare only`) · free text · rule-based reply = timeline card + Korean DM + `Add to My Day`.
+- **Taxi sheet** — big Korean salon name + nearest station, stop switcher.
 
-## Screens
+## Rules kept
 
-- **Sticky top bar (52px)** — left `Seongsu ▾` opens the neighbourhood bottom sheet
-  (Seongsu / Hongdae / Myeongdong / Gangnam / All Seoul); right search icon (toggles the search
-  bar under the bar) and the `Guides` pill → `https://glowdayseoul.pages.dev/guides/`.
-- **Home** — sticky horizontal category chips (`All · Personal Color · Head Spa · Gel Nails ·
-  Makeup · Photo`) + subtle sort (`Most Popular / Recommended / A–Z`) and filters
-  (`Online Booking`, `English OK`); compact 176px `hero-hanbok` welcome banner with the serif
-  `GLOW DAY SEOUL` and "Welcome! Planning a trip to Korea?"; Karrot-style feed rows with a
-  84×84 pastel category thumbnail, name, `Seongsu · 성수역 · note`, `EN OK` / `Online Book` /
-  `IG DM` tags, and an `In 1-Day Plan` indicator or `+ Plan` mini action. No buttons clutter the rows.
-- **PDP bottom sheet** — tap any row: category + duration, name, Korean name, neighbourhood ·
-  station, booking method, "Price: Quoted in DM", note, ready-to-send Korean DM box, full-width
-  `Copy Korean DM` (`#E86F52`), `Book` / `Instagram` / `Map`, and `Add to 1-Day Plan` (flips to
-  `In 1-Day Plan — Change this slot`, which opens the salon picker).
-- **1-Day tab** — 6 time-ordered stops 10:00 Personal Color → 11:30 Head Spa → 12:45 Gel Nails →
-  14:00 Olive Young → 14:55 Makeup → 16:10 Profile Photo. Each stop is a Karrot row with a time
-  badge and a `Change` button (5 salon stops) that opens the 8-option picker across Seoul;
-  Olive Young is a shop stop with its own detail sheet. Picks persist in localStorage.
-- **Taxi tab** — stop switcher chips + big-text Korean card (lead, salon Korean name, nearest
-  station, English line) for the driver.
-- **Haetae tab** — circular `haetae-avatar.webp` in the tab bar; a Karrot-chat-style screen with
-  Haetae's header, bubble log, pick cards, quick prompts and free-text input. Rule-based replies
-  from the live `/api/shops` catalog: tailored salon picks + ready-to-copy Korean booking DM.
-  100% free — no external LLM API, no key.
-- **Bottom 4-tab bar** — Home · 1-Day · Taxi · Haetae, fixed, 60px + safe-area.
+- No price numbers anywhere (PDP: `Price: Quoted in DM` only).
+- Ratings only when KV has both `rating` and `review_count` (59 of 107 today).
+- No fake shop photos: shops without a `photo` use an editorial row; category icons are the 3D set.
+- No external LLM / API key — Haetae is rule-based.
+- `qa: true` (navigator.webdriver) never lands in `/api/stats`.
 
 ## Files
 
 ```
-index.html            markup / static copy
-style.css             design tokens + all components (white · #F2F3F6 · #212124 · #E86F52)
-app.js                catalog fetch, feed, PDP, 1-Day, Taxi, Haetae chat, tracking
-data.js               the 40 curated salons + categories + Korean DM templates (fallback data)
-assets/               hero-hanbok.png, hero-hanbok-{800,1344}.{webp,jpg},
-                      haetae-avatar.{webp,png}, og-image.png
-functions/api/shops.js   GET /api/shops — KV-backed catalog with built-in 40-shop fallback
-functions/api/track.js   POST /api/track — existing whitelist (events used: page_view, shop_view,
-                         shop_click, dm_copy, hood_select, view_switch, search_used, haetae_open,
-                         haetae_prompt, timeline_pick, timeline_picker_open, driver_card_opened)
-functions/api/stats.js   GET /api/stats — daily counters (existing)
-tools/build_catalog.py   regenerates functions/api/shops.js from data.js
-tools/verify.py          Playwright verification (390×844 + 360×740), local or live
-tools/local_server.py    local static server with /api/shops, /api/track for testing
+index.html              S1–S3 + Explore + Haetae + sheets
+style.css               tokens + components (white · #F2F3F6 · #212124 · #E86F52 · #FDF3F0)
+app.js                  catalog fetch, day builder, PDP/picker/taxi/options sheets, Haetae, tracking
+data.js                 40 curated fallback salons + category + Korean DM templates
+assets/                 hero-hanbok-4-{800,1344}.{webp,jpg} · v4-hood-{seongsu,hongdae,myeongdong,gangnam}.webp
+                        · v4-ico-{color,headspa,nails,makeup,photo,quick,half,full}.webp
+                        · haetae-avatar.{webp,png} · og-image.png
+functions/api/shops.js  GET /api/shops — KV catalog (shops_catalog_v1) with built-in 40 fallback
+functions/api/track.js  POST /api/track — v4 events: home_view, first_cta_click (ttf_ms), plan_built
+                        (duration), dm_copied (kind), explore_open, more_options_open + existing ones
+functions/api/stats.js  GET /api/stats — daily counters + `v4` funnel ratios and median ttf_ms
+tools/                  build_catalog.py · verify.py · local_server.py
 ```
 
-## `/api/shops`
+## Tracking (`v4` funnel in `/api/stats`)
 
-Reads Workers KV (`GDS_KV`, key `shops_catalog_v1`) when populated; otherwise returns the
-built-in 40 curated salons. See the function header for the record shape. Flags are truthful
-and derived from verified links: `online_booking` 32, `dm_only` 8, `en_ok` 19, `popular` 12;
-`rating` / `review_count` stay `null` until real data is written to KV.
+`home_view` → `first_cta_click {hood, kind:'hood'|'cta', ttf_ms}` → `plan_built {hood, duration, stops, services}`
+→ `dm_copied {hood, kind:'day'|'pdp'|'haetae'}`. `/api/stats` returns `v4.conv_first_cta`,
+`conv_plan`, `conv_dm`, `dm_ready_day`, `median_ttf_ms` alongside the existing fields.
 
 ## Deploy (preview branch only)
 
 ```bash
+export PATH=/workspace/.local/node/node-v22.20.0-linux-x64/bin:$PATH
 cd /workspace/tmp/wr
-CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PAGES_TOKEN" npx wrangler pages deploy <dist> \
+CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PAGES_TOKEN" \
+  ./node_modules/.bin/wrangler pages deploy <dist> \
   --project-name=glowdayseoul --branch=preview --commit-dirty=true
 ```
 
-`<dist>` = this branch minus `tools/`, `README.md`, `.gitignore`.
-
-## Verify
-
-```bash
-python3 tools/verify.py https://preview.glowdayseoul.pages.dev/ --shots <dir>
-python3 tools/verify.py http://127.0.0.1:8798/ --local   # serves this tree via tools/local_server.py
-```
-
-## Tracking
-
-`/api/track` is unchanged and keeps its whitelist. QA browsers (`navigator.webdriver`) send
-`qa: true` and are dropped server-side, so preview QA never lands in `/api/stats`.
+`<dist>` = this tree minus `tools/`, `README.md`, `.gitignore`, `local-api*`.

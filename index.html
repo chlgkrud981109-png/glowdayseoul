@@ -3,212 +3,369 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Glow Day Seoul — one K-beauty day in Seoul, in the right order</title>
-<meta name="description" content="Pick a neighbourhood, follow a one-day K-beauty plan, browse salons with verified Instagram and booking links, and copy a ready Korean booking DM. Preview build.">
+<title>Glow Day Seoul — your Seoul K-beauty day, in 3 taps</title>
+<meta name="description" content="Pick where you're staying, how long you have, and Haetae plans a Seoul K-beauty day — three salons in the right order, with the Korean booking DMs ready to copy. Preview build.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Glow Day Seoul">
-<meta property="og:title" content="Glow Day Seoul — your Seoul K-beauty day, in the right order">
-<meta property="og:description" content="Four neighbourhoods. Forty salons. One very good day — with Korean DMs that book every stop.">
+<meta property="og:title" content="Glow Day Seoul — your Seoul K-beauty day, in 3 taps">
+<meta property="og:description" content="Seongsu, Hongdae, Myeongdong or Gangnam — Haetae picks three salons in the right order and writes the Korean DMs.">
 <meta property="og:url" content="https://preview.glowdayseoul.pages.dev/">
 <meta property="og:image" content="https://preview.glowdayseoul.pages.dev/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Glow Day Seoul — your Seoul K-beauty day, in the right order">
-<meta name="twitter:description" content="Four neighbourhoods. Forty salons. One very good day — with Korean DMs that book every stop.">
+<meta name="twitter:title" content="Glow Day Seoul — your Seoul K-beauty day, in 3 taps">
+<meta name="twitter:description" content="Seongsu, Hongdae, Myeongdong or Gangnam — Haetae picks three salons in the right order and writes the Korean DMs.">
 <meta name="twitter:image" content="https://preview.glowdayseoul.pages.dev/assets/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23E86F52'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='36' fill='%23FFF8F2' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/hero-hanbok-800.webp" type="image/webp" imagesrcset="assets/hero-hanbok-800.webp 800w, assets/hero-hanbok-1344.webp 1344w" imagesizes="(max-width: 480px) 100vw, 448px">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/hero-hanbok-4-800.webp" type="image/webp" imagesrcset="assets/hero-hanbok-4-800.webp 800w, assets/hero-hanbok-4-1344.webp 1344w" imagesizes="(max-width: 560px) 100vw, 520px">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="tab-home">
+<body data-view="home">
 
 <a class="skip-link" href="#main">Skip to content</a>
 
-<!-- ── Sticky top bar (52px) ─────────────────────────────────────────────── -->
-<header class="topbar" id="topbar">
-  <div class="topbar-inner">
-    <button class="hood-btn" id="hood-btn" type="button" aria-haspopup="dialog" aria-controls="hood-sheet" aria-label="Change neighbourhood, currently Seongsu">
-      <span class="hood-btn-name" id="hood-label">Seongsu</span>
-      <svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9.2 12 15l6-5.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
-    <div class="topbar-actions">
-      <button class="icon-btn" id="search-toggle" type="button" aria-label="Search salons" aria-expanded="false" aria-controls="search-bar">
-        <svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-      <a class="guides-link" href="https://glowdayseoul.pages.dev/guides/" target="_blank" rel="noopener" aria-label="Open the Glow Day Seoul Traveler Guides in a new tab">
-        <svg class="ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15.5H7A2.5 2.5 0 0 0 4.5 21V5.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.5 18.5A2.5 2.5 0 0 1 7 16h12.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-        <span>Guides</span>
-      </a>
-    </div>
+<!-- ── Minimal brand header (logo only, like the v4 spec) ─────────────────── -->
+<header class="site-head" id="site-head">
+  <div class="site-head-inner">
+    <button class="brand" id="brand-btn" type="button" aria-label="Glow Day Seoul — back to start">GLOW DAY SEOUL</button>
   </div>
 </header>
 
-<!-- ── Search bar (overlay under top bar, toggled by the search icon) ────── -->
-<div class="search-bar" id="search-bar" hidden>
-  <div class="search-bar-inner">
-    <div class="search-field">
-      <svg class="search-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="search-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search salons, treatments…" aria-label="Search salons">
-      <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" hidden>×</button>
-    </div>
-    <button class="search-cancel" id="search-cancel" type="button">Cancel</button>
-  </div>
-</div>
-
 <main id="main">
 
-  <!-- ══ TAB 1 · HOME — Karrot-style salon feed ═══════════════════════════ -->
-  <section class="panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+  <!-- ══ S1 · HOME — Welcome & Neighbourhood ══════════════════════════════ -->
+  <section class="view view-home" id="view-home" aria-labelledby="home-title">
+    <div class="home-layout">
 
-    <!-- Sticky category chips + subtle filter row -->
-    <div class="home-sticky" id="home-sticky">
-      <div class="chips-row" id="cat-chips" role="tablist" aria-label="Treatment category"><!-- chips --></div>
-      <div class="filter-row" id="filter-row">
-        <label class="sort-wrap">
-          <svg class="ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <select class="sort-select" id="sort-select" aria-label="Sort salons">
-            <option value="popular">Most Popular</option>
-            <option value="recommended">Recommended</option>
-            <option value="az">A–Z</option>
-          </select>
-        </label>
-        <span class="filter-sep" aria-hidden="true"></span>
-        <div class="filters-scroll" id="filter-chips" role="group" aria-label="Filter salons">
-          <button class="fchip" type="button" data-filter="online" aria-pressed="false">Online Booking</button>
-          <button class="fchip" type="button" data-filter="en" aria-pressed="false">English OK</button>
+      <div class="home-hero">
+        <figure class="hero-card" id="hero-card">
+          <picture>
+            <source type="image/webp" srcset="assets/hero-hanbok-4-800.webp 800w, assets/hero-hanbok-4-1344.webp 1344w" sizes="(max-width: 560px) 100vw, 520px">
+            <img class="hero-img" src="assets/hero-hanbok-4-800.jpg" srcset="assets/hero-hanbok-4-800.jpg 800w, assets/hero-hanbok-4-1344.jpg 1344w" sizes="(max-width: 560px) 100vw, 520px" width="1344" height="756" alt="Four fuzzy wool-felt Hanbok friends — a blue Haetae tiger, a peach cat, a blue dumpling in a top hat and a white jar — crossing a sunny Seongsu crosswalk" fetchpriority="high" decoding="async">
+          </picture>
+          <figcaption class="hero-tag">
+            <span class="hero-tag-dot" aria-hidden="true"></span>Seongsu, Seoul · today
+          </figcaption>
+        </figure>
+
+        <div class="haetae-bubble" id="haetae-bubble">
+          <img class="avatar" src="assets/haetae-avatar.webp" width="44" height="44" alt="">
+          <p><strong>Annyeong, I’m Haetae!</strong> Tell me where you’re staying and I’ll plan your glow day — salons in the right order, Korean DMs ready to send.</p>
         </div>
       </div>
-    </div>
 
-    <!-- Compact welcome character banner -->
-    <div class="welcome-banner" id="banner">
-      <picture class="banner-media">
-        <source type="image/webp" srcset="assets/hero-hanbok-800.webp 800w, assets/hero-hanbok-1344.webp 1344w" sizes="(max-width: 480px) 100vw, 448px">
-        <img id="banner-img" src="assets/hero-hanbok-800.jpg" srcset="assets/hero-hanbok-800.jpg 800w, assets/hero-hanbok-1344.jpg 1344w" sizes="(max-width: 480px) 100vw, 448px" width="1344" height="756" alt="Four fuzzy wool-felt Hanbok characters — a blue Haetae tiger, a peach friend, a blue dumpling in a hat and a white jar — crossing a sunny Seongsu crosswalk" fetchpriority="high" decoding="async">
-      </picture>
-      <div class="banner-scrim" aria-hidden="true"></div>
-      <div class="banner-copy">
-        <h1 class="banner-title" id="banner-title">GLOW DAY SEOUL</h1>
-        <p class="banner-sub">Welcome! Planning a trip to Korea?</p>
+      <div class="home-ask">
+        <header class="home-intro">
+          <p class="eyebrow">Seoul · K-beauty day planner</p>
+          <h1 class="home-title" id="home-title">Your Seoul glow day, <em>in 3 taps.</em></h1>
+        </header>
+
+        <div class="ask-block">
+          <h2 class="ask-q" id="hood-q">Where are you staying?</h2>
+          <p class="ask-hint">Pick your neighbourhood — Haetae plans the rest.</p>
+          <div class="hood-grid" id="hood-grid" role="radiogroup" aria-labelledby="hood-q"><!-- rendered --></div>
+        </div>
+
+        <p class="trust-line"><span>107 verified salons</span><span class="dot" aria-hidden="true">·</span><span>Price quoted in DM</span><span class="dot" aria-hidden="true">·</span><span>Free</span></p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Fixed CTA dock — S1 only -->
+  <div class="cta-dock" id="cta-dock">
+    <div class="cta-dock-inner">
+      <button class="btn btn-primary btn-xl btn-block" id="cta-plan" type="button">
+        <span id="cta-plan-label">Plan my day with Haetae</span>
+        <svg class="ico-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ S2 · DURATION — How long do you have? ════════════════════════════ -->
+  <section class="view view-duration" id="view-duration" aria-labelledby="dur-title" hidden>
+    <div class="wrap narrow">
+      <button class="back-btn" id="dur-back" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 12H6M11.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Back</span>
+      </button>
+
+      <div class="steps" aria-label="Step 2 of 2">
+        <span class="step-pill is-done"><span aria-hidden="true">✓</span> Neighbourhood</span>
+        <span class="step-link" aria-hidden="true"></span>
+        <span class="step-pill is-now">2 · Time</span>
+      </div>
+
+      <header class="page-head">
+        <p class="eyebrow" id="dur-eyebrow">Seongsu · 성수</p>
+        <h1 class="page-title" id="dur-title">How long do you have?</h1>
+        <p class="page-sub">Haetae picks salons that fit your time — in the right order, with no rushing.</p>
+      </header>
+
+      <div class="dur-list" id="dur-list" role="radiogroup" aria-labelledby="dur-title">
+        <button class="dur-card" type="button" data-dur="2-3h" role="radio" aria-checked="false">
+          <img class="dur-ico" src="assets/v4-ico-quick.webp" width="72" height="72" alt="">
+          <span class="dur-copy">
+            <span class="dur-name">2–3 hours</span>
+            <span class="dur-sub">Three quick stops, done before lunch</span>
+          </span>
+          <span class="dur-go" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
+
+        <button class="dur-card is-default" type="button" data-dur="half" role="radio" aria-checked="false">
+          <span class="dur-badge">Most popular</span>
+          <img class="dur-ico" src="assets/v4-ico-half.webp" width="72" height="72" alt="">
+          <span class="dur-copy">
+            <span class="dur-name">Half day</span>
+            <span class="dur-sub">The classic glow day — colour, head spa, nails</span>
+          </span>
+          <span class="dur-go" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
+
+        <button class="dur-card" type="button" data-dur="full" role="radio" aria-checked="false">
+          <img class="dur-ico" src="assets/v4-ico-full.webp" width="72" height="72" alt="">
+          <span class="dur-copy">
+            <span class="dur-name">Full day</span>
+            <span class="dur-sub">Everything — colour, head spa, nails, makeup, photo</span>
+          </span>
+          <span class="dur-go" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <p class="foot-note">You can change any stop later — nothing is booked or charged here.</p>
+    </div>
+  </section>
+
+  <!-- ══ S3 · MY DAY — Haetae's 3-stop timeline ═══════════════════════════ -->
+  <section class="view view-day" id="view-day" aria-labelledby="day-title" hidden>
+    <div class="wrap narrow">
+      <header class="page-head day-head">
+        <p class="eyebrow" id="day-eyebrow">My Day · Seongsu</p>
+        <h1 class="page-title" id="day-title">Your Seongsu day</h1>
+        <p class="day-range" id="day-range">10:00 – 14:30 · 3 stops</p>
+      </header>
+
+      <ol class="tl" id="tl-list"><!-- rendered --></ol>
+
+      <div class="day-cta">
+        <button class="btn btn-primary btn-xl btn-block" id="copy-all" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-6A2.5 2.5 0 0 0 5 6.5v9A2.5 2.5 0 0 0 7.5 18H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span id="copy-all-label">Copy all 3 Korean DMs</span>
+        </button>
+        <p class="cta-hint">Paste each one straight into Instagram DM or the booking chat.</p>
+      </div>
+
+      <div class="day-actions">
+        <button class="row-btn" id="open-taxi" type="button">
+          <span class="row-btn-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 11l1.5-4.3A2 2 0 0 1 8.4 5.3h7.2a2 2 0 0 1 1.9 1.4L19 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><rect x="3" y="11" width="18" height="6.6" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M7 14.3h.01M17 14.3h.01M6.5 17.6v1.6M17.5 17.6v1.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="row-btn-copy"><span class="row-btn-title">Show Taxi Driver (Korean)</span><span class="row-btn-sub">Big Korean text for the passenger seat</span></span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
+
+        <button class="row-btn" id="see-all" type="button">
+          <span class="row-btn-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </span>
+          <span class="row-btn-copy"><span class="row-btn-title" id="see-all-label">See all 24 in Seongsu</span><span class="row-btn-sub">Browse every salon near you</span></span>
+          <span class="chev" aria-hidden="true">↓</span>
+        </button>
+
+        <button class="row-btn subtle" id="more-opts" type="button">
+          <span class="row-btn-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </span>
+          <span class="row-btn-copy"><span class="row-btn-title">More options</span><span class="row-btn-sub">Filter by treatment, booking or English</span></span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
+      </div>
+
+      <p class="guides-foot">First time booking a Seoul salon? Read <a href="https://glowdayseoul.pages.dev/guides/how-to-book-seoul-salons" target="_blank" rel="noopener">How to book</a> or <a href="https://glowdayseoul.pages.dev/guides/seoul-kbeauty-day-itinerary" target="_blank" rel="noopener">the 1-day itinerary</a>.</p>
+      <p class="foot-note">Glow Day Seoul is a planner, not a booking agency. Each salon quotes its own price in the DM — nothing is booked or charged here.</p>
+    </div>
+  </section>
+
+  <!-- ══ BRANCH B · EXPLORE ALL ═══════════════════════════════════════════ -->
+  <section class="view view-explore" id="view-explore" aria-labelledby="ex-title" hidden>
+    <div class="wrap narrow">
+      <button class="back-btn" id="ex-back" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 12H6M11.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>My Day</span>
+      </button>
+
+      <header class="page-head ex-head">
+        <p class="eyebrow" id="ex-eyebrow">Explore · Seoul</p>
+        <h1 class="page-title" id="ex-title">All salons</h1>
+        <p class="page-sub" id="ex-sub">107 verified salons across four neighbourhoods</p>
+      </header>
+
+      <div class="search-pill">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="ex-search" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search salons, treatments…" aria-label="Search salons">
+        <button class="search-clear" id="ex-clear" type="button" aria-label="Clear search" hidden>×</button>
+      </div>
+
+      <div class="ex-bar" role="group" aria-label="Neighbourhood and filters">
+        <div class="seg" id="ex-scope" role="tablist" aria-label="Scope">
+          <button class="seg-btn is-active" type="button" role="tab" aria-selected="true" data-scope="hood" id="ex-scope-hood">Seongsu</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-scope="all" id="ex-scope-all">All Seoul</button>
+        </div>
+        <button class="filter-pill" id="ex-filter" type="button" aria-haspopup="dialog" aria-controls="opt-sheet">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span id="ex-filter-label">More options</span>
+        </button>
+      </div>
+
+      <p class="results-count" id="ex-count" aria-live="polite">24 salons</p>
+      <ul class="ex-list" id="ex-list"><!-- rendered --></ul>
+
+      <div class="empty" id="ex-empty" hidden>
+        <p class="empty-title">No salons match.</p>
+        <p class="empty-sub">Try a different word or clear the filters.</p>
+        <button class="btn btn-soft" id="ex-reset" type="button">Show all salons</button>
       </div>
     </div>
-
-    <p class="feed-meta" id="results-count" aria-live="polite">10 salons in Seongsu</p>
-    <ul class="feed" id="shop-list"><!-- feed rows --></ul>
-
-    <div class="empty" id="empty-state" hidden>
-      <p class="empty-title" id="empty-title">No salons match.</p>
-      <p class="empty-sub" id="empty-sub">Try a different word, or search all of Seoul.</p>
-      <button class="btn btn-primary" id="empty-reset" type="button">Show all salons</button>
-    </div>
-
-    <p class="foot-note">Glow Day Seoul is a planner, not a booking agency. Each salon quotes its own price in the DM — nothing is booked or charged here.</p>
   </section>
 
-  <!-- ══ TAB 2 · 1-DAY — time-ordered 6-stop plan ═════════════════════════ -->
-  <section class="panel" id="panel-day" role="tabpanel" aria-labelledby="tab-day" hidden>
-    <div class="day-head">
-      <h2 class="day-title" id="tl-title">Your Seongsu day</h2>
-      <p class="day-sub" id="tl-sub">6 stops · 10:00 – 16:55</p>
-    </div>
-    <ol class="day-list" id="tl-list"><!-- rendered --></ol>
-    <p class="foot-note">Tap any stop for details, or <strong>Change</strong> to swap in any salon from the catalog. Each salon confirms its own price in the DM.</p>
-  </section>
-
-  <!-- ══ TAB 3 · TAXI — big Korean card for the driver ════════════════════ -->
-  <section class="panel" id="panel-taxi" role="tabpanel" aria-labelledby="tab-taxi" hidden>
-    <div class="taxi-head">
-      <h2 class="day-title">Show this to your taxi driver</h2>
-      <p class="day-sub">Hold the screen up from the passenger seat. The Korean names the salon and the nearest station.</p>
-    </div>
-    <div class="stop-switch" id="taxi-stops" role="group" aria-label="Choose the destination"><!-- rendered --></div>
-    <div class="taxi-card" id="taxi-card"><!-- rendered --></div>
-    <p class="foot-note">Each stop shows the salon’s Korean name and its nearest station — enough for a Seoul taxi meter.</p>
-  </section>
-
-  <!-- ══ TAB 4 · HAETAE — chat-style planner ══════════════════════════════ -->
-  <section class="panel chat-panel" id="panel-haetae" role="tabpanel" aria-labelledby="tab-haetae" hidden>
-    <div class="chat-shell">
-      <header class="chat-head">
-        <img class="chat-avatar" src="assets/haetae-avatar.webp" width="40" height="40" alt="">
-        <div class="chat-head-copy">
-          <h2 class="chat-title">Haetae</h2>
-          <p class="chat-status"><span class="chat-dot" aria-hidden="true"></span>Seoul beauty guide · free</p>
+  <!-- ══ BRANCH C · HAETAE TAB ════════════════════════════════════════════ -->
+  <section class="view view-haetae" id="view-haetae" aria-labelledby="haetae-title" hidden>
+    <div class="wrap narrow haetae-wrap">
+      <header class="haetae-head">
+        <img class="haetae-big-avatar" src="assets/haetae-avatar.webp" width="72" height="72" alt="">
+        <div>
+          <p class="eyebrow">Your Seoul beauty guide</p>
+          <h1 class="page-title" id="haetae-title">Ask Haetae</h1>
         </div>
       </header>
-      <div class="chat-log" id="haetae-log" role="log" aria-live="polite" aria-relevant="additions"><!-- messages --></div>
-      <div class="chat-quick" id="haetae-quick" role="group" aria-label="Quick questions"><!-- rendered --></div>
-      <form class="chat-form" id="haetae-form" autocomplete="off" novalidate>
-        <input class="chat-input" id="haetae-input" type="text" maxlength="160" placeholder="Ask Haetae…" aria-label="Ask Haetae" enterkeyhint="send">
-        <button class="chat-send" id="haetae-send" type="submit" aria-label="Send">
+
+      <div class="haetae-log" id="haetae-log" role="log" aria-live="polite" aria-relevant="additions"><!-- messages --></div>
+
+      <div class="haetae-quick" id="haetae-quick" role="group" aria-label="Quick prompts"><!-- chips --></div>
+
+      <form class="haetae-form" id="haetae-form" autocomplete="off" novalidate>
+        <input class="haetae-input" id="haetae-input" type="text" maxlength="160" placeholder="Or type: Hongdae, 4 hours, nails…" aria-label="Ask Haetae" enterkeyhint="send">
+        <button class="haetae-send" id="haetae-send" type="submit" aria-label="Send" disabled>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </form>
     </div>
   </section>
+
 </main>
 
-<!-- ── Sticky bottom 4-tab bar ───────────────────────────────────────────── -->
-<nav class="tabbar" id="tabbar" role="tablist" aria-label="Main">
+<!-- ── Bottom 3-tab bar (shown from My Day onward) ───────────────────────── -->
+<nav class="tabbar" id="tabbar" role="tablist" aria-label="Main" hidden>
   <div class="tabbar-inner">
-    <button class="tab is-active" id="tab-home" type="button" role="tab" aria-selected="true" aria-controls="panel-home" data-tab="home">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.4v-6.2H9.4V21H5a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <button class="tab" id="tab-home" type="button" role="tab" aria-selected="false" data-tab="home">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.4v-6.2H9.4V21H5a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
       <span>Home</span>
     </button>
-    <button class="tab" id="tab-day" type="button" role="tab" aria-selected="false" aria-controls="panel-day" data-tab="day" tabindex="-1">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.8h17M8 3.2v3.6M16 3.2v3.6M8.6 14.2h2M13.4 14.2h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <span>1-Day</span>
+    <button class="tab" id="tab-day" type="button" role="tab" aria-selected="false" data-tab="day">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 9.8h17M8 3.2v3.6M16 3.2v3.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M8.4 14h2.2M13.4 14h2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>My Day</span>
     </button>
-    <button class="tab" id="tab-taxi" type="button" role="tab" aria-selected="false" aria-controls="panel-taxi" data-tab="taxi" tabindex="-1">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 11l1.5-4.3A2 2 0 0 1 8.4 5.3h7.2a2 2 0 0 1 1.9 1.4L19 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="3" y="11" width="18" height="6.6" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 14.3h.01M17 14.3h.01M6.5 17.6v1.6M17.5 17.6v1.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <span>Taxi</span>
-    </button>
-    <button class="tab" id="tab-haetae" type="button" role="tab" aria-selected="false" aria-controls="panel-haetae" data-tab="haetae" tabindex="-1">
-      <img class="tab-avatar" src="assets/haetae-avatar.webp" width="24" height="24" alt="">
+    <button class="tab tab-haetae" id="tab-haetae" type="button" role="tab" aria-selected="false" data-tab="haetae">
+      <img class="tab-avatar" src="assets/haetae-avatar.webp" width="28" height="28" alt="">
       <span>Haetae</span>
     </button>
   </div>
 </nav>
 
-<!-- ── Neighbourhood picker sheet ────────────────────────────────────────── -->
-<div class="sheet-backdrop" id="hood-backdrop" hidden>
-  <section class="sheet sheet-sm" id="hood-sheet" role="dialog" aria-modal="true" aria-labelledby="hood-sheet-title" tabindex="-1">
-    <div class="sheet-grip" aria-hidden="true"></div>
-    <header class="sheet-head">
-      <h2 class="sheet-title" id="hood-sheet-title">Choose your neighbourhood</h2>
-      <button class="sheet-close" id="hood-close" type="button" aria-label="Close neighbourhood picker">×</button>
-    </header>
-    <div class="hood-list" id="hood-list" role="radiogroup" aria-labelledby="hood-sheet-title"><!-- rendered --></div>
-  </section>
-</div>
-
-<!-- ── PDP detail sheet ──────────────────────────────────────────────────── -->
+<!-- ── PDP detail bottom sheet ───────────────────────────────────────────── -->
 <div class="sheet-backdrop" id="pdp-backdrop" hidden>
-  <section class="sheet pdp-sheet" id="pdp-sheet" role="dialog" aria-modal="true" aria-labelledby="pdp-name" tabindex="-1">
+  <section class="sheet sheet-pdp" id="pdp-sheet" role="dialog" aria-modal="true" aria-labelledby="pdp-name" tabindex="-1">
     <div class="sheet-grip" aria-hidden="true"></div>
-    <button class="sheet-close pdp-close" id="pdp-close" type="button" aria-label="Close details">×</button>
-    <div class="pdp-body" id="pdp-body"><!-- rendered --></div>
+    <button class="sheet-close" id="pdp-close" type="button" aria-label="Close details">×</button>
+    <div class="pdp-scroll" id="pdp-body"><!-- rendered --></div>
   </section>
 </div>
 
-<!-- ── Change salon sheet (1-Day stops) ──────────────────────────────────── -->
+<!-- ── Change-slot picker sheet ──────────────────────────────────────────── -->
 <div class="sheet-backdrop" id="pick-backdrop" hidden>
-  <section class="sheet pick-sheet" id="pick-sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title" tabindex="-1">
+  <section class="sheet sheet-pick" id="pick-sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title" tabindex="-1">
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
-      <div class="pick-head-copy">
-        <h2 class="sheet-title" id="pick-title">Change salon</h2>
-        <p class="pick-sub" id="pick-sub">Pick any salon for this stop.</p>
+      <div>
+        <h2 class="sheet-title" id="pick-title">Change this slot</h2>
+        <p class="sheet-sub" id="pick-sub">Same treatment, another salon.</p>
       </div>
-      <button class="sheet-close" id="pick-close" type="button" aria-label="Close salon picker">×</button>
+      <button class="sheet-close inline" id="pick-close" type="button" aria-label="Close salon picker">×</button>
     </header>
+    <div class="pick-tools">
+      <button class="btn btn-soft btn-sm" id="pick-shuffle" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.5 0 2.5-1.2 3.4-2.8M14 9.8c.9-1.3 1.9-2.8 2.5-2.8H20M17 4l3 3-3 3M17 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Shuffle</span>
+      </button>
+    </div>
     <div class="pick-list" id="pick-list" role="radiogroup" aria-labelledby="pick-title"><!-- rendered --></div>
+  </section>
+</div>
+
+<!-- ── Taxi driver sheet ─────────────────────────────────────────────────── -->
+<div class="sheet-backdrop" id="taxi-backdrop" hidden>
+  <section class="sheet sheet-taxi" id="taxi-sheet" role="dialog" aria-modal="true" aria-labelledby="taxi-title" tabindex="-1">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <header class="sheet-head">
+      <div>
+        <h2 class="sheet-title" id="taxi-title">Show your taxi driver</h2>
+        <p class="sheet-sub">Hold the screen up from the passenger seat.</p>
+      </div>
+      <button class="sheet-close inline" id="taxi-close" type="button" aria-label="Close taxi card">×</button>
+    </header>
+    <div class="stop-switch" id="taxi-stops" role="group" aria-label="Choose the destination"><!-- rendered --></div>
+    <div class="taxi-card" id="taxi-card"><!-- rendered --></div>
+    <p class="foot-note">Each stop shows the salon’s Korean name and its nearest station — enough for a Seoul taxi meter.</p>
+  </section>
+</div>
+
+<!-- ── More options sheet (Explore filters & sort) ──────────────────────── -->
+<div class="sheet-backdrop" id="opt-backdrop" hidden>
+  <section class="sheet sheet-opt" id="opt-sheet" role="dialog" aria-modal="true" aria-labelledby="opt-title" tabindex="-1">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <header class="sheet-head">
+      <div>
+        <h2 class="sheet-title" id="opt-title">More options</h2>
+        <p class="sheet-sub">Narrow the list only when you want to.</p>
+      </div>
+      <button class="sheet-close inline" id="opt-close" type="button" aria-label="Close filters">×</button>
+    </header>
+    <div class="opt-body">
+      <div class="opt-group">
+        <p class="opt-label">Treatment</p>
+        <div class="opt-chips" id="opt-cats" role="group" aria-label="Treatment"><!-- rendered --></div>
+      </div>
+      <div class="opt-group">
+        <p class="opt-label">Booking</p>
+        <div class="opt-chips" id="opt-flags" role="group" aria-label="Booking">
+          <button class="opt-chip" type="button" data-flag="online" aria-pressed="false">Online booking</button>
+          <button class="opt-chip" type="button" data-flag="en" aria-pressed="false">English OK</button>
+        </div>
+      </div>
+      <div class="opt-group">
+        <p class="opt-label">Sort by</p>
+        <div class="opt-chips" id="opt-sort" role="group" aria-label="Sort by">
+          <button class="opt-chip" type="button" data-sort="recommended" aria-pressed="false">Recommended</button>
+          <button class="opt-chip" type="button" data-sort="popular" aria-pressed="false">Most popular</button>
+          <button class="opt-chip" type="button" data-sort="az" aria-pressed="false">A–Z</button>
+        </div>
+      </div>
+    </div>
+    <div class="opt-foot">
+      <button class="btn btn-primary btn-lg btn-block" id="opt-apply" type="button">Show 24 salons</button>
+    </div>
   </section>
 </div>
 

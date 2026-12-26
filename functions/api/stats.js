@@ -11,6 +11,7 @@
 */
 
 const CORE_FUNNEL = [
+  'home_view', 'first_cta_click',
   'page_view', 'quiz_start', 'plan_built', 'kit_unlocked',
   'dm_copied', 'salon_link_clicked', 'map_clicked',
   'driver_card_opened', 'share_link_copied'
@@ -23,17 +24,26 @@ const KNOWN_EVENTS = new Set([
   'plan_from_url', 'restart',
   // Karrot preview build
   'shop_click', 'dm_copy', 'hood_select', 'view_switch', 'search_used',
-  'haetae_open', 'haetae_prompt', 'shop_view'
+  'haetae_open', 'haetae_prompt', 'shop_view',
+  'timeline_pick', 'timeline_picker_open',
+  // v4 preview build
+  'home_view', 'first_cta_click', 'explore_open', 'more_options_open'
 ]);
 
 // event -> which of its dimensions get a breakdown counter
 const BREAKDOWN_DIMS = {
+  home_view: ['ref', 'utm_source', 'utm_campaign', 'path'],
+  first_cta_click: ['hood', 'kind'],
   page_view: ['ref', 'utm_source', 'utm_campaign', 'path'],
   quiz_start: ['hood'],
   quiz_step: ['step'],
-  plan_built: ['hood', 'budget', 'pace', 'comfort'],
+  plan_built: ['hood', 'duration', 'budget', 'pace', 'comfort'],
   kit_unlocked: ['via'],
-  dm_copied: ['cat', 'name'],
+  dm_copied: ['kind', 'cat', 'name', 'hood'],
+  explore_open: ['hood'],
+  more_options_open: ['filter'],
+  timeline_pick: ['hood', 'cat', 'name', 'kind'],
+  timeline_picker_open: ['hood', 'cat'],
   salon_link_clicked: ['kind', 'name'],
   map_clicked: ['kind', 'name'],
   driver_card_opened: ['name', 'hood'],
@@ -105,6 +115,7 @@ export async function onRequest(context) {
   const totals = {};
   const byDay = {};
   const breakdowns = {};
+  const ttfValues = [];
   let qaEvents = 0;
 
   for (const day of dayList) {
@@ -136,6 +147,7 @@ export async function onRequest(context) {
 
         totals[e] = (totals[e] || 0) + 1;
         byDay[day][e] = (byDay[day][e] || 0) + 1;
+        if (e === 'first_cta_click' && typeof rec.ttf_ms === 'number') ttfValues.push(rec.ttf_ms);
 
         const dims = BREAKDOWN_DIMS[e] || [];
         for (const dim of dims) {
@@ -156,6 +168,19 @@ export async function onRequest(context) {
   const funnel = {};
   CORE_FUNNEL.forEach(function (e) { funnel[e] = totals[e] || 0; });
 
+  function ratio(a, b) { return b > 0 ? Math.round((a / b) * 10000) / 10000 : 0; }
+  ttfValues.sort(function (a, b) { return a - b; });
+  const medianTtf = ttfValues.length
+    ? (ttfValues.length % 2 ? ttfValues[(ttfValues.length - 1) / 2] : Math.round((ttfValues[ttfValues.length / 2 - 1] + ttfValues[ttfValues.length / 2]) / 2))
+    : null;
+  const v4 = {
+    conv_first_cta: ratio(totals.first_cta_click || 0, totals.home_view || 0),
+    conv_plan: ratio(totals.plan_built || 0, totals.first_cta_click || 0),
+    conv_dm: ratio(totals.dm_copied || 0, totals.plan_built || 0),
+    dm_ready_day: ratio(totals.dm_copied || 0, totals.home_view || 0),
+    median_ttf_ms: medianTtf
+  };
+
   const body = {
     ok: true,
     generated_at: new Date().toISOString(),
@@ -163,6 +188,7 @@ export async function onRequest(context) {
     range: { from: dayList[0], to: dayList[dayList.length - 1], days: dayList.length },
     qa_events: qaEvents,
     funnel: funnel,
+    v4: v4,
     totals: totals,
     by_day: byDay,
     breakdowns: breakdowns
