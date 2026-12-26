@@ -23,6 +23,8 @@ const EVENTS = new Set([
   'timeline_pick', 'timeline_picker_open',
   // v4 preview build: 3-tap funnel + Explore
   'home_view', 'first_cta_click', 'explore_open', 'more_options_open',
+  // v5 preview build: Discover-first plan sheet
+  'plan_sheet_open', 'plan_change',
   // smoke-test probe: stored, but /api/stats ignores any event starting "qa_"
   'qa_check'
 ]);
@@ -40,6 +42,7 @@ const ENUMS = {
 const TEXT_MAX = {
   name: 48,
   kind: 24,
+  course: 40,
   utm_source: 48,
   utm_medium: 48,
   utm_campaign: 48,

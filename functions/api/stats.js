@@ -27,7 +27,9 @@ const KNOWN_EVENTS = new Set([
   'haetae_open', 'haetae_prompt', 'shop_view',
   'timeline_pick', 'timeline_picker_open',
   // v4 preview build
-  'home_view', 'first_cta_click', 'explore_open', 'more_options_open'
+  'home_view', 'first_cta_click', 'explore_open', 'more_options_open',
+  // v5 preview build
+  'plan_sheet_open', 'plan_change'
 ]);
 
 // event -> which of its dimensions get a breakdown counter
@@ -37,7 +39,9 @@ const BREAKDOWN_DIMS = {
   page_view: ['ref', 'utm_source', 'utm_campaign', 'path'],
   quiz_start: ['hood'],
   quiz_step: ['step'],
-  plan_built: ['hood', 'duration', 'budget', 'pace', 'comfort'],
+  plan_built: ['hood', 'duration', 'budget', 'pace', 'comfort', 'course'],
+  plan_sheet_open: ['hood', 'duration'],
+  plan_change: ['kind', 'hood', 'duration'],
   kit_unlocked: ['via'],
   dm_copied: ['kind', 'cat', 'name', 'hood'],
   explore_open: ['hood'],
