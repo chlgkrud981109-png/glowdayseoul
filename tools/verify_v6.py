@@ -431,7 +431,7 @@ async def main():
         check([l['t'] for l in set0['langs']] == ['English', '한국어', '中文', '日本語'], '4 language options', str(set0['langs']))
         check(set0['langs'][0]['checked'] == 'true', 'English checked by default')
         check(set0['guide']['href'] == 'https://glowdayseoul.pages.dev/guides/' and set0['guide']['target'] == '_blank', 'Guides link opens /guides/', str(set0['guide']))
-        check(any('Replay the intro splash' in r for r in set0['rows']) and any('Service info' in r for r in set0['rows']) and any('Data & sources' in r for r in set0['rows']), 'settings rows: splash replay · service info · data & sources')
+        check(not any('Replay the intro splash' in r for r in set0['rows']) and any('Service info' in r for r in set0['rows']) and any('Data & sources' in r for r in set0['rows']), 'settings rows: no splash replay · service info · data & sources')
         await no_overflow(page, 'settings EN')
         await page.screenshot(path=f'{OUT}/v6-settings-390.png')
 
@@ -508,15 +508,17 @@ async def main():
         en = await page.evaluate("() => ({lang: window.__GDS_LANG__, head: document.getElementById('lang-current').innerText, tabs: [...document.querySelectorAll('.tab span')].map(x => x.innerText), url: location.search})")
         check(en['lang'] == 'en' and en['head'] == 'EN' and 'lang=' not in en['url'], 'English restored, ?lang removed', json.dumps(en))
 
-        # replay splash from Settings
-        await page.click('#replay-splash')
-        await page.wait_for_timeout(250)
+        # splash replay button is gone from Settings; ?splash=1 still forces the intro
+        rp = await page.evaluate("() => ({replay: !!document.querySelector('#replay-splash')})")
+        check(not rp['replay'], 'no splash replay button in Settings', json.dumps(rp))
+        await page.goto(BASE + '?splash=1', wait_until='domcontentloaded')
+        await page.wait_for_function('window.__GDS_READY__ === true', timeout=8000)
+        await page.wait_for_timeout(260)
         rp = await page.evaluate("() => ({hidden: document.getElementById('splash').hidden, line: document.getElementById('splash-line').innerText})")
-        check(not rp['hidden'], 'Replay splash shows the overlay immediately', json.dumps(rp, ensure_ascii=False))
-        await page.screenshot(path=f'{OUT}/v6-splash-replay-390.png')
+        check(not rp['hidden'], '?splash=1 still shows the overlay immediately', json.dumps(rp, ensure_ascii=False))
         await page.wait_for_timeout(1500)
         rp2 = await page.evaluate("() => ({hidden: document.getElementById('splash').hidden, cookie: document.cookie})")
-        check(rp2['hidden'] and 'gds_seen_splash=1' in rp2['cookie'], 'replayed splash auto-closes at 1.2s', json.dumps(rp2))
+        check(rp2['hidden'] and 'gds_seen_splash=1' in rp2['cookie'], 'forced splash auto-closes at 1.2s', json.dumps(rp2))
 
         # ══ F. PERSISTENCE / PLAN EMPTY STATE (fresh context) ═══════════════
         print('F. FRESH VISITOR — empty My Plan before saving')

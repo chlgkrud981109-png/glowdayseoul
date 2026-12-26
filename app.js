@@ -12,8 +12,8 @@
             "+ Add to My Plan".
    My Plan  Saved route — remove / swap shops, copy every Korean DM (or one
             at a time), and open the Korean taxi card for the driver.
-   Settings Language (EN · KO · ZH · JA), Seoul Beauty Guide, replay the
-            intro splash, service info and data sources.
+   Settings Language (EN · KO · ZH · JA), Seoul Beauty Guide, service info
+            and data sources.
 
    Catalog comes from GET /api/shops (KV-backed, built-in 40 fallback),
    with data.js as the last-resort fallback when the API cannot be reached.
@@ -573,7 +573,7 @@
   var planGoHome = $('#plan-go-home');
   var copyAll = $('#copy-all'), copyAllLabel = $('#copy-all-label'), openTaxiBtn = $('#open-taxi');
 
-  var setLangs = $('#set-langs'), replaySplashBtn = $('#replay-splash');
+  var setLangs = $('#set-langs');
 
   var pdpBackdrop = $('#pdp-backdrop'), pdpSheet = $('#pdp-sheet'), pdpBody = $('#pdp-body'), pdpClose = $('#pdp-close');
   var pickBackdrop = $('#pick-backdrop'), pickSheet = $('#pick-sheet'), pickList = $('#pick-list');
@@ -1530,7 +1530,6 @@
       var b = e.target.closest('[data-lang]');
       if (b) setLang(b.getAttribute('data-lang'));
     });
-    replaySplashBtn.addEventListener('click', replaySplash);
 
     // delegated taps
     document.addEventListener('click', function (e) {
@@ -1748,11 +1747,6 @@
     var force = params.get('splash') === '1';
     if (!force && cookieSeen('gds_seen_splash')) return;
     showSplashNow();
-  }
-  function replaySplash() {
-    if (!splashEl) return;
-    showSplashNow();
-    track('info_open', { kind: 'splash_replay' });
   }
   function dismissSplash() {
     if (!splashState.visible || !splashEl) return;

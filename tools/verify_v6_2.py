@@ -6,7 +6,7 @@ focused/expanding regions, module cards with picked salon, salon sheet with
 search + Most reviewed/Top rated/Name sort, mark toggle, Change shop picker,
 save) · My Plan (DMs, taxi, remove) · Search (107 KV salons, region chips,
 filter sheet, PDP, + Add) · Settings x4 languages (region names, sheet labels,
-splash replay, info sheets) · persistence · overflow & console errors.
+no splash replay button, info sheets) · persistence · overflow & console errors.
 Writes the report screenshots into OUT:
   v6-2-home-ko-390.png · v6-2-cat-sheet-ko-390.png · v6-2-search-ko-390.png ·
   v6-2-plan-ko-390.png · v6-2-settings-ko-390.png (+ EN/ZH/JA extras)
@@ -607,9 +607,12 @@ async def main():
         set0 = await page.evaluate('''() => ({langs: [...document.querySelectorAll('#set-langs .set-lang')].map(b => b.querySelector('.set-row-title').innerText),
             avatar: (() => { const a = document.querySelector('#view-settings .page-avatar'); return !!a && a.complete && a.naturalWidth > 0; })(),
             guide: (() => { const a = document.querySelector('#view-settings a.set-row'); return {href: a.getAttribute('href'), target: a.getAttribute('target')}; })(),
+            rows: [...document.querySelectorAll('#view-settings .set-row')].map(r => r.innerText.replace(/\\s*\\n+\\s*/g, ' | ').trim()),
+            replay: !!document.querySelector('#replay-splash'),
             cards: [...document.querySelectorAll('#view-settings .set-card')].map(c => ({bg: getComputedStyle(c).backgroundColor, r: getComputedStyle(c).borderRadius, sh: getComputedStyle(c).boxShadow !== 'none'}))})''')
         check(set0['langs'] == ['English', '한국어', '中文', '日本語'] and set0['avatar'], '4 language options + settings avatar', json.dumps(set0, ensure_ascii=False)[:300])
         check(set0['guide']['href'] == 'https://glowdayseoul.pages.dev/guides/' and set0['guide']['target'] == '_blank', 'Guides link opens /guides/')
+        check(not set0['replay'] and not any('splash' in r.lower() or 'intro' in r.lower() for r in set0['rows']) and any('Service info' in r for r in set0['rows']) and any('Data & sources' in r for r in set0['rows']), 'Settings has no splash-replay row (Service info · Data & sources only)', json.dumps(set0['rows'], ensure_ascii=False)[:300])
         check(all(c['bg'] == 'rgb(255, 255, 255)' and c['r'] == '18px' and c['sh'] for c in set0['cards']), 'settings cards: white · 18px radius · sky shadow', json.dumps(set0['cards'][:1]))
         await no_overflow(page, 'settings EN')
         await page.screenshot(path=f'{OUT}/v6-2-settings-390.png')
@@ -728,15 +731,18 @@ async def main():
         await page.wait_for_timeout(420)
         en = await page.evaluate("() => ({lang: window.__GDS_LANG__, head: document.getElementById('lang-current').innerText, tabs: [...document.querySelectorAll('.tab span')].map(x => x.innerText), url: location.search})")
         check(en['lang'] == 'en' and en['head'] == 'EN' and 'lang=' not in en['url'], 'English restored, ?lang removed', json.dumps(en))
-        # replay splash
-        await page.click('#replay-splash')
-        await page.wait_for_timeout(250)
-        rp = await page.evaluate("() => ({hidden: document.getElementById('splash').hidden})")
-        check(not rp['hidden'], 'Replay splash shows the overlay immediately')
+        # no replay-splash row in any of the four languages
+        # splash replay is gone: ?splash=1 still forces the intro (1.2s + fade), no Settings button
+        after_ko_rows = await page.evaluate("() => [...document.querySelectorAll('#view-settings .set-row')].map(r => r.innerText.replace(/\\s*\\n+\\s*/g, ' | ').trim())")
+        check(not any('스플래시' in r or '캐릭터' in r for r in after_ko_rows), 'KO Settings has no splash-replay row', json.dumps(after_ko_rows, ensure_ascii=False)[:240])
+        await page.goto(BASE + '?splash=1', wait_until='domcontentloaded')
+        await page.wait_for_function('window.__GDS_READY__ === true', timeout=8000)
+        await page.wait_for_timeout(260)
+        rp = await page.evaluate("() => ({hidden: document.getElementById('splash').hidden, replay: !!document.querySelector('#replay-splash')})")
+        check(not rp['hidden'] and not rp['replay'], '?splash=1 still shows the splash overlay (dev flag) — no Settings button', json.dumps(rp))
         await page.wait_for_timeout(1500)
         rp2 = await page.evaluate("() => ({hidden: document.getElementById('splash').hidden, cookie: document.cookie})")
-        check(rp2['hidden'] and 'gds_seen_splash=1' in rp2['cookie'], 'replayed splash auto-closes at 1.2s')
-        await page.screenshot(path=f'{OUT}/v6-2-splash-replay-390.png')
+        check(rp2['hidden'] and 'gds_seen_splash=1' in rp2['cookie'], 'forced splash auto-closes at 1.2s', json.dumps(rp2))
 
         # ══ G. FRESH VISITOR + ?hood=apgujeong deep link ═════════════════════
         print('G. FRESH VISITOR — empty My Plan · ?hood=apgujeong deep link')

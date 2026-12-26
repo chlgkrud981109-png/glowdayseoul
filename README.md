@@ -35,7 +35,7 @@ grew out of the `preview` branch (v6.2 + IP-country default language), merged in
 - **My Plan** — the saved route: per-step Change shop · Copy DM · Remove, **Copy all
   Korean DMs**, **Taxi card for your driver (Korean)**.
 - **Settings** — language (English · 한국어 · 中文 · 日本語), Seoul Beauty Guide link,
-  replay the intro splash, Service info, Data & sources.
+  Service info, Data & sources. (No splash-replay row; `?splash=1` stays as a dev flag.)
 - State lives in `localStorage` `gds.v6`; `?hood=<id>` deep-links a region; splash is shown
   once per 24h (`gds_seen_splash=1`) and forced with `?splash=1`.
 - No price numbers anywhere (`Price: Quoted in DM`), ratings only when the KV catalog has
@@ -75,9 +75,10 @@ and drops `ETag`, because the response is country-labelled.
 
 ## Traveler Guides (SEO)
 
-Two static English guide pages plus a hub, built from the retired cream/espresso
-`style.css` (kept as `guides/guide-base.css`) layered with `guides/guide.css`, so the
-guides look exactly as before while `/` serves the new sky-tone design system.
+Two static English guide pages plus a hub, on the same sky-tone design system as `/`:
+`guides/guide-base.css` (canvas `#F4F8FD`, white cards, sky `#2B7DE9`, Inter) layered with
+`guides/guide.css` (guide components). The header mirrors the planner bar — `Glow Day Seoul`
+wordmark left, `Guides · Day itinerary · How to book` + a sky `Plan your day` pill right.
 
 | URL | Target queries |
 | --- | --- |
@@ -110,7 +111,7 @@ data.js                    40 curated fallback salons + categories + Korean DM t
 assets/                    hero-hanbok-4-splash.webp · haetae-avatar.webp/.png · og-image.png
 og-image.png               root share card used by the guides (1200×630)
 guides/                    index.html, seoul-kbeauty-day-itinerary.html, how-to-book-seoul-salons.html,
-                           guide.css, guide-base.css (old main style.css), guide-track.js
+                           guide.css, guide-base.css (sky base), guide-track.js
 functions/_middleware.js   GET / → data-geo-lang / data-geo-country (IP-country default language)
 functions/api/shops.js     GET  /api/shops — KV catalog (shops_catalog_v1, 107) with built-in 40 fallback
 functions/api/track.js     POST /api/track — funnel event collector (KV, append-only)

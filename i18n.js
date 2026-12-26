@@ -316,8 +316,6 @@ window.GDS_I18N = (function () {
     'Seoul Beauty Guide': ['서울 뷰티 가이드', '首尔美妆攻略', 'ソウル ビューティーガイド'],
     'Neighbourhood guides, tips and etiquette': ['동네 가이드, 팁, 예절', '商圈攻略、小贴士与礼仪', 'エリアガイド・ヒント・マナー'],
     'About': ['앱 정보', '关于', 'このアプリについて'],
-    'Replay the intro splash': ['첫 방문 캐릭터 스플래시 다시 보기', '重看开场角色启动画面', '初回のキャラクタースプラッシュをもう一度見る'],
-    'See the Glow Day characters again': ['Glow Day 캐릭터 다시 보기', '再看一次 Glow Day 角色', 'Glow Day キャラクターをもう一度'],
     'Service info': ['서비스 안내', '服务说明', 'サービスについて'],
     'How Glow Day Seoul works': ['Glow Day Seoul 사용 방법', 'Glow Day Seoul 怎么用', 'Glow Day Seoul の使い方'],
     'Data & sources': ['데이터 출처', '数据来源', 'データ出典'],
