@@ -1,3 +1,7 @@
+# Glow Day Seoul — `preview` branch
+
+This branch builds the preview site (`https://preview.glowdayseoul.pages.dev`, deploy with `--branch=preview`). It mirrors `main` and adds preview-only guards: `index.html` carries `<meta name="robots" content="noindex, nofollow">` and `_headers` sends `X-Robots-Tag: noindex, nofollow`; the Cloudflare Web Analytics beacon is left out so preview visits never count toward the production site.
+
 # Glow Day Seoul
 
 A Seoul K-beauty day planner for visitors — build a glow day across Seongsu, Hongdae,
