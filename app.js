@@ -34,11 +34,8 @@
 
   var MOD_ORDER = ['color', 'headspa', 'nails', 'makeup', 'photo'];
   var DEFAULT_MODS = ['color', 'headspa', 'nails'];
-  var SOON_MODS = [
-    { id: 'skincare', label: 'Skin Care' },
-    { id: 'lash', label: 'Lash & Brow' },
-    { id: 'kpop-hair', label: 'K-Pop Hair' }
-  ];
+  /* Each treatment has a guide from the splash artwork. */
+  var GUIDE = { color: 'cat', headspa: 'mandu', nails: 'haetae', makeup: 'cat', photo: 'jar' };
   var START_MIN = 10 * 60;
   var GAP_WALK = 15;
   var GAP_BREAK = 60;
@@ -93,9 +90,7 @@
   };
   var ICON_CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.6 9.2 16.8 19 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ICON_CHECK_SM = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.6 9.2 16.8 19 7.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var ICON_CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ICON_PLUS = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>';
-  var ICON_SWAP = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4.5 8.5h13M14 5l3.5 3.5L14 12M19.5 15.5h-13M10 12l-3.5 3.5L10 19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ICON_INFO = '<svg class="note-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5M12 7.6v.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
   /* ── state ───────────────────────────────────────────────────────────── */
@@ -105,7 +100,8 @@
   };
   var state = {
     view: 'home', hood: 'seongsu', mods: DEFAULT_MODS.slice(), picks: {}, planSaved: false,
-    sxHood: 'all', sxCat: 'all', sxSort: 'recommended', sxOnline: false, sxEn: false
+    sxHood: 'all', sxCat: 'all', sxSort: 'recommended', sxOnline: false, sxEn: false,
+    booked: {}, trip: { name: '', date: '', party: 1 }
   };
   var sxQuery = '';
 
@@ -124,7 +120,8 @@
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({
-        hood: state.hood, mods: state.mods, picks: state.picks, planSaved: state.planSaved
+        hood: state.hood, mods: state.mods, picks: state.picks, planSaved: state.planSaved,
+        booked: state.booked, trip: state.trip
       }));
     } catch (e) {}
   }
@@ -363,7 +360,7 @@
   }
   function catShortL(catId) {
     if (LANG !== 'en' && I18N.CAT4 && I18N.CAT4[catId]) return I18N.CAT4[catId].short[langIdx()];
-    return catShort(catId);
+    return MOD_LABEL[catId] || catShort(catId);
   }
   function catNameL(catId) {
     if (LANG !== 'en' && I18N.CAT4 && I18N.CAT4[catId]) return I18N.CAT4[catId].name[langIdx()];
@@ -451,12 +448,23 @@
     if (LANG === 'ja') return h + '時間' + (m ? m + '分' : '');
     return h + ' h' + (m ? ' ' + m + ' min' : '');
   }
-  function dmFor(shop, timeStr, party) {
+  /* The chosen visit date, or a week from today until one is set (or it has passed). */
+  function visitDate() {
+    var today = isoDate(new Date());
+    return state.trip.date >= today ? state.trip.date : isoDate(new Date(Date.now() + 7 * 864e5));
+  }
+  function tripReady() { return !!state.trip.name && state.trip.date === visitDate(); }
+  function fmtDate(iso) {
+    var p = iso.split('-');
+    try { return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(I18N.HTML_LANG[LANG] || 'en', { weekday: 'short', month: 'short', day: 'numeric' }); } catch (e) { return iso; }
+  }
+  function dmCopiedMsg() { return state.trip.name ? T('Korean message copied.') : T('Korean DM copied — swap [이름] for your name'); }
+  function dmFor(shop, timeStr) {
     var tpl = D.dm && D.dm[shop.cat];
     if (!tpl) return '';
-    var dateIso = isoDate(new Date(Date.now() + 7 * 864e5));
+    var dateIso = visitDate();
     var time = timeStr || stopTimeFor(currentStops(), shop.cat);
-    var koMap = { venue: shop.ko, venueEn: shop.name, name: '[이름]', date: koDate(dateIso), time: koTime(time), party: String(party || 1) };
+    var koMap = { venue: shop.ko, venueEn: shop.name, name: state.trip.name || '[이름]', date: koDate(dateIso), time: koTime(time), party: String(state.trip.party) };
     var tail = (D.comfortTail && D.comfortTail.none) ? D.comfortTail.none.ko : '';
     return fill(tpl.ko, koMap) + fill(tail, koMap);
   }
@@ -532,7 +540,7 @@
     stops.forEach(function (st) {
       if (!st.shop) return;
       n++;
-      parts.push(n + '. ' + st.shop.name + ' · ' + fmtTime(st.start) + '\n' + dmFor(st.shop, fmtTime(st.start), 1));
+      parts.push(n + '. ' + st.shop.name + ' · ' + fmtTime(st.start) + '\n' + dmFor(st.shop, fmtTime(st.start)));
     });
     return parts.join('\n\n');
   }
@@ -558,7 +566,7 @@
   var tabbar = $('#tabbar');
   var tabButtons = $$('.tab');
 
-  var homeHoods = $('#home-hoods'), homeMods = $('#home-mods'), homeSoon = $('#home-soon');
+  var homeHoods = $('#home-hoods'), homeMods = $('#home-mods');
   var hoodNote = $('#hood-note');
   var routeList = $('#route-list'), routeSummary = $('#route-summary'), routeEmpty = $('#route-empty');
   var savePlan = $('#save-plan'), savePlanLabel = $('#save-plan-label');
@@ -568,45 +576,45 @@
   var searchCount = $('#search-count'), searchFilter = $('#search-filter'), searchFilterLabel = $('#search-filter-label');
   var searchList = $('#search-list'), searchEmpty = $('#search-empty'), searchReset = $('#search-reset');
 
-  var planKicker = $('#plan-kicker'), planRange = $('#plan-range');
+  var planRange = $('#plan-range');
   var planList = $('#plan-list'), planEmpty = $('#plan-empty'), planCta = $('#plan-cta');
   var planGoHome = $('#plan-go-home');
   var copyAll = $('#copy-all'), copyAllLabel = $('#copy-all-label'), openTaxiBtn = $('#open-taxi');
 
+  var crossing = $('#crossing'), tripRow = $('#trip-row');
+  var tripBackdrop = $('#trip-backdrop'), tripName = $('#trip-name'), tripDate = $('#trip-date'), tripParty = $('#trip-party');
+  var askBackdrop = $('#ask-backdrop'), cardKinds = $('#card-kinds');
+
   var setLangs = $('#set-langs');
 
-  var pdpBackdrop = $('#pdp-backdrop'), pdpSheet = $('#pdp-sheet'), pdpBody = $('#pdp-body'), pdpClose = $('#pdp-close');
-  var pickBackdrop = $('#pick-backdrop'), pickSheet = $('#pick-sheet'), pickList = $('#pick-list');
-  var pickTitle = $('#pick-title'), pickSub = $('#pick-sub'), pickClose = $('#pick-close'), pickShuffle = $('#pick-shuffle');
+  var pdpBackdrop = $('#pdp-backdrop'), pdpSheet = $('#pdp-sheet'), pdpBody = $('#pdp-body'), pdpClose = $('#pdp-close'), pdpBar = $('#pdp-bar');
   var taxiBackdrop = $('#taxi-backdrop'), taxiSheet = $('#taxi-sheet'), taxiStops = $('#taxi-stops'), taxiCard = $('#taxi-card');
   var taxiClose = $('#taxi-close');
   var optBackdrop = $('#opt-backdrop'), optSheet = $('#opt-sheet'), optClose = $('#opt-close');
   var optFlags = $('#opt-flags'), optSort = $('#opt-sort'), optApply = $('#opt-apply');
   var infoBackdrop = $('#info-backdrop'), infoSheet = $('#info-sheet'), infoBody = $('#info-body'), infoClose = $('#info-close');
   var catBackdrop = $('#cat-backdrop'), catSheet = $('#cat-sheet'), catList = $('#cat-list');
-  var catKicker = $('#cat-kicker'), catTitle = $('#cat-title'), catSub = $('#cat-sub'), catNote = $('#cat-note');
+  var catSearchBox = $('#cat-search-box');
+  var catTitle = $('#cat-title'), catSub = $('#cat-sub'), catNote = $('#cat-note');
   var catSorts = $('#cat-sorts'), catSearch = $('#cat-search'), catSearchClear = $('#cat-search-clear');
   var catClose = $('#cat-close'), catEmpty = $('#cat-empty');
 
   var lastFocus = null;
 
   /* ══ HOME — modular route builder ══════════════════════════════════════ */
-  /* Region rail — one horizontally scrolling row of sky-tinted pills
-     (All Seoul → four KV neighbourhoods → focused areas → expanding areas). */
+  /* Neighbourhood tabs — single choice, so they read as navigation. */
   function renderHoods() {
     if (!homeHoods) return;
     homeHoods.innerHTML = REGION_ORDER.filter(function (id) { return !!REGION[id]; }).map(function (id) {
-      var r = REGION[id];
       var on = state.hood === id;
       var label = regionName(id);
-      var n = regionDirectShops(id).length;
-      var countHtml = (r.kind === 'soon' && n === 0)
-        ? '<span class="hood-chip-n is-soon">' + esc(T('Soon')) + '</span>'
-        : '<span class="hood-chip-n">' + n + '</span>';
-      return '<button class="hood-chip' + (on ? ' is-active' : '') + (r.kind === 'soon' ? ' is-soon' : '') + '" type="button" role="radio" aria-checked="' + on + '" data-home-hood="' + esc(id) + '" aria-label="' + esc(T('{name}, {n} salons', { name: label, n: n })) + '">' +
-        '<span class="hood-chip-t">' + esc(label) + '</span>' + countHtml +
-      '</button>';
+      return '<button class="hood-chip' + (on ? ' is-active' : '') + '" type="button" role="radio" aria-checked="' + on + '" data-home-hood="' + esc(id) + '" aria-label="' + esc(T('{name}, {n} salons', { name: label, n: regionDirectShops(id).length })) + '">' + esc(label) + '</button>';
     }).join('');
+    var active = $('.is-active', homeHoods);
+    if (active) {
+      var left = active.offsetLeft, right = left + active.offsetWidth;
+      if (left < homeHoods.scrollLeft || right > homeHoods.scrollLeft + homeHoods.clientWidth) homeHoods.scrollLeft = left - 20;
+    }
     renderHoodNote();
   }
 
@@ -623,97 +631,134 @@
     hoodNote.hidden = false;
   }
 
+  /* Treatment chips — multiple choice, one tap on / off. */
   function renderMods() {
     if (!homeMods) return;
     homeMods.innerHTML = MOD_ORDER.filter(function (c) { return !!CAT[c]; }).map(function (catId) {
       var on = state.mods.indexOf(catId) > -1;
-      var n = listForSlot(state.hood, catId).length;
-      var shop = slotShopFor(state.hood, catId);
-      var subParts = [
-        T('{n} min', { n: catDur(catId) }),
-        T(n === 1 ? '{n} salon' : '{n} salons', { n: n })
-      ];
-      if (shop) subParts.push(shopName(shop));
-      var catLabel = catShortL(catId);
-      return '<div class="mod-block' + (on ? ' is-on' : '') + '" data-mod="' + esc(catId) + '">' +
-        '<button class="mod-block-main" type="button" data-open-cat="' + esc(catId) + '" aria-haspopup="dialog" aria-label="' + esc(T('Choose a {cat} salon — {name}', { cat: catLabel, name: shop ? shopName(shop) : '' })) + '">' +
-          '<span class="mod-block-ico" aria-hidden="true">' + catIconHtml(catId) + '</span>' +
-          '<span class="mod-block-copy">' +
-            '<span class="mod-block-name">' + esc(modLabel(catId)) + '</span>' +
-            '<span class="mod-block-sub">' + esc(subParts.join(' · ')) + '</span>' +
-          '</span>' +
-          '<span class="mod-block-chev" aria-hidden="true">' + ICON_CHEV + '</span>' +
-        '</button>' +
-        '<button class="mod-block-mark" type="button" data-mod-toggle="' + esc(catId) + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(T(on ? 'Switch {cat} off' : 'Switch {cat} on', { cat: catLabel })) + '">' + (on ? ICON_CHECK_SM : ICON_PLUS) + '</button>' +
-      '</div>';
+      return '<button class="mod-chip' + (on ? ' is-on' : '') + '" type="button" data-mod-toggle="' + esc(catId) + '" aria-pressed="' + on + '">' +
+        (on ? ICON_CHECK_SM : ICON_PLUS) + '<span>' + esc(modLabel(catId)) + '</span></button>';
     }).join('');
   }
 
-  function renderSoon() {
-    if (!homeSoon) return;
-    homeSoon.innerHTML = SOON_MODS.map(function (m) {
-      return '<button class="mod-soon-chip" type="button" data-soon="' + esc(m.id) + '">' + esc(T(m.label)) + ' <small>' + esc(T('Soon')) + '</small></button>';
-    }).join('');
+  function guideHtml(catId) {
+    return '<span class="guide g-' + esc(catId) + '" aria-hidden="true"><img src="assets/cast/' + (GUIDE[catId] || 'haetae') + '.webp?v=1" alt=""></span>';
+  }
+  /* The friends out walking: haetae leads, the others join with their treatment. */
+  var castTimer = null;
+  function renderCast() {
+    var on = activeModIds().map(function (c) { return GUIDE[c]; });
+    $$('.puppet').forEach(function (p) {
+      var who = p.getAttribute('data-cast');
+      p.classList.toggle('is-out', who !== 'haetae' && on.indexOf(who) < 0);
+    });
+  }
+  function walk() {
+    var sky = $('.view-home .sky');
+    sky.classList.add('is-walking');
+    clearTimeout(castTimer);
+    castTimer = setTimeout(function () { sky.classList.remove('is-walking'); }, 2400);
   }
 
-  function stepHtml(st, mode) {
-    var shop = st.shop;
-    var thumb = shop.photo
-      ? '<img src="' + esc(shop.photo) + '" alt="" width="46" height="46" loading="lazy">'
-      : catIconHtml(shop.cat);
+  function stopMetaHtml(shop) {
+    var bits = [];
     var r = rateHtml(shop, true);
-    var metaBits = [];
-    if (shop.station) metaBits.push(esc(stationL(shop.station)));
-    var meta = metaBits.join('') + (r ? (metaBits.length ? ' · ' : '') + r : '');
-    var actions = '<button class="step-act" type="button" data-change="' + esc(st.catId) + '" aria-label="' + esc(T('Change shop — {cat}', { cat: catShortL(st.catId) })) + '">' + ICON_SWAP + '<span>' + esc(T('Change shop')) + '</span></button>';
-    if (mode === 'plan') {
-      actions += '<button class="step-act is-dm" type="button" data-dm="' + esc(st.catId) + '">' + esc(T('Copy DM')) + '</button>' +
-        '<button class="step-act is-remove" type="button" data-remove="' + esc(st.catId) + '" aria-label="' + esc(T('Remove {name}', { name: shopName(shop) })) + '">' + esc(T('Remove')) + '</button>';
-    }
-    return '<li class="step" data-step="' + esc(st.catId) + '">' +
-      '<span class="step-rail" aria-hidden="true"><span class="step-dot"></span></span>' +
-      '<article class="step-card">' +
-        '<div class="step-top">' +
-          '<span class="step-time">' + fmtTime(st.start) + '</span>' +
-          '<span class="step-dur">' + esc(T('{n} min', { n: st.dur })) + '</span>' +
-          '<span class="step-cat">' + esc(catShortL(st.catId)) + '</span>' +
-        '</div>' +
-        '<button class="step-shop" type="button" data-open="' + esc(shop.id) + '" aria-haspopup="dialog" aria-label="' + esc(T('{name}, {cat} at {time} — open details', { name: shopName(shop), cat: catShortL(shop.cat), time: fmtTime(st.start) })) + '">' +
-          '<span class="step-thumb"' + (shop.photo ? '' : ' aria-hidden="true"') + '>' + thumb + '</span>' +
-          '<span class="step-copy">' +
-            '<span class="step-name">' + esc(shopName(shop)) + '</span>' +
-            '<span class="step-meta">' + meta + '</span>' +
-          '</span>' +
-          '<span class="step-chev" aria-hidden="true">' + ICON_CHEV + '</span>' +
+    if (r) bits.push(r);
+    if (shop.station) bits.push(esc(stationL(shop.station)));
+    return bits.join('<span class="tag-dot">·</span>');
+  }
+  function openLabel(st) {
+    return esc(T('{name}, {cat} at {time} — open details', { name: shopName(st.shop), cat: catShortL(st.shop.cat), time: fmtTime(st.start) }));
+  }
+  function changeBtnHtml(st) {
+    return '<button class="text-act" type="button" data-change="' + esc(st.catId) + '" aria-label="' + esc(T('Change shop — {cat}', { cat: catShortL(st.catId) })) + '">' + esc(T('Change')) + '</button>';
+  }
+
+  /* Home: a compact agenda to scan. */
+  function dayStepHtml(st) {
+    return '<li class="day-step" data-step="' + esc(st.catId) + '">' +
+      guideHtml(st.catId) +
+      '<div class="day-body">' +
+        '<p class="day-top"><span class="step-time">' + fmtTime(st.start) + '</span><span class="step-cat">' + esc(catShortL(st.catId)) + '</span></p>' +
+        '<button class="step-shop" type="button" data-open="' + esc(st.shop.id) + '" aria-haspopup="dialog" aria-label="' + openLabel(st) + '">' +
+          '<span class="step-name">' + esc(shopName(st.shop)) + '</span>' +
+          '<span class="step-meta">' + stopMetaHtml(st.shop) + '</span>' +
         '</button>' +
-        '<div class="step-actions">' + actions + '</div>' +
-      '</article>' +
+      '</div>' +
+      changeBtnHtml(st) +
     '</li>';
   }
 
+  /* My Plan: a timeline to act on — each stop carries its own booking button. */
+  function planStepHtml(st) {
+    var shop = st.shop;
+    var booked = !!state.booked[shop.id];
+    return '<li class="step' + (booked ? ' is-booked' : '') + '" data-step="' + esc(st.catId) + '">' +
+      '<div class="step-top"><span class="step-time">' + fmtTime(st.start) + '</span><span class="step-cat">' + esc(catShortL(st.catId)) + ' · ' + esc(T('{n} min', { n: st.dur })) + '</span></div>' +
+      '<button class="step-shop" type="button" data-open="' + esc(shop.id) + '" aria-haspopup="dialog" aria-label="' + openLabel(st) + '">' +
+        '<span class="step-name">' + esc(shopName(shop)) + '</span>' +
+        '<span class="step-meta">' + stopMetaHtml(shop) + '</span>' +
+      '</button>' +
+      (booked
+        ? '<button class="btn btn-tint btn-block" type="button" data-card="' + esc(shop.id) + '">' + esc(T('Show in Korean')) + '</button>'
+        : bookBtnHtml(shop, 'btn btn-tint btn-block')) +
+      '<div class="step-actions">' +
+        '<button class="text-act is-check" type="button" role="checkbox" aria-checked="' + booked + '" data-booked="' + esc(shop.id) + '"><i>' + (booked ? ICON_CHECK_SM : '') + '</i>' + esc(booked ? T('Booked') : T('Mark as booked')) + '</button>' +
+        (!booked && shop.ig && shop.bookingUrl ? '<button class="text-act" type="button" data-dm="' + esc(st.catId) + '">' + esc(T('Copy DM')) + '</button>' : '') +
+        (booked ? '' : changeBtnHtml(st)) +
+        '<button class="text-act is-quiet" type="button" data-remove="' + esc(st.catId) + '" aria-label="' + esc(T('Remove {name}', { name: shopName(shop) })) + '">' + esc(T('Remove')) + '</button>' +
+      '</div>' +
+    '</li>';
+  }
+
+  /* The one booking route that works for this salon: its booking page, else
+     Instagram (message copied on the way out), else the map listing. */
+  function bookSite(url) {
+    if (/(^|\.)creatrip\.com$/.test(hostOf(url))) return 'Creatrip';
+    if (/(^|\.)naver\.(com|me)$/.test(hostOf(url))) return 'Naver';
+    if (/(^|\.)fresha\.com$/.test(hostOf(url))) return 'Fresha';
+    return '';
+  }
+  function hostOf(url) { try { return new URL(url).hostname; } catch (e) { return ''; } }
+  function igUrl(shop) { return 'https://ig.me/m/' + encodeURIComponent(shop.ig); }
+  function bookBtnHtml(shop, cls) {
+    var href, action, label;
+    if (shop.bookingUrl) {
+      var site = bookSite(shop.bookingUrl);
+      href = shop.bookingUrl; action = 'book';
+      label = site ? T('Book on {site}', { site: site }) : T('Book online');
+    } else if (shop.ig) { href = igUrl(shop); action = 'ig-dm'; label = T('Copy DM & open Instagram'); }
+    else { href = naverUrl(shop); action = 'map'; label = T('Open in Naver Map'); }
+    return '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener" data-action="' + action + '" data-shop="' + esc(shop.id) + '">' + esc(label) + '</a>';
+  }
+
+  function englishLine(stops) {
+    var k = stops.filter(function (st) { return st.shop.en_ok; }).length;
+    if (!k) return '';
+    return ' · ' + (k === stops.length ? T('all {n} book in English', { n: k }) : T('{k} of {n} book in English', { k: k, n: stops.length }));
+  }
   function renderRoute() {
     if (!routeList) return;
     var stops = currentStops();
     var tot = routeTotals(stops);
     if (routeSummary) routeSummary.textContent = stops.length
-      ? T(stops.length === 1 ? '{n} stop · {range}' : '{n} stops · {range}', { n: stops.length, range: tot.range }) + ' · ' + fmtDur(tot.mins)
+      ? tot.range + (LANG === 'ko' ? ' · ' + fmtDur(tot.mins) : englishLine(stops))
       : '';
-    routeList.innerHTML = stops.map(function (st) { return stepHtml(st, 'home'); }).join('');
+    routeList.innerHTML = stops.map(dayStepHtml).join('');
     if (routeEmpty) routeEmpty.hidden = stops.length > 0;
   }
 
   function renderSaveCta() {
     if (!savePlanLabel) return;
-    var saved = !!state.planSaved;
-    savePlanLabel.textContent = saved ? T('Update My Plan · Copy DMs') : T('Save to My Plan · Copy DMs');
-    if (savePlan) savePlan.classList.toggle('is-saved', saved);
+    savePlanLabel.textContent = state.planSaved ? T('Go to booking') : T('Save and go to booking');
+    if (savePlan) savePlan.disabled = !currentStops().length;
   }
 
   function renderHome() {
     if (!REGION[state.hood]) return;
+    renderCast();
     renderHoods();
     renderMods();
-    renderSoon();
     renderRoute();
     renderSaveCta();
   }
@@ -723,9 +768,8 @@
     state.hood = id;
     save();
     refreshAll();
+    walk();
     track('hood_select', { hood: id });
-    var stops = currentStops();
-    if (stops.length) toast(T('{hood} — {n} stops matched', { hood: regionName(id), n: stops.length }));
   }
 
   function toggleMod(catId) {
@@ -737,14 +781,8 @@
     state.mods = MOD_ORDER.filter(function (c) { return state.mods.indexOf(c) > -1; });
     save();
     refreshAll();
+    if (on) walk();
     track('module_toggle', { hood: state.hood, cat: catId, kind: on ? 'on' : 'off' });
-    if (on) {
-      var stops = currentStops();
-      var shop = slotShopFor(state.hood, catId);
-      toast(T('Added — {cat} · {name} at {time}', { cat: catShortL(catId), name: shop ? shopName(shop) : '', time: stopTimeFor(stops, catId) }));
-    } else {
-      toast(T('Removed — {cat}', { cat: catShortL(catId) }));
-    }
   }
 
   function savePlanAndGo() {
@@ -759,9 +797,6 @@
       kind: was ? 'update' : 'save'
     });
     showView('plan');
-    toast(was
-      ? T('My Plan updated — {n} stops', { n: stops.length })
-      : T('Saved to My Plan — {n} stops', { n: stops.length }));
   }
 
   /* ══ SEARCH — all 107 salons ═══════════════════════════════════════════ */
@@ -814,26 +849,20 @@
   }
   function sxRowHtml(s) {
     var hood = HOOD[s.hood] || { short: s.hood };
-    var meta = (state.sxHood === 'all' ? hoodName(hood) + ' · ' : '') + catShortL(s.cat) + (s.station ? ' · ' + stationL(s.station) : '');
-    var r = rateHtml(s, true);
-    var e = enTagHtml(s);
-    var metaHtml = esc(meta);
-    if (!r && e) metaHtml += '<span class="tag-dot">·</span>' + e;
-    var tags = r ? (r + (e ? '<span class="tag-dot">·</span>' + e : '')) : '';
-    var ico = s.photo
-      ? '<img src="' + esc(s.photo) + '" alt="" width="46" height="46" loading="lazy">'
-      : catIconHtml(s.cat);
+    var where = (state.sxHood === 'all' ? hoodName(hood) + ' · ' : '') + catShortL(s.cat);
+    var facts = [rateHtml(s, true), esc(where), enTagHtml(s)].filter(Boolean).join('<span class="tag-dot">·</span>');
+    var note = noteL(s.note);
     var added = inPlan(s);
     return '<li class="sx-row">' +
       '<button class="sx-row-main" type="button" data-open="' + esc(s.id) + '" aria-haspopup="dialog" aria-label="' + esc(T('{name}, {cat} in {hood} — open details', { name: shopName(s), cat: catShortL(s.cat), hood: hoodName(hood) })) + '">' +
-        '<span class="sx-thumb"' + (s.photo ? '' : ' aria-hidden="true"') + '>' + ico + '</span>' +
+        (s.photo ? '<span class="sx-thumb"><img src="' + esc(s.photo) + '" alt="" width="64" height="64" loading="lazy"></span>' : '') +
         '<span class="sx-body">' +
           '<span class="sx-name">' + esc(shopName(s)) + '</span>' +
-          '<span class="sx-meta">' + metaHtml + '</span>' +
-          (tags ? '<span class="sx-tags">' + tags + '</span>' : '') +
+          '<span class="sx-meta">' + facts + '</span>' +
+          (note ? '<span class="sx-note">' + esc(note) + '</span>' : '') +
         '</span>' +
       '</button>' +
-      '<button class="sx-add' + (added ? ' is-in' : '') + '" type="button" data-add="' + esc(s.id) + '" aria-pressed="' + (added ? 'true' : 'false') + '" aria-label="' + esc(added ? T('In My Plan — {name}', { name: shopName(s) }) : T('Add {name} to My Plan', { name: shopName(s) })) + '">' + esc(added ? T('✓ In plan') : T('+ Add')) + '</button>' +
+      '<button class="sx-add' + (added ? ' is-in' : '') + '" type="button" data-add="' + esc(s.id) + '" aria-pressed="' + (added ? 'true' : 'false') + '" aria-label="' + esc(added ? T('In My Plan — {name}', { name: shopName(s) }) : T('Add {name} to My Plan', { name: shopName(s) })) + '">' + (added ? ICON_CHECK : ICON_PLUS) + '</button>' +
     '</li>';
   }
   function renderSearch() {
@@ -902,28 +931,86 @@
     if (!planList) return;
     var stops = state.planSaved ? currentStops() : [];
     var tot = routeTotals(stops);
-    if (planKicker) planKicker.textContent = stops.length
-      ? regionName(state.hood) + ' · ' + T(stops.length === 1 ? '{n} stop' : '{n} stops', { n: stops.length })
-      : '';
-    if (planRange) {
-      planRange.hidden = !stops.length;
-      planRange.textContent = stops.length
-        ? T(stops.length === 1 ? '{n} stop · {range}' : '{n} stops · {range}', { n: stops.length, range: tot.range }) + ' · ' + fmtDur(tot.mins)
-        : '';
+    var done = stops.filter(function (st) { return state.booked[st.shop.id]; }).length;
+    planRange.hidden = crossing.hidden = tripRow.hidden = !stops.length;
+    planRange.textContent = !stops.length ? '' : done === stops.length
+      ? T('All booked. See you in Seoul!') : T('{k} of {n} booked', { k: done, n: stops.length });
+    if (crossing.childElementCount !== stops.length + 1) {
+      crossing.innerHTML = '<i><img src="assets/cast/haetae.webp?v=1" alt=""></i>' + stops.map(function () { return '<span></span>'; }).join('');
     }
-    planList.innerHTML = stops.map(function (st) { return stepHtml(st, 'plan'); }).join('');
+    $$('span', crossing).forEach(function (s, i) { s.classList.toggle('is-done', i < done); });
+    crossing.style.setProperty('--at', stops.length ? done / stops.length : 0);
+    tripRow.innerHTML = tripReady()
+      ? '<span>' + esc([fmtDate(visitDate()), state.trip.party === 1 ? T('1 person') : T('{n} people', { n: state.trip.party }), state.trip.name].join(' · ')) + '</span><b>' + esc(T('Edit')) + '</b>'
+      : '<span>' + esc(regionName(state.hood) + ' · ' + tot.range) + '</span><b>' + esc(T('Add your name and date')) + '</b>';
+    planList.innerHTML = stops.map(planStepHtml).join('');
     if (planEmpty) planEmpty.hidden = stops.length > 0;
     if (planCta) planCta.hidden = stops.length === 0;
-    if (stops.length) {
-      copyAllLabel.textContent = T('Copy all {n} Korean DMs', { n: stops.length });
-      copyAll.setAttribute('data-count', String(stops.length));
-    }
+    var dmStops = stops.filter(function (st) { return !!st.shop.ig; });
+    copyAll.hidden = dmStops.length < 2;
+    copyAllLabel.textContent = T('Copy {n} Instagram DMs', { n: dmStops.length });
   }
+  function setBooked(shopId, on) {
+    var shop = SHOP[shopId];
+    if (!shop) return;
+    if (on) state.booked[shopId] = 1; else delete state.booked[shopId];
+    save();
+    renderPlan();
+    track('stop_booked', { name: shop.name, hood: shop.hood, cat: shop.cat, kind: on ? 'on' : 'off' });
+  }
+
+  /* Trip details sheet */
+  function openTrip() {
+    tripName.value = state.trip.name;
+    tripDate.min = isoDate(new Date());
+    tripDate.value = visitDate();
+    tripParty.textContent = state.trip.party;
+    lastFocus = document.activeElement;
+    tripBackdrop.hidden = false;
+    syncSheetScroll();
+    try { $('#trip-sheet').focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closeTrip() {
+    if (tripBackdrop.hidden) return;
+    tripBackdrop.hidden = true;
+    syncSheetScroll();
+    restoreFocus();
+  }
+  function saveTrip(e) {
+    e.preventDefault();
+    state.trip = { name: tripName.value.trim(), date: tripDate.value, party: +tripParty.textContent };
+    save();
+    refreshAll();
+    closeTrip();
+    track('trip_details', { kind: state.trip.name ? 'named' : 'no_name' });
+  }
+
+  /* Coming back from a booking page */
+  var pendingBook = null;
+  function askBooked() {
+    var shop = pendingBook && SHOP[pendingBook];
+    if (document.visibilityState !== 'visible' || !shop) return;
+    if (state.booked[shop.id] || !inPlan(shop)) { pendingBook = null; return; }
+    closePdp();
+    $('#ask-shop').textContent = shopName(shop);
+    askBackdrop.hidden = false;
+    syncSheetScroll();
+    try { $('#ask-sheet').focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closeAsk(yes) {
+    if (askBackdrop.hidden) return;
+    var id = pendingBook;
+    pendingBook = null;
+    askBackdrop.hidden = true;
+    syncSheetScroll();
+    if (yes) { setBooked(id, true); showView('plan'); }
+  }
+
   function copyAllDms() {
-    var stops = currentStops();
+    var stops = currentStops().filter(function (st) { return !!st.shop.ig; });
     var text = allDmsText(stops);
     if (!text) return;
-    copy(text, T('All {n} Korean DMs copied — swap [이름] for your name', { n: stops.length }));
+    copy(text, dmCopiedMsg());
     track('dm_copied', { hood: state.hood, kind: 'plan_all' });
   }
   function copyStopDm(catId) {
@@ -931,7 +1018,7 @@
     var st = null;
     for (var i = 0; i < stops.length; i++) if (stops[i].catId === catId) st = stops[i];
     if (!st) return;
-    copy(dmFor(st.shop, fmtTime(st.start), 1), T('Korean DM copied — swap [이름] for your name'));
+    copy(dmFor(st.shop, fmtTime(st.start)), dmCopiedMsg());
     track('dm_copied', { name: st.shop.name, hood: st.shop.hood, cat: st.shop.cat, kind: 'plan_one' });
   }
 
@@ -944,18 +1031,14 @@
 
   function catRowHtml(shop, current) {
     var active = !!current && current.id === shop.id;
-    var ico = shop.photo
-      ? '<img src="' + esc(shop.photo) + '" alt="" width="44" height="44" loading="lazy">'
-      : catIconHtml(shop.cat);
     var meta = [];
     if (shop.rating != null) meta.push('<span class="rate"><span class="star" aria-hidden="true">★</span> ' + esc(shop.rating.toFixed(1)) + '</span>');
     if (shop.review_count != null) meta.push('<span class="cat-reviews">' + esc(T('{n} reviews', { n: fmtNum(shop.review_count) })) + '</span>');
     if (shop.station) meta.push('<span class="cat-station">' + esc(stationL(shop.station)) + '</span>');
     var note = noteL(shop.note);
     return '<button class="cat-row' + (active ? ' is-active' : '') + '" type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-catpick="' + esc(shop.id) + '">' +
-      '<span class="cat-ico"' + (shop.photo ? '' : ' aria-hidden="true"') + '>' + ico + '</span>' +
       '<span class="cat-copy">' +
-        '<span class="cat-name-line"><span class="cat-name">' + esc(shopName(shop)) + '</span>' + (active ? '<span class="cat-badge">' + esc(T('Selected')) + '</span>' : '') + '</span>' +
+        '<span class="cat-name-line"><span class="cat-name">' + esc(shopName(shop)) + '</span>' + '</span>' +
         '<span class="cat-meta">' + meta.join('<span class="tag-dot">·</span>') + '</span>' +
         (note ? '<span class="cat-note-line">' + esc(note) + '</span>' : '') +
       '</span>' +
@@ -983,9 +1066,9 @@
     if (!r || !CAT[catId]) return;
     var res = catSheetResults();
     var current = slotShopFor(catSheetState.regionId, catId);
-    if (catKicker) catKicker.textContent = catShortL(catId) + ' · ' + regionName(catSheetState.regionId);
-    if (catTitle) catTitle.textContent = T('Pick a salon');
-    if (catSub) catSub.textContent = T(res.rows.length === 1 ? '{n} salon' : '{n} salons', { n: res.rows.length });
+    if (catTitle) catTitle.textContent = catShortL(catId);
+    if (catSub) catSub.textContent = regionName(catSheetState.regionId) + ' · ' + T(res.rows.length === 1 ? '{n} salon' : '{n} salons', { n: res.rows.length });
+    if (catSearchBox) catSearchBox.hidden = listForSlot(catSheetState.regionId, catId).length <= 8;
     if (catNote) {
       if (res.fallback === 'nearby' && r.parent) {
         catNote.textContent = T('No {cat} salons in {area} yet — showing popular {parent} salons nearby.', { cat: catShortL(catId), area: regionName(r.id), parent: regionName(r.parent) });
@@ -1060,55 +1143,46 @@
     return T('Via Naver Map');
   }
   function pdpHtml(shop) {
-    var hood = HOOD[shop.hood] || { short: shop.hood, stationKo: '', station: shop.station };
-    var dm = dmFor(shop, null, 1);
+    var hood = HOOD[shop.hood] || { short: shop.hood };
     var links = [];
-    if (shop.bookingUrl) links.push('<a href="' + esc(shop.bookingUrl) + '" target="_blank" rel="noopener" data-action="book" data-shop="' + esc(shop.id) + '">' + esc(T('Book')) + '</a>');
-    if (shop.ig) links.push('<a href="https://ig.me/m/' + encodeURIComponent(shop.ig) + '" target="_blank" rel="noopener" data-action="ig" data-shop="' + esc(shop.id) + '">' + esc(T('Instagram')) + '</a>');
+    if (shop.ig) links.push('<a href="' + esc(igUrl(shop)) + '" target="_blank" rel="noopener" data-action="ig" data-shop="' + esc(shop.id) + '">' + esc(T('Instagram')) + '</a>');
     links.push('<a href="' + esc(naverUrl(shop)) + '" target="_blank" rel="noopener" data-action="map" data-shop="' + esc(shop.id) + '">' + esc(T('Map')) + '</a>');
-    var pdpTags = tagsHtml(shop, true);
+    var tags = tagsHtml(shop, true);
     var altName = shopAltName(shop);
-    var added = inPlan(shop);
-    var loc = hoodName(hood) + (shop.station ? ' · ' + stationL(shop.station) : '');
-    var ctaHtml;
-    if (added) {
-      ctaHtml = '<div class="pdp-cta-row">' +
-          '<button class="btn btn-primary btn-lg btn-block pdp-cta" type="button" data-action="dm" data-shop="' + esc(shop.id) + '" data-src="pdp">' + esc(T('Copy Korean DM')) + '</button>' +
-        '</div>' +
-        '<p class="pdp-inplan"><span aria-hidden="true">✓</span> ' + esc(T('In My Plan')) + '</p>' +
-        '<button class="pdp-change" type="button" data-action="change-slot" data-shop="' + esc(shop.id) + '" data-cat="' + esc(shop.cat) + '" data-hood="' + esc(shop.hood) + '">' + esc(T('Change this slot')) + ' →</button>';
-    } else {
-      ctaHtml = '<div class="pdp-cta-row">' +
-          '<button class="btn btn-primary btn-lg btn-block pdp-cta" type="button" data-action="add-plan" data-shop="' + esc(shop.id) + '">' + esc(T('+ Add to My Plan')) + '</button>' +
-          '<button class="btn btn-soft btn-lg btn-block" type="button" data-action="dm" data-shop="' + esc(shop.id) + '" data-src="pdp">' + esc(T('Copy Korean DM')) + '</button>' +
-        '</div>';
-    }
-    return '<p class="pdp-kicker">' + esc(T('{cat} · {min} min', { cat: catNameL(shop.cat), min: catDur(shop.cat) })) + '</p>' +
-      '<h2 class="pdp-name" id="pdp-name">' + esc(shopName(shop)) + '</h2>' +
+    function fact(k, v) { return '<div class="pdp-fact"><span class="pdp-fact-k">' + esc(T(k)) + '</span><span class="pdp-fact-v">' + esc(v) + '</span></div>'; }
+    return '<div class="pdp-hero g-' + esc(shop.cat) + '">' + '<h2 class="pdp-name" id="pdp-name">' + esc(shopName(shop)) + '</h2>' +
       (altName ? '<p class="pdp-ko">' + esc(altName) + '</p>' : '') +
-      '<p class="pdp-meta">' + esc(loc) + '</p>' +
-      (pdpTags ? '<p class="pdp-tags">' + pdpTags + '</p>' : '') +
-      '<div class="pdp-facts">' +
-        '<div class="pdp-fact"><span class="pdp-fact-k">' + esc(T('Price')) + '</span><span class="pdp-fact-v">' + esc(T('Quoted in DM')) + '</span></div>' +
-        '<div class="pdp-fact"><span class="pdp-fact-k">' + esc(T('Booking')) + '</span><span class="pdp-fact-v">' + esc(bookingMethodL(shop)) + '</span></div>' +
-        '<div class="pdp-fact"><span class="pdp-fact-k">' + esc(T('Location')) + '</span><span class="pdp-fact-v">' + esc(loc) + '</span></div>' +
-      '</div>' +
+      '<img src="assets/cast/' + GUIDE[shop.cat] + '.webp?v=1" alt=""></div>' +
+      '<p class="pdp-tags">' + (tags ? tags + '<span class="tag-dot">·</span>' : '') + '<span>' + esc(T('{cat} · {min} min', { cat: catShortL(shop.cat), min: catDur(shop.cat) })) + '</span></p>' +
+      (inPlan(shop) ? '<p class="pdp-inplan">' + ICON_CHECK_SM + esc(T('In My Plan')) + '</p>' : '') +
       '<p class="pdp-note">' + esc(noteL(shop.note)) + '</p>' +
-      '<div class="dm-box">' +
-        '<p class="dm-head">' + esc(T('Korean DM')) + '</p>' +
-        '<p class="dm-text">' + esc(dm) + '</p>' +
-        '<p class="dm-note">' + esc(T('Replace [이름] with your name. The date is set for next week.')) + '</p>' +
+      '<div class="pdp-links">' + links.join('') + '</div>' +
+      '<div class="pdp-facts">' +
+        fact('Price', shop.bookingUrl ? T('Check on the booking page') : T('Quoted in DM')) +
+        fact('Booking', bookingMethodL(shop)) +
+        fact('Nearest station', shop.station ? stationL(shop.station) : hoodName(hood)) +
       '</div>' +
-      ctaHtml +
-      '<div class="pdp-links">' + links.join('<span class="sep" aria-hidden="true">·</span>') + '</div>' +
-      '<p class="pdp-foot">' + esc(T('Planner only — the salon quotes its own price in the DM.')) + '</p>';
+      '<div class="dm-head"><h3>' + esc(T('Message in Korean')) + '</h3><button class="text-act" type="button" data-action="dm" data-shop="' + esc(shop.id) + '" data-src="pdp">' + esc(T('Copy')) + '</button></div>' +
+      '<p class="dm-text" lang="ko">' + esc(dmFor(shop, null)) + '</p>' +
+      '<button class="text-act dm-trip" type="button" data-trip>' + esc(tripReady() ? T('Edit') : T('Add your name and date')) + '</button>' +
+      '<p class="pdp-foot">' + esc(T('Planner only — nothing is booked or charged here.')) + '</p>';
+  }
+  function pdpBarHtml(shop) {
+    var side = inPlan(shop)
+      ? '<button class="btn btn-soft btn-lg" type="button" data-action="change-slot" data-shop="' + esc(shop.id) + '" data-cat="' + esc(shop.cat) + '">' + esc(T('Change')) + '</button>'
+      : '<button class="btn btn-soft btn-lg" type="button" data-action="add-plan" data-shop="' + esc(shop.id) + '">' + esc(T('+ Add')) + '</button>';
+    return side + bookBtnHtml(shop, 'btn btn-primary btn-lg');
+  }
+  function renderPdp(shop) {
+    pdpBody.innerHTML = pdpHtml(shop);
+    pdpBar.innerHTML = pdpBarHtml(shop);
   }
   function openPdp(id, from) {
     var shop = SHOP[id];
     if (!shop) return;
     pdpShopId = id;
     pdpFrom = from || state.view;
-    pdpBody.innerHTML = pdpHtml(shop);
+    renderPdp(shop);
     lastFocus = document.activeElement;
     pdpBackdrop.hidden = false;
     syncSheetScroll();
@@ -1126,91 +1200,25 @@
   }
   function refreshPdpIfOpen() {
     if (!pdpBackdrop || pdpBackdrop.hidden || !pdpShopId || !SHOP[pdpShopId]) return;
-    pdpBody.innerHTML = pdpHtml(SHOP[pdpShopId]);
-  }
-
-  /* ── Change-shop picker (same neighbourhood, same treatment) ─────────── */
-  var picker = { hoodId: null, catId: null };
-
-  function pickRowHtml(shop, current) {
-    var active = !!current && current.id === shop.id;
-    var tags = tagsHtml(shop, true);
-    var st = stationL(shop.station || '');
-    var ico = shop.photo
-      ? '<img src="' + esc(shop.photo) + '" alt="" width="40" height="40" loading="lazy">'
-      : catIconHtml(shop.cat);
-    return '<button class="pick-row' + (active ? ' is-active' : '') + '" type="button" role="radio" aria-checked="' + active + '" data-pick="' + esc(shop.id) + '">' +
-      '<span class="pick-ico"' + (shop.photo ? '' : ' aria-hidden="true"') + '>' + ico + '</span>' +
-      '<span class="pick-copy">' +
-        '<span class="pick-name">' + esc(shopName(shop)) + '</span>' +
-        '<span class="pick-meta">' + esc(st) + (tags ? ' · ' + tags : '') + '</span>' +
-      '</span>' +
-      '<span class="pick-check" aria-hidden="true">' + (active ? ICON_CHECK : '') + '</span>' +
-    '</button>';
-  }
-  function renderPicker() {
-    var hoodId = picker.hoodId, catId = picker.catId;
-    if (!REGION[hoodId] || !CAT[catId]) return;
-    var current = slotShopFor(hoodId, catId);
-    var here = listForSlot(hoodId, catId);
-    var stops = currentStops();
-    var time = stopTimeFor(stops, catId);
-    var catLabel = catShortL(catId);
-    if (LANG === 'en') catLabel = catLabel.toLowerCase();
-    pickTitle.textContent = T('Change {cat}', { cat: catLabel });
-    pickSub.textContent = T('Your {time} slot — pick another salon, the rest of your day stays.', { time: time });
-    pickList.innerHTML =
-      '<p class="pick-group"><span>' + esc(T('In {hood}', { hood: regionName(hoodId) })) + '</span><span>' + here.length + '</span></p>' +
-      here.map(function (s) { return pickRowHtml(s, current); }).join('');
-  }
-  function openPicker(hoodId, catId) {
-    if (!REGION[hoodId] || !CAT[catId]) return;
-    picker.hoodId = hoodId; picker.catId = catId;
-    renderPicker();
-    lastFocus = document.activeElement;
-    pickBackdrop.hidden = false;
-    syncSheetScroll();
-    try { pickSheet.focus({ preventScroll: true }); } catch (e) {}
-    track('timeline_picker_open', { hood: hoodId, cat: catId });
-  }
-  function closePicker() {
-    if (!pickBackdrop || pickBackdrop.hidden) return;
-    pickBackdrop.hidden = true;
-    syncSheetScroll();
-    restoreFocus();
-  }
-  function pickSalon(shopId) {
-    var shop = SHOP[shopId];
-    if (!shop || !picker.hoodId || !picker.catId) return;
-    var hoodId = picker.hoodId, catId = picker.catId;
-    state.picks[slotKey(hoodId, catId)] = shop.id;
-    save();
-    refreshAll();
-    closePicker();
-    var stops = currentStops();
-    var time = stopTimeFor(stops, catId);
-    toast(T('Route updated — {name} at {time}', { name: shopName(shop), time: time }));
-    track('timeline_pick', { hood: hoodId, cat: catId, name: shop.name, kind: 'picker' });
-    refreshPdpIfOpen();
-  }
-  function shuffleSlot() {
-    var hoodId = picker.hoodId, catId = picker.catId;
-    if (!hoodId || !catId) return;
-    var all = listForSlot(hoodId, catId);
-    if (all.length < 2) { toast(T('No other salon to shuffle to yet.')); return; }
-    var cur = slotShopFor(hoodId, catId);
-    var others = all.filter(function (s) { return !cur || s.id !== cur.id; });
-    var pick = others[Math.floor(Math.random() * others.length)];
-    state.picks[slotKey(hoodId, catId)] = pick.id;
-    save();
-    refreshAll();
-    renderPicker();
-    toast(T('Shuffled — {name}', { name: shopName(pick) }));
-    track('timeline_pick', { hood: hoodId, cat: catId, name: pick.name, kind: 'picker' });
+    renderPdp(SHOP[pdpShopId]);
   }
 
   /* ── Taxi sheet ──────────────────────────────────────────────────────── */
   var taxiKey = null;
+  var cardKind = 'taxi';
+  var CARDS = [
+    { id: 'taxi', label: 'Taxi' },
+    { id: 'arrive', label: 'Arriving', ko: '안녕하세요.\n{who}\n한국어가 서툴러서 천천히 말씀해 주시면 감사하겠습니다.', tr: 'Hello, I have a {time} booking. I don’t speak much Korean, so please speak slowly.' },
+    { id: 'late', label: 'Running late', ko: '죄송합니다. 10분 정도 늦을 것 같아요. 괜찮을까요?', tr: 'Sorry, I’m running about 10 minutes late. Is that okay?' },
+    { id: 'skin', label: 'Sensitive skin', ko: '피부가 예민해요. 자극이 적은 제품으로 부탁드려요.', tr: 'My skin is sensitive. Please use gentle products.' },
+    { id: 'pay', label: 'Paying', ko: '해외 카드로 결제할 수 있나요?', tr: 'Can I pay with a foreign card?' }
+  ];
+  function phraseHtml(stops, shop) {
+    var card = CARDS.filter(function (c) { return c.id === cardKind; })[0];
+    var time = stopTimeFor(stops, shop.cat);
+    var who = koTime(time).replace(' ', '\u00a0') + (state.trip.name ? '에 예약한 ' + state.trip.name + '입니다.' : '에 예약했습니다.');
+    return '<p class="phrase-ko">' + esc(fill(card.ko, { who: who })) + '</p><p class="taxi-en">' + esc(T(card.tr, { time: time })) + '</p>';
+  }
   function koNameSize(ko) {
     var n = String(ko || '').replace(/\s/g, '').length;
     return n <= 4 ? 'is-xl' : (n <= 6 ? 'is-lg' : 'is-md');
@@ -1231,14 +1239,19 @@
       '</button>';
     }).join('');
     var shopHood = HOOD[shop.hood] || hood;
+    cardKinds.innerHTML = CARDS.map(function (c) {
+      return '<button class="card-tab' + (c.id === cardKind ? ' is-active' : '') + '" type="button" aria-pressed="' + (c.id === cardKind) + '" data-kind="' + c.id + '">' + esc(T(c.label)) + '</button>';
+    }).join('');
+    if (cardKind !== 'taxi') { taxiCard.innerHTML = phraseHtml(stops, shop); return; }
     taxiCard.innerHTML =
       '<p class="taxi-lead">' + esc((D.ko && D.ko.driver && D.ko.driver.lead) || '기사님, 여기로 가주세요.') + '</p>' +
       '<p class="taxi-name ' + koNameSize(shop.ko) + '">' + esc(shop.ko) + '</p>' +
       '<p class="taxi-station">' + esc(shopHood.stationKo + ' ' + ((D.ko && D.ko.driver && D.ko.driver.near) || '근처')) + '</p>' +
-      '<p class="taxi-en">' + esc(shopName(shop)) + ' · ' + esc(hoodName(shopHood)) + ' · ' + esc(catShortL(shop.cat)) + '</p>';
+      '<p class="taxi-en">' + esc(T('Please take me here.')) + '<br>' + esc(shopName(shop)) + '</p>';
   }
-  function openTaxi() {
-    taxiKey = null;
+  function openTaxi(shopId, kind) {
+    taxiKey = shopId || null;
+    cardKind = kind || 'taxi';
     renderTaxi();
     lastFocus = document.activeElement;
     taxiBackdrop.hidden = false;
@@ -1337,12 +1350,39 @@
 
   /* ── sheets: shared scroll lock / focus ──────────────────────────────── */
   function anySheetOpen() {
-    return [pdpBackdrop, pickBackdrop, taxiBackdrop, optBackdrop, infoBackdrop, catBackdrop].some(function (b) { return b && !b.hidden; });
+    return [pdpBackdrop, tripBackdrop, askBackdrop, taxiBackdrop, optBackdrop, infoBackdrop, catBackdrop].some(function (b) { return b && !b.hidden; });
   }
   function syncSheetScroll() {
     var anyOpen = anySheetOpen();
     document.body.style.overflow = anyOpen ? 'hidden' : '';
     document.body.classList.toggle('sheet-open', anyOpen);
+  }
+  /* Pull a sheet down by its grip or header to close it. */
+  function bindSheetDrag() {
+    $$('.sheet').forEach(function (sheet) {
+      var startY = null, dy = 0, startT = 0;
+      sheet.addEventListener('pointerdown', function (e) {
+        if (!e.target.closest('.sheet-grip, .sheet-head') || e.target.closest('button')) return;
+        startY = e.clientY; dy = 0; startT = e.timeStamp;
+        sheet.setPointerCapture(e.pointerId);
+        sheet.classList.add('is-dragging');
+      });
+      sheet.addEventListener('pointermove', function (e) {
+        if (startY == null) return;
+        dy = Math.max(0, e.clientY - startY);
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+      });
+      function end(e) {
+        if (startY == null) return;
+        var fast = dy > 40 && dy / Math.max(1, e.timeStamp - startT) > 0.6;
+        startY = null;
+        sheet.classList.remove('is-dragging');
+        sheet.style.transform = '';
+        if (e.type === 'pointerup' && (dy > 120 || fast)) $('.sheet-close, .sheet-close-btn', sheet).click();
+      }
+      sheet.addEventListener('pointerup', end);
+      sheet.addEventListener('pointercancel', end);
+    });
   }
   function restoreFocus() {
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
@@ -1404,7 +1444,7 @@
     var shop = shopId ? SHOP[shopId] : null;
     if (action === 'dm' && shop) {
       e.preventDefault();
-      copy(dmFor(shop, null, 1), T('Korean DM copied — swap [이름] for your name'));
+      copy(dmFor(shop, null), dmCopiedMsg());
       track('dm_copied', { name: shop.name, hood: shop.hood, cat: shop.cat, kind: 'pdp' });
       return;
     }
@@ -1416,9 +1456,16 @@
     if (action === 'change-slot') {
       e.preventDefault();
       var catId = t.getAttribute('data-cat');
-      var hoodId = (REGION[state.hood] && regionContainsShop(state.hood, shop)) ? state.hood : (t.getAttribute('data-hood') || state.hood);
       closePdp();
-      openPicker(hoodId, catId);
+      openCatSheet(catId);
+      return;
+    }
+    if ((action === 'ig-dm' || action === 'book') && shop && inPlan(shop)) pendingBook = shop.id;
+    if (action === 'ig-dm' && shop) {
+      // the link itself opens Instagram; the message is on the clipboard by then
+      copy(dmFor(shop, null), dmCopiedMsg());
+      track('dm_copied', { name: shop.name, hood: shop.hood, cat: shop.cat, kind: 'open_ig' });
+      track('shop_click', { name: shop.name, hood: shop.hood, cat: shop.cat, kind: 'ig' });
       return;
     }
     if (shop && (action === 'book' || action === 'ig' || action === 'map')) {
@@ -1428,6 +1475,7 @@
   }
 
   function bindEvents() {
+    bindSheetDrag();
     brandBtn.addEventListener('click', function () { showView('home'); });
     window.addEventListener('scroll', function () {
       if (siteHead) siteHead.classList.toggle('is-scrolled', (window.scrollY || 0) > 4);
@@ -1454,15 +1502,7 @@
     });
     homeMods.addEventListener('click', function (e) {
       var tgl = e.target.closest('[data-mod-toggle]');
-      if (tgl) { toggleMod(tgl.getAttribute('data-mod-toggle')); return; }
-      var body = e.target.closest('[data-open-cat]');
-      if (body) { openCatSheet(body.getAttribute('data-open-cat')); return; }
-      var block = e.target.closest('.mod-block[data-mod]');
-      if (block) openCatSheet(block.getAttribute('data-mod'));
-    });
-    homeSoon.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-soon]');
-      if (b) toast(T('Coming soon — no salons listed for this yet.'));
+      if (tgl) toggleMod(tgl.getAttribute('data-mod-toggle'));
     });
     savePlan.addEventListener('click', savePlanAndGo);
 
@@ -1523,7 +1563,24 @@
     // My Plan
     planGoHome.addEventListener('click', function () { showView('home'); });
     copyAll.addEventListener('click', copyAllDms);
-    openTaxiBtn.addEventListener('click', openTaxi);
+    openTaxiBtn.addEventListener('click', function () { openTaxi(); });
+    tripRow.addEventListener('click', openTrip);
+    $('#trip-close').addEventListener('click', closeTrip);
+    tripBackdrop.addEventListener('click', function (e) { if (e.target === tripBackdrop) closeTrip(); });
+    $('#trip-form').addEventListener('submit', saveTrip);
+    $('#party-down').addEventListener('click', function () { tripParty.textContent = Math.max(1, +tripParty.textContent - 1); });
+    $('#party-up').addEventListener('click', function () { tripParty.textContent = Math.min(6, +tripParty.textContent + 1); });
+    $('#ask-yes').addEventListener('click', function () { closeAsk(true); });
+    $('#ask-no').addEventListener('click', function () { closeAsk(false); });
+    askBackdrop.addEventListener('click', function (e) { if (e.target === askBackdrop) closeAsk(false); });
+    document.addEventListener('visibilitychange', askBooked);
+    cardKinds.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-kind]');
+      if (!b) return;
+      cardKind = b.getAttribute('data-kind');
+      renderTaxi();
+      track('korean_card', { kind: cardKind });
+    });
 
     // Settings
     setLangs.addEventListener('click', function (e) {
@@ -1538,13 +1595,18 @@
       var open = e.target.closest('[data-open]');
       if (open) { openPdp(open.getAttribute('data-open'), state.view); return; }
       var chg = e.target.closest('[data-change]');
-      if (chg) { openPicker(state.hood, chg.getAttribute('data-change')); return; }
+      if (chg) { openCatSheet(chg.getAttribute('data-change')); return; }
       var dm = e.target.closest('[data-dm]');
       if (dm) { copyStopDm(dm.getAttribute('data-dm')); return; }
       var rem = e.target.closest('[data-remove]');
       if (rem) { removeFromPlan(rem.getAttribute('data-remove')); return; }
       var add = e.target.closest('[data-add]');
       if (add) { addToPlan(SHOP[add.getAttribute('data-add')], state.view === 'search' ? 'search' : state.view); return; }
+      var bk = e.target.closest('[data-booked]');
+      if (bk) { setBooked(bk.getAttribute('data-booked'), bk.getAttribute('aria-checked') !== 'true'); return; }
+      var card = e.target.closest('[data-card]');
+      if (card) { openTaxi(card.getAttribute('data-card'), 'arrive'); return; }
+      if (e.target.closest('[data-trip]')) { openTrip(); return; }
       var info = e.target.closest('[data-info]');
       if (info) { openInfo(info.getAttribute('data-info')); return; }
       var t = e.target.closest('[data-action]');
@@ -1580,15 +1642,6 @@
     // PDP
     pdpClose.addEventListener('click', closePdp);
     pdpBackdrop.addEventListener('click', function (e) { if (e.target === pdpBackdrop) closePdp(); });
-
-    // picker
-    pickClose.addEventListener('click', closePicker);
-    pickShuffle.addEventListener('click', shuffleSlot);
-    pickBackdrop.addEventListener('click', function (e) { if (e.target === pickBackdrop) closePicker(); });
-    pickList.addEventListener('click', function (e) {
-      var row = e.target.closest('[data-pick]');
-      if (row) pickSalon(row.getAttribute('data-pick'));
-    });
 
     // taxi
     taxiClose.addEventListener('click', closeTaxi);
@@ -1636,7 +1689,8 @@
       if (e.key === 'Escape') {
         if (splashState.visible) dismissSplash();
         closeLangMenu();
-        closeOptions(); closeTaxi(); closePicker(); closePdp(); closeInfo(); closeCatSheet();
+        if (!tripBackdrop.hidden) { closeTrip(); return; }
+        closeAsk(false); closeOptions(); closeTaxi(); closePdp(); closeInfo(); closeCatSheet();
       }
     });
   }
@@ -1771,6 +1825,14 @@
     if (saved && saved.picks && typeof saved.picks === 'object') state.picks = saved.picks;
     if (saved && typeof saved.planSaved === 'boolean') state.planSaved = saved.planSaved;
     if (!state.picks || typeof state.picks !== 'object') state.picks = {};
+    if (saved && saved.booked && typeof saved.booked === 'object') state.booked = saved.booked;
+    if (saved && saved.trip && typeof saved.trip === 'object') {
+      state.trip = {
+        name: String(saved.trip.name || '').slice(0, 30),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(saved.trip.date) ? saved.trip.date : '',
+        party: Math.min(6, Math.max(1, parseInt(saved.trip.party, 10) || 1))
+      };
+    }
     state.view = 'home';
     state.sxHood = 'all'; state.sxCat = 'all'; state.sxSort = 'recommended'; state.sxOnline = false; state.sxEn = false;
 
@@ -1800,6 +1862,7 @@
       setupIndex(cat);
       readInitialState();
       applyView();
+      walk();
       window.__GDS_READY__ = true;
       window.__GDS_CATALOG_SOURCE__ = cat.source;
     });

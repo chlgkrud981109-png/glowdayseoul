@@ -27,6 +27,8 @@ const EVENTS = new Set([
   'plan_sheet_open', 'plan_change',
   // v6 preview build: 4-tab modular route builder
   'module_toggle', 'plan_saved', 'plan_add', 'plan_remove', 'info_open',
+  // v7: booking progress, trip details, Korean cards, language
+  'stop_booked', 'trip_details', 'korean_card', 'lang_switch',
   // smoke-test probe: stored, but /api/stats ignores any event starting "qa_"
   'qa_check'
 ]);
@@ -42,6 +44,7 @@ const ENUMS = {
 };
 
 const TEXT_MAX = {
+  lang: 8,
   name: 48,
   kind: 24,
   course: 40,

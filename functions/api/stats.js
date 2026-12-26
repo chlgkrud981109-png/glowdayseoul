@@ -31,7 +31,9 @@ const KNOWN_EVENTS = new Set([
   // v5 preview build
   'plan_sheet_open', 'plan_change',
   // v6 preview build
-  'module_toggle', 'plan_saved', 'plan_add', 'plan_remove', 'info_open'
+  'module_toggle', 'plan_saved', 'plan_add', 'plan_remove', 'info_open',
+  // v7
+  'stop_booked', 'trip_details', 'korean_card', 'lang_switch'
 ]);
 
 // event -> which of its dimensions get a breakdown counter
@@ -55,6 +57,10 @@ const BREAKDOWN_DIMS = {
   plan_add: ['hood', 'cat', 'name', 'kind'],
   plan_remove: ['hood', 'cat', 'name'],
   info_open: ['kind'],
+  stop_booked: ['kind', 'hood', 'cat', 'name'],
+  trip_details: ['kind'],
+  korean_card: ['kind'],
+  lang_switch: ['lang'],
   salon_link_clicked: ['kind', 'name'],
   map_clicked: ['kind', 'name'],
   driver_card_opened: ['name', 'hood'],
