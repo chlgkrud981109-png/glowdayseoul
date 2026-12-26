@@ -30,10 +30,10 @@ LANG_BY_COUNTRY = {'KR': 'ko', 'JP': 'ja', 'CN': 'zh', 'TW': 'zh', 'HK': 'zh', '
 HTML_LANG = {'en': 'en', 'ko': 'ko', 'zh': 'zh-CN', 'ja': 'ja'}
 PILL = {'en': 'EN', 'ko': '한국어', 'zh': '中文', 'ja': '日本語'}
 HERO = {
-    'en': 'Build your glow day',
-    'ko': '글로우 데이를 조립해 보세요',
-    'zh': '拼出你的闪耀一天',
-    'ja': '輝く一日を組み立てよう',
+    'en': 'Your Seoul beauty day,\nready to go.',
+    'ko': '서울 뷰티 하루,\n다 짜 뒀어요.',
+    'zh': '首尔变美一日，\n已经排好了。',
+    'ja': 'ソウルの美容デー、\nもう組んであります。',
 }
 
 FAILS = []

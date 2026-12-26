@@ -7,7 +7,7 @@
 <meta name="description" content="Build your own Seoul K-beauty day — pick a neighbourhood, switch treatments on, swap salons, and copy Korean booking DMs. 107 Seoul salons across Seongsu, Hongdae, Myeongdong and Gangnam.">
 <link rel="canonical" href="https://glowdayseoul.pages.dev/">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#F4F8FD">
+<meta name="theme-color" content="#1672D0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Glow Day Seoul">
 <meta property="og:title" content="Glow Day Seoul — Seoul K-beauty day planner">
@@ -23,8 +23,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232B7DE9'/%3E%3Ctext x='32' y='44' font-family='Helvetica,Arial,sans-serif' font-weight='600' font-size='32' fill='%23FFFFFF' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261226f">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261227c">
 
 <!-- IP-country default language. functions/_middleware.js stamps data-geo-lang /
      data-geo-country on <html> from the visitor's country (KR ko · JP ja · CN/TW/HK/MO zh · else en).
@@ -75,7 +75,7 @@
 
 <header class="site-head" id="site-head">
   <div class="site-head-inner">
-    <button class="brand" id="brand-btn" type="button">Glow Day Seoul</button>
+    <button class="brand" id="brand-btn" type="button" aria-label="Glow Day Seoul"><img src="assets/cast/wordmark.webp?v=1" width="111" height="46" alt=""><span>Glow Day Seoul</span></button>
     <div class="head-right">
       <a class="head-link" href="https://glowdayseoul.pages.dev/guides/" target="_blank" rel="noopener" data-i18n="Guides">Guides</a>
       <div class="lang-switch" id="lang-switch">
@@ -99,38 +99,31 @@
 
   <!-- ══ HOME — modular route builder ══════════════════════════════════════ -->
   <section class="view view-home" id="view-home">
+    <div class="sky">
+      <h1 class="home-title"><span data-i18n="Your Seoul beauty day,">Your Seoul beauty day,</span> <span data-i18n="ready to go.">ready to go.</span></h1>
+      <div class="cast" id="cast" aria-hidden="true">
+        <span class="puppet p-jar" data-cast="jar"><img src="assets/cast/jar.webp?v=1" alt=""></span>
+        <span class="puppet p-cat" data-cast="cat"><img src="assets/cast/cat.webp?v=1" alt=""></span>
+        <span class="puppet p-mandu" data-cast="mandu"><img src="assets/cast/mandu.webp?v=1" alt=""></span>
+        <span class="puppet p-haetae" data-cast="haetae"><img src="assets/cast/haetae.webp?v=1" alt=""></span>
+      </div>
+    </div>
     <div class="wrap home-wrap">
-      <header class="home-head home-hero">
-        <img class="home-avatar" src="assets/haetae-avatar.webp?v=20261226e" width="48" height="48" alt="" decoding="async">
-        <p class="home-kicker" data-i18n="Seoul K-beauty planner">Seoul K-beauty planner</p>
-        <h1 class="home-title" data-i18n="Build your glow day">Build your glow day</h1>
-        <p class="home-sub" data-i18n="Pick a neighbourhood, switch treatments on, and swap any salon — your route assembles itself.">Pick a neighbourhood, switch treatments on, and swap any salon — your route assembles itself.</p>
-      </header>
-
-      <section class="mod-sec" aria-labelledby="hood-label">
-        <div class="mod-head">
-          <h2 class="mod-title" id="hood-label"><span class="mod-step" aria-hidden="true">1</span><span data-i18n="Neighbourhood">Neighbourhood</span></h2>
-          <p class="mod-hint" data-i18n="Where you want to spend the day">Where you want to spend the day</p>
-        </div>
+      <section aria-labelledby="hood-label">
+        <h2 class="sr-only" id="hood-label" data-i18n="Neighbourhood">Neighbourhood</h2>
         <div class="hood-rail" id="home-hoods" role="radiogroup" aria-labelledby="hood-label"><!-- rendered --></div>
         <p class="hood-note" id="hood-note" hidden></p>
       </section>
 
-      <section class="mod-sec" aria-labelledby="mod-label">
-        <div class="mod-head">
-          <h2 class="mod-title" id="mod-label"><span class="mod-step" aria-hidden="true">2</span><span data-i18n="Treatments">Treatments</span></h2>
-          <p class="mod-hint" data-i18n="Tap a treatment to pick a salon · use the circle to switch it on or off">Tap a treatment to pick a salon · use the circle to switch it on or off</p>
-        </div>
-        <div class="mod-grid" id="home-mods" role="group" aria-labelledby="mod-label"><!-- rendered --></div>
-        <div class="mod-soon" id="home-soon" role="group" aria-label="Coming soon" data-i18n-aria="Coming soon"><!-- rendered --></div>
+      <section aria-labelledby="mod-label">
+        <h2 class="sr-only" id="mod-label" data-i18n="Treatments">Treatments</h2>
+        <div class="mod-rail" id="home-mods" role="group" aria-labelledby="mod-label"><!-- rendered --></div>
       </section>
 
-      <section class="mod-sec" aria-labelledby="route-label">
-        <div class="mod-head">
-          <h2 class="mod-title" id="route-label"><span class="mod-step" aria-hidden="true">3</span><span data-i18n="Your route">Your route</span></h2>
-          <p class="route-summary" id="route-summary">3 stops · 10:00 – 14:30</p>
-        </div>
-        <ol class="route-list" id="route-list"><!-- rendered --></ol>
+      <section class="route-sec" aria-labelledby="route-label">
+        <h2 class="sr-only" id="route-label" data-i18n="Your route">Your route</h2>
+        <p class="route-summary" id="route-summary"></p>
+        <ol class="day-list" id="route-list"><!-- rendered --></ol>
         <div class="route-empty" id="route-empty" hidden>
           <p class="empty-title" data-i18n="No treatments on yet.">No treatments on yet.</p>
           <p class="empty-sub" data-i18n="Switch one on above and your first stop appears here.">Switch one on above and your first stop appears here.</p>
@@ -178,33 +171,30 @@
 
   <!-- ══ MY PLAN — saved route, DMs, taxi card ═════════════════════════════ -->
   <section class="view view-plan" id="view-plan" aria-labelledby="plan-title" hidden>
+    <header class="sky plan-sky">
+        <h1 class="page-title" id="plan-title" data-i18n="My Plan">My Plan</h1>
+      <p class="plan-count" id="plan-range"></p>
+      <div class="crossing" id="crossing" aria-hidden="true"></div>
+    </header>
     <div class="wrap plan-wrap">
-      <header class="page-head plan-head">
-        <div class="page-head-row">
-          <img class="page-avatar" src="assets/haetae-avatar.webp?v=20261226e" width="42" height="42" alt="" loading="lazy" decoding="async">
-          <div class="page-head-copy">
-            <p class="page-kicker" id="plan-kicker">Seongsu · 3 stops</p>
-            <h1 class="page-title" id="plan-title" data-i18n="My Plan">My Plan</h1>
-          </div>
-        </div>
-        <p class="page-sub" id="plan-range">3 stops · 10:00 – 14:30</p>
-      </header>
+      <button class="trip-row" id="trip-row" type="button" aria-haspopup="dialog"><!-- rendered --></button>
 
-      <ol class="route-list plan-list" id="plan-list"><!-- rendered --></ol>
+      <ol class="plan-list" id="plan-list"><!-- rendered --></ol>
 
       <div class="plan-empty" id="plan-empty" hidden>
+        <img src="assets/cast/jar.webp?v=1" width="87" height="120" alt="">
         <p class="empty-title" data-i18n="Nothing saved yet.">Nothing saved yet.</p>
         <p class="empty-sub" data-i18n="Assemble a route on Home and save it — or add a salon from Search.">Assemble a route on Home and save it — or add a salon from Search.</p>
         <button class="btn btn-primary btn-lg" id="plan-go-home" type="button" data-i18n="Build a route on Home">Build a route on Home</button>
       </div>
 
       <div class="plan-cta" id="plan-cta">
-        <button class="btn btn-primary btn-lg btn-block" id="copy-all" type="button">
+        <button class="btn btn-soft btn-lg btn-block" id="copy-all" type="button">
           <span id="copy-all-label">Copy all 3 Korean DMs</span>
         </button>
-        <button class="btn btn-soft btn-lg btn-block" id="open-taxi" type="button">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 15.5V11l1.8-4.2A2 2 0 0 1 8.6 5.5h6.8a2 2 0 0 1 1.8 1.3L19 11v4.5M4 15.5h16v2.8a.7.7 0 0 1-.7.7h-1.6a.7.7 0 0 1-.7-.7v-.8H7v.8a.7.7 0 0 1-.7.7H4.7a.7.7 0 0 1-.7-.7v-2.8ZM6.5 11h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span data-i18n="Taxi card for your driver (Korean)">Taxi card for your driver (Korean)</span>
+        <button class="cards-row" id="open-taxi" type="button" aria-haspopup="dialog">
+          <img src="assets/cast/haetae.webp?v=1" width="52" height="64" alt="">
+          <span><b data-i18n="Korean cards">Korean cards</b><small data-i18n="Show your phone in a taxi, at the desk, or when you’re late.">Show your phone in a taxi, at the desk, or when you’re late.</small></span>
         </button>
       </div>
 
@@ -216,10 +206,7 @@
   <section class="view view-settings" id="view-settings" aria-labelledby="settings-title" hidden>
     <div class="wrap settings-wrap">
       <header class="page-head">
-        <div class="page-head-row">
-          <img class="page-avatar" src="assets/haetae-avatar.webp?v=20261226e" width="42" height="42" alt="" loading="lazy" decoding="async">
-          <h1 class="page-title" id="settings-title" data-i18n="Settings">Settings</h1>
-        </div>
+        <h1 class="page-title" id="settings-title" data-i18n="Settings">Settings</h1>
       </header>
 
       <section class="set-group" aria-labelledby="set-lang-label">
@@ -287,7 +274,7 @@
 <div class="home-cta" id="home-cta">
   <div class="home-cta-inner">
     <button class="btn btn-primary btn-lg btn-block" id="save-plan" type="button">
-      <span id="save-plan-label">Save to My Plan · Copy DMs</span>
+      <span id="save-plan-label">Save and go to booking</span>
     </button>
   </div>
 </div>
@@ -320,8 +307,7 @@
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <div class="sheet-head-copy">
-        <p class="sheet-kicker" id="cat-kicker">Personal color · Seongsu</p>
-        <h2 class="sheet-title" id="cat-title" data-i18n="Pick a salon">Pick a salon</h2>
+        <h2 class="sheet-title" id="cat-title">Pick a salon</h2>
         <p class="sheet-sub" id="cat-sub">4 salons</p>
       </div>
       <button class="sheet-close inline" id="cat-close" type="button" aria-label="Close salon list" data-i18n-aria="Close salon list">
@@ -329,7 +315,7 @@
       </button>
     </header>
     <div class="cat-tools">
-      <div class="ds-search cat-search">
+      <div class="ds-search cat-search" id="cat-search-box">
         <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <input id="cat-search" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search salons, stations, keywords..." aria-label="Search salons, stations, keywords" data-i18n-ph="Search salons, stations, keywords..." data-i18n-aria="Search salons, stations, keywords">
         <button class="search-clear" id="cat-search-clear" type="button" aria-label="Clear search" data-i18n-aria="Clear search" hidden>×</button>
@@ -354,26 +340,7 @@
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     </button>
     <div class="pdp-scroll" id="pdp-body"><!-- rendered --></div>
-  </section>
-</div>
-
-<!-- ── Change-shop picker sheet ──────────────────────────────────────────── -->
-<div class="sheet-backdrop" id="pick-backdrop" hidden>
-  <section class="sheet sheet-pick" id="pick-sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title" tabindex="-1">
-    <div class="sheet-grip" aria-hidden="true"></div>
-    <header class="sheet-head">
-      <div>
-        <h2 class="sheet-title" id="pick-title" data-i18n="Change this slot">Change this slot</h2>
-        <p class="sheet-sub" id="pick-sub">Same treatment, another salon.</p>
-      </div>
-      <button class="sheet-close inline" id="pick-close" type="button" aria-label="Close salon picker" data-i18n-aria="Close salon picker">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      </button>
-    </header>
-    <div class="pick-tools">
-      <button class="btn btn-soft btn-sm" id="pick-shuffle" type="button" data-i18n="Shuffle">Shuffle</button>
-    </div>
-    <div class="pick-list" id="pick-list" role="radiogroup" aria-labelledby="pick-title"><!-- rendered --></div>
+    <div class="sheet-bar" id="pdp-bar"><!-- rendered --></div>
   </section>
 </div>
 
@@ -383,16 +350,15 @@
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <div>
-        <h2 class="sheet-title" id="taxi-title" data-i18n="Show your taxi driver">Show your taxi driver</h2>
-        <p class="sheet-sub" data-i18n="Hold the screen up from the passenger seat.">Hold the screen up from the passenger seat.</p>
+        <h2 class="sheet-title" id="taxi-title" data-i18n="Korean cards">Korean cards</h2>
       </div>
       <button class="sheet-close inline" id="taxi-close" type="button" aria-label="Close taxi card" data-i18n-aria="Close taxi card">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </header>
+    <div class="card-tabs" id="card-kinds" role="group" aria-label="What to say" data-i18n-aria="What to say"><!-- rendered --></div>
     <div class="stop-switch" id="taxi-stops" role="group" aria-label="Choose the destination" data-i18n-aria="Choose the destination"><!-- rendered --></div>
     <div class="taxi-card" id="taxi-card"><!-- rendered --></div>
-    <p class="foot-note" data-i18n="Each stop shows the salon’s Korean name and its nearest station.">Each stop shows the salon’s Korean name and its nearest station.</p>
   </section>
 </div>
 
@@ -442,10 +408,46 @@
   </section>
 </div>
 
+<!-- ── Trip details: fills every Korean message ──────────────────────────── -->
+<div class="sheet-backdrop" id="trip-backdrop" hidden>
+  <section class="sheet" id="trip-sheet" role="dialog" aria-modal="true" aria-labelledby="trip-title" tabindex="-1">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <header class="sheet-head">
+      <div>
+        <h2 class="sheet-title" id="trip-title" data-i18n="Your visit">Your visit</h2>
+        <p class="sheet-sub" data-i18n="We put this in every Korean message. It stays on this phone.">We put this in every Korean message. It stays on this phone.</p>
+      </div>
+      <button class="sheet-close inline" id="trip-close" type="button" aria-label="Close" data-i18n-aria="Close"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </header>
+    <form class="trip-form" id="trip-form">
+      <label class="field"><span data-i18n="Name">Name</span><input id="trip-name" type="text" maxlength="30" autocomplete="name" enterkeyhint="done"></label>
+      <label class="field"><span data-i18n="Date">Date</span><input id="trip-date" type="date" required></label>
+      <div class="field"><span id="party-label" data-i18n="People">People</span>
+        <div class="stepper" role="group" aria-labelledby="party-label"><button type="button" id="party-down" aria-label="−">−</button><output id="trip-party">1</output><button type="button" id="party-up" aria-label="+">+</button></div>
+      </div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" data-i18n="Done">Done</button>
+    </form>
+  </section>
+</div>
+
+<!-- ── Back from a booking page: did it go through? ──────────────────────── -->
+<div class="sheet-backdrop" id="ask-backdrop" hidden>
+  <section class="sheet sheet-ask" id="ask-sheet" role="dialog" aria-modal="true" aria-labelledby="ask-title" tabindex="-1">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <img src="assets/cast/mandu.webp?v=1" width="79" height="110" alt="">
+    <h2 class="sheet-title" id="ask-title" data-i18n="Did you get the booking?">Did you get the booking?</h2>
+    <p class="sheet-sub" id="ask-shop"></p>
+    <div class="sheet-bar">
+      <button class="btn btn-soft btn-lg sheet-close-btn" id="ask-no" type="button" data-i18n="Not yet">Not yet</button>
+      <button class="btn btn-primary btn-lg" id="ask-yes" type="button" data-i18n="Yes, it’s booked">Yes, it’s booked</button>
+    </div>
+  </section>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="data.js?v=20261226e"></script>
-<script src="i18n.js?v=20261226f"></script>
-<script src="app.js?v=20261226f"></script>
+<script src="i18n.js?v=20261227c"></script>
+<script src="app.js?v=20261227c"></script>
 </body>
 </html>

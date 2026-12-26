@@ -19,21 +19,21 @@ grew out of the `preview` branch (v6.2 + IP-country default language), merged in
 
 ## What the planner does
 
-- **Home — modular route builder.** A single horizontally scrolling region rail
-  (`All Seoul 107 · Seongsu 24 · Hongdae 29 · Myeongdong 23 · Gangnam 31 · Apgujeong ·
-  Cheongdam 12 · Sinsa · Garosu-gil 7 · Yeonnam / Hannam·Itaewon / Jamsil (soon) ·
-  Euljiro · Jongno 2`), five treatment modules (`Personal color · Head spa · Nails ·
-  Makeup · Profile photo`; Personal color, Head spa and Nails on by default), then a
-  time-ordered route (`10:00 → 11:30 → 13:30 …`). Tap a module card for the salon sheet
-  (live search, **Most reviewed · Top rated · Name A–Z**), the round mark to toggle, or
-  **Change shop** to swap a stop. Sticky **Save to My Plan · Copy DMs**.
+- **Home (v7)** — the splash artwork carried into the page: sky and the four felt friends
+  (`assets/cast/`, cut out of the splash). Each treatment has a guide who walks in when it is switched on; neighbourhood tabs, treatment chips (Personal color, Head spa and Nails on by
+  default) and the finished day (`10:00 → 11:30 → 13:30 …`) in one 390×844 screen. **Change** on a
+  stop opens the salon sheet (**Most reviewed · Top rated · Name A–Z**; search appears above 8 salons).
+  Sticky **Save and go to booking**.
 - **Search — all 107 salons from `GET /api/shops`** (KV `shops_catalog_v1`, built-in 40
   fallback in `data.js`): search, region chips, category chips, Filter sheet (Sort
   Recommended / Most popular / A–Z · Online booking · English OK), PDP bottom sheet
   (`Price: Quoted in DM`, booking method, location, Korean DM, `+ Add to My Plan`,
   Copy Korean DM, Book · Instagram · Map).
-- **My Plan** — the saved route: per-step Change shop · Copy DM · Remove, **Copy all
-  Korean DMs**, **Taxi card for your driver (Korean)**.
+- **My Plan** — the saved route as a timeline. Each stop has the one booking button that works for
+  that salon: its booking page (`Book on Creatrip` …), or **Copy DM & open Instagram** when Instagram
+  is the only way in. **Your visit** (name, date, people; kept in `localStorage`) fills every Korean
+  message. Coming back from a booking page asks whether it went through; each booked stop moves haetae
+  one stretch further along the line. **Korean cards**: taxi, arriving, running late, sensitive skin, paying.
 - **Settings** — language (English · 한국어 · 中文 · 日本語), Seoul Beauty Guide link,
   Service info, Data & sources. (No splash-replay row; `?splash=1` stays as a dev flag.)
 - State lives in `localStorage` `gds.v6`; `?hood=<id>` deep-links a region; splash is shown
@@ -129,6 +129,7 @@ tools/                     verification scripts (not deployed) — see Verify
 `plan_saved {hood, stops, services, kind:'save'|'update'}` · `plan_add` · `plan_remove` ·
 `dm_copied {kind:'plan_all'|'plan_one'|'pdp'}` · `search_used` · `shop_view` / `shop_click` ·
 `driver_card_opened` · `view_switch {kind}` · `lang_switch {lang}` · `info_open {kind}` ·
+`stop_booked {kind, hood, cat, name}` · `trip_details {kind}` · `korean_card {kind}` ·
 guide pages send `page_view {ref, utm_*, path}`.
 
 Two analytics layers, both cookie-less and invisible in the visitor UI:
@@ -190,16 +191,19 @@ python3 tools/check_content.py
   real IP country, `?lang=` > saved `gds.lang` > geo > en, manual switch sticks across
   reloads and countries, body hidden until translated (no English flash), API/guides not
   rewritten, console errors 0.
-- `tools/verify_v6_2.py` — 172 checks on 390×844: splash, region rail, salon sheet,
+- `tools/verify_v6_2.py` — 170 checks on 390×844: splash, region rail, salon sheet,
   module toggle, Change shop, save → My Plan, search 107 + PDP + Add, Settings × 4
-  languages, no splash-replay row, persistence, overflow, console errors.
+  languages, persistence, overflow, console errors.
+- `tools/verify_v7.py [url]` — current UI suite: 4 languages in parallel, booking target of every stop,
+  sorting, filters, persistence, sheet drag, overflow (`PW_CHANNEL=chrome` uses installed Chrome).
+  `verify_v6_2.py` checks the retired v6.2 layout and no longer passes.
 - `tools/local_server.py` — static server with `/api/shops` from `local-api-shops.json`
   (107) and a stub `/api/track` for the UI suite without Functions.
 - Legacy from the retired v4 page (kept for reference, no longer pass against v6):
   `tools/verify_v4_quiz.py` (old `tools/verify.py`), `check_content.py`, `verify_live.py`,
   `shots.py`, `shots_live.py`, `edge_cases.py`, `budget_probe.py`, `og.html`. Older preview
   suites (`verify.py` v3, `verify_v4.py`, `verify_v5.py`, `verify_v5_i18n.py`,
-  `verify_v6.py`) are historical too; `verify_v6_2.py` is the current one.
+  `verify_v6.py`, `verify_v6_2.py`) are historical too; `verify_v7.py` is the current one.
 
 ## Rules kept
 
