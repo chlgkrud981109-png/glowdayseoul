@@ -365,18 +365,18 @@ body[data-view="explore"] .cta-dock { display: none; }
   border: none; background: var(--line); width: 26px; height: 26px; border-radius: 50%;
   font-size: 16px; line-height: 1; cursor: pointer; color: var(--sub-2);
 }
-.ex-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; min-width: 0; }
+.ex-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; min-width: 0; }
 .seg { flex: none; display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--line); }
 .seg-btn {
-  border: none; background: none; padding: 8px 14px; border-radius: 999px;
-  font-size: 14.5px; font-weight: 700; color: var(--sub); cursor: pointer; white-space: nowrap;
+  border: none; background: none; padding: 8px 12px; border-radius: 999px;
+  font-size: 14px; font-weight: 700; color: var(--sub); cursor: pointer; white-space: nowrap;
 }
 .seg-btn.is-active { background: #fff; color: var(--ink); box-shadow: 0 4px 10px -8px rgba(0, 0, 0, .35); }
 .filter-pill {
-  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px;
+  display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px;
   border-radius: 999px; border: 1.5px solid var(--line-2); background: #fff;
-  font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
-  flex: 0 1 auto; min-width: 0; max-width: 48%;
+  font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  flex: 0 1 auto; min-width: 0; max-width: 52%;
 }
 .filter-pill svg { flex: none; }
 .filter-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
